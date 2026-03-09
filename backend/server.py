@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -6,9 +6,12 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
-from typing import List
+from typing import List, Optional, Dict, Any
 import uuid
 from datetime import datetime, timezone
+
+# KATLASNET CAR Layer Client
+import katlas_client
 
 
 ROOT_DIR = Path(__file__).parent
@@ -36,6 +39,30 @@ class StatusCheck(BaseModel):
 
 class StatusCheckCreate(BaseModel):
     client_name: str
+
+
+# ============== KATLASNET CAR Models ==============
+
+class KatlasSignRequest(BaseModel):
+    receipt_type: str = "handover_attestation"
+    event_id: Optional[str] = None
+    actor_role: str = "TerminalOperator"
+    counterparty_role: str = "Carrier"
+    artifact_hash: Optional[str] = None
+    policy_id: str = "COU-FREIGHT-001"
+    assertions: Dict[str, Any] = Field(default_factory=lambda: {
+        "seal_id": "S-8891",
+        "seal_intact": True,
+        "damage_visible": False,
+        "temp_range_ok": True
+    })
+    evidence_hashes: List[str] = Field(default_factory=list)
+    exceptions: List[str] = Field(default_factory=list)
+
+
+class KatlasVerifyRequest(BaseModel):
+    signed_receipt: Dict[str, Any]
+
 
 # Add your routes to the router instead of directly to app
 @api_router.get("/")
@@ -65,6 +92,79 @@ async def get_status_checks():
             check['timestamp'] = datetime.fromisoformat(check['timestamp'])
     
     return status_checks
+
+
+# ============== KATLASNET CAR Routes ==============
+
+@api_router.get("/katlas/status")
+async def katlas_status():
+    """Get KATLASNET node status"""
+    try:
+        result = await katlas_client.get_status()
+        if "error" in result:
+            raise HTTPException(status_code=result.get("status_code", 500), detail=result["error"])
+        return result
+    except Exception as e:
+        logger.error(f"KATLAS status error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.post("/katlas/sign")
+async def katlas_sign(request: KatlasSignRequest):
+    """Sign a receipt/attestation via KATLASNET"""
+    try:
+        # Build payload from request or generate sample
+        if request.event_id and request.artifact_hash:
+            payload = request.model_dump()
+            payload["timestamp_utc"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        else:
+            # Generate sample payload with provided overrides
+            payload = katlas_client.generate_sample_payload(
+                event_id=request.event_id,
+                actor_role=request.actor_role,
+                counterparty_role=request.counterparty_role,
+                artifact_hash=request.artifact_hash,
+                seal_id=request.assertions.get("seal_id", "S-8891")
+            )
+        
+        result = await katlas_client.sign_receipt(payload)
+        
+        if "error" in result:
+            if result["error"] == "unauthorized":
+                raise HTTPException(status_code=401, detail="KATLASNET authentication failed")
+            raise HTTPException(status_code=400, detail=result.get("detail", result["error"]))
+        
+        return result
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"KATLAS sign error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.post("/katlas/verify")
+async def katlas_verify(request: KatlasVerifyRequest):
+    """Verify a signed receipt via KATLASNET"""
+    try:
+        result = await katlas_client.verify_receipt(request.signed_receipt)
+        
+        if "error" in result:
+            if result["error"] == "unauthorized":
+                raise HTTPException(status_code=401, detail="KATLASNET authentication failed")
+            raise HTTPException(status_code=400, detail=result.get("detail", result["error"]))
+        
+        return result
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"KATLAS verify error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.get("/katlas/sample-payload")
+async def katlas_sample_payload():
+    """Generate a sample attestation payload for testing"""
+    return katlas_client.generate_sample_payload()
 
 # Include the router in the main app
 app.include_router(api_router)
