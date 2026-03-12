@@ -292,6 +292,18 @@ export default function CARProof() {
                     <div><span className="text-zinc-500">Key ID:</span> <span className="text-zinc-200 font-mono">{signedReceipt.signed_receipt?.signer?.key_id}</span></div>
                   </div>
                 </div>
+
+                {/* Certificate Text (collapsible) */}
+                {signedReceipt.signed_receipt?.cert_text && (
+                  <details className="border-t border-zinc-700 pt-3">
+                    <summary className="text-xs font-semibold text-zinc-400 uppercase tracking-wider cursor-pointer hover:text-zinc-300">
+                      View Certificate
+                    </summary>
+                    <pre className="mt-2 p-3 bg-zinc-950 rounded text-xs text-emerald-400/80 font-mono overflow-x-auto whitespace-pre-wrap" data-testid="cert-text">
+                      {signedReceipt.signed_receipt.cert_text}
+                    </pre>
+                  </details>
+                )}
               </div>
             </div>
           )}

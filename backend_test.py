@@ -87,12 +87,12 @@ class KatlasBackendTester:
             return False, {}
 
     def test_katlas_status(self) -> bool:
-        """Test GET /api/katlas/status"""
-        success, data = self.run_get_test("KATLAS Status Check", "katlas/status")
+        """Test GET /api/katlas/status - LIVE mode"""
+        success, data = self.run_get_test("KATLAS Status Check (LIVE)", "katlas/status")
         
         if success:
-            # Verify mock response structure
-            required_fields = ['status', 'service', 'version', 'node_id', 'time_utc', 'mock_mode']
+            # Verify LIVE response structure - should NOT have mock_mode or have it as false
+            required_fields = ['status', 'service', 'version', 'node_id', 'time_utc']
             missing_fields = [field for field in required_fields if field not in data]
             
             if missing_fields:
@@ -103,11 +103,20 @@ class KatlasBackendTester:
                 self.log_test("Status Value", False, f"Expected 'ok', got '{data.get('status')}'")
                 return False
                 
-            if not data.get('mock_mode'):
-                self.log_test("Mock Mode", False, "Expected mock_mode to be true")
+            # For LIVE mode, mock_mode should be False or not present
+            if data.get('mock_mode') == True:
+                self.log_test("LIVE Mode Check", False, "Expected LIVE mode (mock_mode should be false or not present)")
                 return False
                 
-            self.log_test("Status Response Structure", True, "All required fields present and valid")
+            # Check for expected LIVE node ID
+            expected_node_id = "38Ki9dy2XByG8XcWscEHNfGQxCgz"
+            if data.get('node_id') == expected_node_id:
+                self.log_test("LIVE Node ID", True, f"Connected to expected LIVE node: {expected_node_id}")
+            else:
+                self.log_test("LIVE Node ID", False, f"Expected node_id '{expected_node_id}', got '{data.get('node_id')}'")
+                return False
+                
+            self.log_test("Status Response Structure", True, "All required fields present and valid - LIVE mode confirmed")
             return True
         
         return False
@@ -136,7 +145,7 @@ class KatlasBackendTester:
         return False
 
     def test_katlas_sign(self) -> bool:
-        """Test POST /api/katlas/sign"""
+        """Test POST /api/katlas/sign - LIVE mode"""
         payload = {
             "receipt_type": "handover_attestation",
             "actor_role": "TerminalOperator",
@@ -149,11 +158,11 @@ class KatlasBackendTester:
             }
         }
         
-        success, data = self.run_post_test("KATLAS Sign Receipt", "katlas/sign", payload)
+        success, data = self.run_post_test("KATLAS Sign Receipt (LIVE)", "katlas/sign", payload)
         
         if success:
-            # Verify sign response structure
-            required_fields = ['verification', 'signed_receipt', 'signer_fingerprint', 'timestamp_utc', 'mock_mode']
+            # Verify sign response structure - LIVE mode should have different fields
+            required_fields = ['verification', 'signed_receipt', 'signer_fingerprint', 'timestamp_utc']
             missing_fields = [field for field in required_fields if field not in data]
             
             if missing_fields:
@@ -164,7 +173,12 @@ class KatlasBackendTester:
                 self.log_test("Sign Verification", False, f"Expected 'SUCCESS', got '{data.get('verification')}'")
                 return False
                 
-            # Check signed_receipt structure
+            # For LIVE mode, mock_mode should be False or not present
+            if data.get('mock_mode') == True:
+                self.log_test("LIVE Sign Mode Check", False, "Expected LIVE mode (mock_mode should be false or not present)")
+                return False
+                
+            # Check signed_receipt structure - LIVE mode should include cert_text and cert_encoded
             signed_receipt = data.get('signed_receipt', {})
             receipt_fields = ['payload', 'receipt_hash', 'signature', 'signer']
             missing_receipt_fields = [field for field in receipt_fields if field not in signed_receipt]
@@ -173,16 +187,27 @@ class KatlasBackendTester:
                 self.log_test("Signed Receipt Structure", False, f"Missing fields: {missing_receipt_fields}")
                 return False
             
+            # Check for LIVE mode specific fields (cert_text and cert_encoded)
+            if 'cert_text' in signed_receipt:
+                self.log_test("Certificate Text Present", True, "cert_text field found in LIVE response")
+            else:
+                self.log_test("Certificate Text Present", False, "cert_text field missing in LIVE response")
+                
+            if 'cert_encoded' in signed_receipt:
+                self.log_test("Certificate Encoded Present", True, "cert_encoded field found in LIVE response")
+            else:
+                self.log_test("Certificate Encoded Present", False, "cert_encoded field missing in LIVE response")
+            
             # Store signed receipt for verify test
             self.signed_receipt_data = signed_receipt
             
-            self.log_test("Sign Response Structure", True, "All required fields present and valid")
+            self.log_test("Sign Response Structure", True, "All required fields present and valid - LIVE mode")
             return True
         
         return False
 
     def test_katlas_verify(self) -> bool:
-        """Test POST /api/katlas/verify"""
+        """Test POST /api/katlas/verify - LIVE mode"""
         if not self.signed_receipt_data:
             self.log_test("KATLAS Verify Receipt", False, "No signed receipt data available (sign test must run first)")
             return False
@@ -191,11 +216,11 @@ class KatlasBackendTester:
             "signed_receipt": self.signed_receipt_data
         }
         
-        success, data = self.run_post_test("KATLAS Verify Receipt", "katlas/verify", payload)
+        success, data = self.run_post_test("KATLAS Verify Receipt (LIVE)", "katlas/verify", payload)
         
         if success:
-            # Verify response structure
-            required_fields = ['verification', 'receipt_hash', 'signer_fingerprint', 'timestamp_utc', 'mock_mode']
+            # Verify response structure - LIVE mode 
+            required_fields = ['verification', 'receipt_hash', 'signer_fingerprint', 'timestamp_utc']
             missing_fields = [field for field in required_fields if field not in data]
             
             if missing_fields:
@@ -206,7 +231,12 @@ class KatlasBackendTester:
                 self.log_test("Verify Verification", False, f"Expected 'SUCCESS', got '{data.get('verification')}'")
                 return False
                 
-            self.log_test("Verify Response Structure", True, "All required fields present and valid")
+            # For LIVE mode, mock_mode should be False or not present
+            if data.get('mock_mode') == True:
+                self.log_test("LIVE Verify Mode Check", False, "Expected LIVE mode (mock_mode should be false or not present)")
+                return False
+                
+            self.log_test("Verify Response Structure", True, "All required fields present and valid - LIVE mode")
             return True
         
         return False
@@ -225,8 +255,9 @@ class KatlasBackendTester:
     def run_all_tests(self):
         """Run all backend tests in proper order"""
         print("=" * 80)
-        print("🚀 KATLASNET CAR Layer Backend API Tests")
+        print("🚀 KATLASNET CAR Layer Backend API Tests (LIVE MODE)")
         print(f"📡 Testing against: {self.base_url}")
+        print("🔗 Expected LIVE node: 38Ki9dy2XByG8XcWscEHNfGQxCgz")
         print("=" * 80)
         print()
 
