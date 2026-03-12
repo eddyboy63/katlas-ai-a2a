@@ -23,10 +23,10 @@ def _is_mock_mode() -> bool:
 def _get_headers() -> dict:
     """Get authorization headers"""
     token = os.environ.get('KATLAS_BEARER_TOKEN', '')
-    return {
-        "Authorization": f"Bearer {token}",
-        "Content-Type": "application/json"
-    }
+    headers = {"Content-Type": "application/json"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    return headers
 
 
 def _get_base_url() -> str:
@@ -90,7 +90,7 @@ def _mock_verify_response(signed_receipt: dict) -> dict:
 
 async def get_status() -> dict:
     """
-    GET /v1/status - Check KATLASNET node status
+    GET /status - Check KATLASNET node status
     Returns node health, version, and identity
     """
     if _is_mock_mode():
@@ -98,7 +98,7 @@ async def get_status() -> dict:
     
     async with httpx.AsyncClient(timeout=30.0) as client:
         response = await client.get(
-            f"{_get_base_url()}/v1/status",
+            f"{_get_base_url()}/status",
             headers=_get_headers()
         )
         
@@ -130,7 +130,7 @@ async def sign_receipt(payload: dict) -> dict:
     
     async with httpx.AsyncClient(timeout=30.0) as client:
         response = await client.post(
-            f"{_get_base_url()}/v1/receipts/sign",
+            f"{_get_base_url()}/receipts/sign",
             headers=_get_headers(),
             json=payload
         )
@@ -146,7 +146,7 @@ async def sign_receipt(payload: dict) -> dict:
 
 async def verify_receipt(signed_receipt: dict) -> dict:
     """
-    POST /v1/receipts/verify - Verify a signed receipt
+    POST /receipts/verify - Verify a signed receipt
     
     Input should be the signed_receipt object returned from sign_receipt
     """
@@ -155,7 +155,7 @@ async def verify_receipt(signed_receipt: dict) -> dict:
     
     async with httpx.AsyncClient(timeout=30.0) as client:
         response = await client.post(
-            f"{_get_base_url()}/v1/receipts/verify",
+            f"{_get_base_url()}/receipts/verify",
             headers=_get_headers(),
             json={"signed_receipt": signed_receipt}
         )
