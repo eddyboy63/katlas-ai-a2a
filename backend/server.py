@@ -1,4 +1,5 @@
 from fastapi import FastAPI, APIRouter, HTTPException
+from fastapi.responses import FileResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -12,6 +13,9 @@ from datetime import datetime, timezone
 
 # KATLASNET CAR Layer Client
 import katlas_client
+
+# Red-team test harness
+from redteam import runner as redteam_runner
 
 
 ROOT_DIR = Path(__file__).parent
@@ -165,6 +169,83 @@ async def katlas_verify(request: KatlasVerifyRequest):
 async def katlas_sample_payload():
     """Generate a sample attestation payload for testing"""
     return katlas_client.generate_sample_payload()
+
+
+# ============== RED-TEAM HARNESS ROUTES (Internal Only) ==============
+
+class RedTeamRunRequest(BaseModel):
+    case_ids: Optional[List[str]] = None
+    use_live_katlas: bool = False
+
+
+@api_router.post("/admin/redteam/run")
+async def redteam_run(request: RedTeamRunRequest):
+    """Start a red-team test run"""
+    try:
+        result = await redteam_runner.run_test_suite(
+            case_ids=request.case_ids,
+            use_live_katlas=request.use_live_katlas
+        )
+        return result
+    except Exception as e:
+        logger.error(f"Red-team run error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.get("/admin/redteam/runs")
+async def redteam_list_runs():
+    """List all red-team runs"""
+    return redteam_runner.list_runs()
+
+
+@api_router.get("/admin/redteam/runs/latest")
+async def redteam_latest_run():
+    """Get the latest red-team run result"""
+    result = redteam_runner.get_latest_run()
+    if not result:
+        raise HTTPException(status_code=404, detail="No runs found")
+    return result
+
+
+@api_router.get("/admin/redteam/runs/{run_id}")
+async def redteam_get_run(run_id: str):
+    """Get a specific red-team run by ID"""
+    result = redteam_runner.get_run_by_id(run_id)
+    if not result:
+        raise HTTPException(status_code=404, detail="Run not found")
+    return result
+
+
+@api_router.get("/admin/redteam/cases")
+async def redteam_get_cases():
+    """Get all available test cases"""
+    return redteam_runner.load_test_cases()
+
+
+@api_router.get("/admin/redteam/scoreboard")
+async def redteam_scoreboard():
+    """Get the latest scoreboard"""
+    scoreboard_file = redteam_runner.RESULTS_DIR / "scoreboard.json"
+    if not scoreboard_file.exists():
+        raise HTTPException(status_code=404, detail="No scoreboard found. Run tests first.")
+    
+    import json
+    with open(scoreboard_file, "r") as f:
+        return json.load(f)
+
+
+@api_router.get("/admin/redteam/scoreboard/download")
+async def redteam_download_scoreboard():
+    """Download the scoreboard.json file"""
+    scoreboard_file = redteam_runner.RESULTS_DIR / "scoreboard.json"
+    if not scoreboard_file.exists():
+        raise HTTPException(status_code=404, detail="No scoreboard found. Run tests first.")
+    
+    return FileResponse(
+        path=str(scoreboard_file),
+        filename="scoreboard.json",
+        media_type="application/json"
+    )
 
 # Include the router in the main app
 app.include_router(api_router)
