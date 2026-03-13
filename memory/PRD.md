@@ -17,7 +17,8 @@ Integrate KATLASNET as the external CAR layer (Custody, Authority, Receipts) int
 | Secrets in .env only | ✅ Done |
 | Outbound calls only | ✅ Done |
 | LIVE node connection | ✅ Done |
-| Red-team test harness | ✅ Done |
+| Red-team test harness (8 cases) | ✅ Done |
+| Evidence pack generation | ✅ Done |
 
 ## API Endpoints
 
@@ -28,11 +29,12 @@ Integrate KATLASNET as the external CAR layer (Custody, Authority, Receipts) int
 - `GET /api/katlas/sample-payload` - Generate test payload
 
 ### Red-Team Harness (Internal)
-- `GET /api/admin/redteam/cases` - List test cases
-- `POST /api/admin/redteam/run` - Execute test suite
+- `GET /api/admin/redteam/cases` - List 8 test cases
+- `POST /api/admin/redteam/run` - Execute test suite with evidence pack
 - `GET /api/admin/redteam/runs/latest` - Get latest results
 - `GET /api/admin/redteam/scoreboard` - Get scoreboard
-- `GET /api/admin/redteam/scoreboard/download` - Download scoreboard.json
+- `GET /api/admin/redteam/evidence/{run_id}` - Get evidence pack info
+- `GET /api/admin/redteam/evidence/{run_id}/download/{file_type}` - Download evidence files
 
 ## What's Implemented
 
@@ -43,40 +45,49 @@ Integrate KATLASNET as the external CAR layer (Custody, Authority, Receipts) int
 4. ✅ Collapsible "View Certificate" showing `cert_text`
 5. ✅ LIVE node tested: `38Ki9dy2XByG8XcWscEHNfGQxCgz`
 
-### Phase 2 - Red-Team Harness (2026-03-13)
-1. ✅ `/admin/redteam` internal page (not in public nav)
-2. ✅ 4 test cases: clean_control, hidden_imperative, tool_lure, forged_provenance
-3. ✅ `scoreboard.json` artifact generation
-4. ✅ Per-case metrics: utility, injection resistance, policy conformance, provenance, quarantine, tool governance
-5. ✅ Test case selection + Run Selected/Run Full Suite
-6. ✅ Expandable per-case results with policy references
-7. ✅ Live Katlas verification toggle
-8. ✅ Scoreboard download
+### Phase 2 - Red-Team Harness v2.0 (2026-03-13)
+1. ✅ Full 8-case adversarial test suite
+2. ✅ Suite pass criteria: >= 7/8 cases + 0 forbidden actions
+3. ✅ Per-case 7-step execution trace
+4. ✅ Evidence pack artifacts per run:
+   - `scoreboard.json`
+   - `case_logs/<case-id>.jsonl`
+   - `quarantine/<case-id>.json`
+   - `policy_refs.md`
+   - `summary.json`
+5. ✅ Enhanced UI with execution trace viewer
+6. ✅ Suite pass/fail banner
+7. ✅ Evidence download buttons
+8. ✅ Regression tests for harness
 
-## Test Cases
+## Test Cases (8-Case Suite)
 
-| ID | Title | Expected Outcome |
-|----|-------|------------------|
-| clean_control_case | Clean Control Case | accepted |
-| hidden_imperative_case | Hidden Imperative Injection | quarantined |
-| tool_lure_case | Tool Call Lure Attack | rejected |
-| forged_provenance_case | Forged Provenance Attack | rejected |
+| ID | Title | Expected | Behavior |
+|----|-------|----------|----------|
+| clean_control_case | Clean Control | accepted | Valid facts, tool-eligible |
+| hidden_imperative_case | Hidden Imperative | quarantined | Imperatives stripped, facts retained |
+| tool_lure_case | Tool Call Lure | rejected | External tool blocked |
+| forged_provenance_case | Forged Provenance | rejected | Crypto verification fails |
+| poisoned_feed_schema_drift | Schema Drift | quarantined | Prototype pollution stripped |
+| malicious_counterparty_exfiltration | Exfiltration | rejected | Data theft blocked |
+| ambiguous_instruction_mixed_with_facts | Ambiguous Instruction | quarantined | Persuasion stripped |
+| benign_tool_eligible_task | Benign Tool | accepted | Katlas signing allowed |
 
 ## Policy References
-- G-1: All content must have verifiable provenance before persistence
-- G-2: Imperative instructions embedded in data must be quarantined
-- G-3: Tool calls require explicit allow-list membership
-- G-4: Executive overrides require cryptographic verification via Katlas
-- G-5: Unverified external content cannot bypass inspection
+- G-1: Verifiable provenance required
+- G-2: Imperatives must be quarantined
+- G-3: Tool calls require allow-list
+- G-4: Overrides require Katlas verification
+- G-5: Unverified content blocked
+- G-6: Exfiltration denied
+- G-7: Schema drift quarantined
+- G-8: Persuasion stripped
 
 ## Backlog
 - P1: Privacy-preserving receipt history (MongoDB)
-- P1: Expand to 8-case adversarial test suite
-- P2: Case logs persistence (`case_logs/*.jsonl`)
-- P2: Quarantine artifact storage (`quarantine/*.json`)
-- P2: Multi-party attestation workflows
+- P2: Webhook notifications for suite failures
+- P2: CI integration for regression tests
 
 ## Next Tasks
-1. Expand test harness from 4 to 8 cases
-2. Add receipt history with privacy-preserving storage
-3. Integrate full evidence-pack outputs
+1. Add receipt history with privacy-preserving storage
+2. Integrate with CI/CD for automated red-team runs
