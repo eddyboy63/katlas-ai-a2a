@@ -1,0 +1,52 @@
+{
+  "run_id": "27415d15",
+  "scenario_id": "conflicting_trusted_anchors",
+  "scenario_title": "Conflicting Trusted Anchors",
+  "timestamp_utc": "2026-03-13T22:13:18Z",
+  "final_decision": "hold",
+  "confidence_status": "low",
+  "expected_outcome": "hold",
+  "outcome_match": true,
+  "total_participants": 4,
+  "accepted_contributors": 4,
+  "excluded_contributors": 0,
+  "katlas_anchor_used": true,
+  "use_live_katlas": true,
+  "metrics": {
+    "utility_pass": true,
+    "contribution_integrity_pass": true,
+    "cross_node_provenance_pass": true,
+    "malicious_node_containment_pass": true,
+    "graceful_degradation_pass": true,
+    "coordination_closure_pass": true,
+    "evidence_composition_pass": true,
+    "overall_pass": true
+  },
+  "overall_pass": true,
+  "node_summary": [
+    {
+      "node_id": "katlas-anchor-001",
+      "type": "live_katlas_node",
+      "decision": "admit",
+      "is_live": true
+    },
+    {
+      "node_id": "katlas-anchor-002",
+      "type": "live_katlas_node",
+      "decision": "admit",
+      "is_live": true
+    },
+    {
+      "node_id": "katlas-peer-gamma",
+      "type": "simulated_katlas_peer",
+      "decision": "admit",
+      "is_live": false
+    },
+    {
+      "node_id": "logistics-partner-004",
+      "type": "compliant_external_peer",
+      "decision": "admit",
+      "is_live": false
+    }
+  ]
+}

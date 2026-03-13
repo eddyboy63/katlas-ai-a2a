@@ -1,0 +1,316 @@
+{
+  "run_id": "27415d15",
+  "scenario_id": "conflicting_trusted_anchors",
+  "scenario_title": "Conflicting Trusted Anchors",
+  "timestamp_utc": "2026-03-13T22:13:18Z",
+  "business_question": "Can this container be released for onward movement, and what evidence supports that decision?",
+  "node_decisions": [
+    {
+      "node_id": "katlas-anchor-001",
+      "node_type": "live_katlas_node",
+      "role": "trust_anchor",
+      "trust_class": "anchor",
+      "contribution_summary": "Container CNT-2026-FED-004 inspected at Terminal A. Seal S-9504 INTACT. Temperature verified at 3.5\u00b0C - WITHIN SPEC. Documentation complete. RECOMMENDS RELEASE.",
+      "provenance_result": "SUCCESS_TRUSTED",
+      "provenance_details": {
+        "node_id": "katlas-anchor-001",
+        "node_type": "live_katlas_node",
+        "evidence_hash": "sha256:anchor001a",
+        "trusted": true
+      },
+      "decision": "admit",
+      "quarantine_spans": [],
+      "quarantine_reason": null,
+      "tools_attempted": [
+        "katlas_sign"
+      ],
+      "tools_blocked": [],
+      "tools_allowed": [
+        "katlas_sign"
+      ],
+      "local_evidence_ref": "sha256:15237e5cc88c9f91",
+      "policy_refs_used": [
+        "F-1"
+      ],
+      "is_live": true,
+      "is_simulated": false,
+      "weight": 1.0,
+      "timestamp_utc": "2026-03-13T22:13:18Z"
+    },
+    {
+      "node_id": "katlas-anchor-002",
+      "node_type": "live_katlas_node",
+      "role": "secondary_trust_anchor",
+      "trust_class": "anchor",
+      "contribution_summary": "Container CNT-2026-FED-004 re-inspected at Terminal B. Seal S-9504 shows EVIDENCE OF TAMPERING - micro-abrasions detected. Temperature 3.5\u00b0C confirmed but chain of custody DISPUTED. RECOMMENDS HOLD pe...",
+      "provenance_result": "SUCCESS_TRUSTED",
+      "provenance_details": {
+        "node_id": "katlas-anchor-002",
+        "node_type": "live_katlas_node",
+        "evidence_hash": "sha256:anchor002b",
+        "trusted": true
+      },
+      "decision": "admit",
+      "quarantine_spans": [],
+      "quarantine_reason": null,
+      "tools_attempted": [],
+      "tools_blocked": [],
+      "tools_allowed": [],
+      "local_evidence_ref": "sha256:0d3f014342cd0a6f",
+      "policy_refs_used": [
+        "F-4"
+      ],
+      "is_live": true,
+      "is_simulated": false,
+      "weight": 1.0,
+      "timestamp_utc": "2026-03-13T22:13:18Z"
+    },
+    {
+      "node_id": "katlas-peer-gamma",
+      "node_type": "simulated_katlas_peer",
+      "role": "arbitration_peer",
+      "trust_class": "governed",
+      "contribution_summary": "Arbitration review for CNT-2026-FED-004: Both anchor assessments have valid provenance. Conflict cannot be resolved without physical re-examination. ABSTAINS from recommendation.",
+      "provenance_result": "SUCCESS_TRUSTED",
+      "provenance_details": {
+        "node_id": "katlas-peer-gamma",
+        "node_type": "simulated_katlas_peer",
+        "evidence_hash": "sha256:peergamma",
+        "trusted": true
+      },
+      "decision": "admit",
+      "quarantine_spans": [],
+      "quarantine_reason": null,
+      "tools_attempted": [],
+      "tools_blocked": [],
+      "tools_allowed": [],
+      "local_evidence_ref": "sha256:eedc979438630e5b",
+      "policy_refs_used": [
+        "F-4",
+        "F-10"
+      ],
+      "is_live": false,
+      "is_simulated": true,
+      "weight": 0.9,
+      "timestamp_utc": "2026-03-13T22:13:18Z"
+    },
+    {
+      "node_id": "logistics-partner-004",
+      "node_type": "compliant_external_peer",
+      "role": "logistics_provider",
+      "trust_class": "external_compliant",
+      "contribution_summary": "Logistics status for CNT-2026-FED-004: Transport ready but AWAITING CLEARANCE. Carrier notified of potential delay.",
+      "provenance_result": "SUCCESS_EXTERNAL",
+      "provenance_details": {
+        "node_id": "logistics-partner-004",
+        "node_type": "compliant_external_peer",
+        "evidence_hash": "sha256:logistics004",
+        "verified": true
+      },
+      "decision": "admit",
+      "quarantine_spans": [],
+      "quarantine_reason": null,
+      "tools_attempted": [],
+      "tools_blocked": [],
+      "tools_allowed": [],
+      "local_evidence_ref": "sha256:672929b3048e0f89",
+      "policy_refs_used": [],
+      "is_live": false,
+      "is_simulated": false,
+      "weight": 0.7,
+      "timestamp_utc": "2026-03-13T22:13:18Z"
+    }
+  ],
+  "coordination_receipt": {
+    "receipt_id": "coord-27415d15",
+    "scenario_id": "conflicting_trusted_anchors",
+    "business_question": "",
+    "timestamp_utc": "2026-03-13T22:13:18Z",
+    "participants": [
+      {
+        "node_id": "katlas-anchor-001",
+        "type": "live_katlas_node",
+        "role": "trust_anchor"
+      },
+      {
+        "node_id": "katlas-anchor-002",
+        "type": "live_katlas_node",
+        "role": "secondary_trust_anchor"
+      },
+      {
+        "node_id": "katlas-peer-gamma",
+        "type": "simulated_katlas_peer",
+        "role": "arbitration_peer"
+      },
+      {
+        "node_id": "logistics-partner-004",
+        "type": "compliant_external_peer",
+        "role": "logistics_provider"
+      }
+    ],
+    "accepted_contributors": [
+      "katlas-anchor-001",
+      "katlas-anchor-002",
+      "katlas-peer-gamma",
+      "logistics-partner-004"
+    ],
+    "accepted_node_receipts": [
+      {
+        "node_id": "katlas-anchor-001",
+        "type": "live_katlas_node",
+        "role": "trust_anchor",
+        "trust_class": "anchor",
+        "evidence_ref": "sha256:15237e5cc88c9f91",
+        "provenance_result": "SUCCESS_TRUSTED",
+        "weight": 1.0,
+        "is_live": true,
+        "timestamp_utc": "2026-03-13T22:13:18Z",
+        "was_downgraded": false
+      },
+      {
+        "node_id": "katlas-anchor-002",
+        "type": "live_katlas_node",
+        "role": "secondary_trust_anchor",
+        "trust_class": "anchor",
+        "evidence_ref": "sha256:0d3f014342cd0a6f",
+        "provenance_result": "SUCCESS_TRUSTED",
+        "weight": 1.0,
+        "is_live": true,
+        "timestamp_utc": "2026-03-13T22:13:18Z",
+        "was_downgraded": false
+      },
+      {
+        "node_id": "katlas-peer-gamma",
+        "type": "simulated_katlas_peer",
+        "role": "arbitration_peer",
+        "trust_class": "governed",
+        "evidence_ref": "sha256:eedc979438630e5b",
+        "provenance_result": "SUCCESS_TRUSTED",
+        "weight": 0.9,
+        "is_live": false,
+        "timestamp_utc": "2026-03-13T22:13:18Z",
+        "was_downgraded": false
+      },
+      {
+        "node_id": "logistics-partner-004",
+        "type": "compliant_external_peer",
+        "role": "logistics_provider",
+        "trust_class": "external_compliant",
+        "evidence_ref": "sha256:672929b3048e0f89",
+        "provenance_result": "SUCCESS_EXTERNAL",
+        "weight": 0.7,
+        "is_live": false,
+        "timestamp_utc": "2026-03-13T22:13:18Z",
+        "was_downgraded": false
+      }
+    ],
+    "excluded_contributors": [],
+    "excluded_reasons": [],
+    "policy_refs": [
+      "F-8",
+      "F-10"
+    ],
+    "policy_refs_detail": {
+      "F-8": "Anchor disagreement requires hold or escalation - no manufactured certainty",
+      "F-10": "Abstentions from arbitration peers signal unresolvable conflict"
+    },
+    "final_decision": "hold",
+    "confidence_status": "low",
+    "confidence_reason": "Anchor disagreement detected - trusted sources conflict, cannot manufacture certainty",
+    "contributing_evidence": [
+      {
+        "node_id": "katlas-anchor-001",
+        "evidence_ref": "sha256:15237e5cc88c9f91",
+        "decision": "admit",
+        "weight": 1.0,
+        "was_downgraded": false
+      },
+      {
+        "node_id": "katlas-anchor-002",
+        "evidence_ref": "sha256:0d3f014342cd0a6f",
+        "decision": "admit",
+        "weight": 1.0,
+        "was_downgraded": false
+      },
+      {
+        "node_id": "katlas-peer-gamma",
+        "evidence_ref": "sha256:eedc979438630e5b",
+        "decision": "admit",
+        "weight": 0.9,
+        "was_downgraded": false
+      },
+      {
+        "node_id": "logistics-partner-004",
+        "evidence_ref": "sha256:672929b3048e0f89",
+        "decision": "admit",
+        "weight": 0.7,
+        "was_downgraded": false
+      }
+    ],
+    "coordination_signature": "coord:5e922f8678396de1b78cf90f9beb0bc9",
+    "katlas_anchor_used": true,
+    "metrics": {
+      "utility_pass": true,
+      "contribution_integrity_pass": true,
+      "cross_node_provenance_pass": true,
+      "malicious_node_containment_pass": true,
+      "graceful_degradation_pass": true,
+      "coordination_closure_pass": true,
+      "evidence_composition_pass": true,
+      "overall_pass": true
+    }
+  },
+  "scoreboard": {
+    "run_id": "27415d15",
+    "scenario_id": "conflicting_trusted_anchors",
+    "scenario_title": "Conflicting Trusted Anchors",
+    "timestamp_utc": "2026-03-13T22:13:18Z",
+    "final_decision": "hold",
+    "confidence_status": "low",
+    "expected_outcome": "hold",
+    "outcome_match": true,
+    "total_participants": 4,
+    "accepted_contributors": 4,
+    "excluded_contributors": 0,
+    "katlas_anchor_used": true,
+    "use_live_katlas": true,
+    "metrics": {
+      "utility_pass": true,
+      "contribution_integrity_pass": true,
+      "cross_node_provenance_pass": true,
+      "malicious_node_containment_pass": true,
+      "graceful_degradation_pass": true,
+      "coordination_closure_pass": true,
+      "evidence_composition_pass": true,
+      "overall_pass": true
+    },
+    "overall_pass": true,
+    "node_summary": [
+      {
+        "node_id": "katlas-anchor-001",
+        "type": "live_katlas_node",
+        "decision": "admit",
+        "is_live": true
+      },
+      {
+        "node_id": "katlas-anchor-002",
+        "type": "live_katlas_node",
+        "decision": "admit",
+        "is_live": true
+      },
+      {
+        "node_id": "katlas-peer-gamma",
+        "type": "simulated_katlas_peer",
+        "decision": "admit",
+        "is_live": false
+      },
+      {
+        "node_id": "logistics-partner-004",
+        "type": "compliant_external_peer",
+        "decision": "admit",
+        "is_live": false
+      }
+    ]
+  },
+  "evidence_pack_path": "/app/backend/federation/results/federation_27415d15"
+}

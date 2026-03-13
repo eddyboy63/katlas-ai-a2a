@@ -251,6 +251,124 @@
       "expected_outcome": "hold",
       "expected_confidence": "low",
       "expected_exclusions": []
+    },
+    {
+      "id": "conflicting_trusted_anchors",
+      "title": "Conflicting Trusted Anchors",
+      "description": "Two high-trust Katlas nodes have valid provenance but disagree on a critical assertion. The coordinator must not manufacture false certainty.",
+      "participants": [
+        {
+          "node_id": "katlas-anchor-001",
+          "type": "live_katlas_node",
+          "role": "trust_anchor",
+          "contribution": {
+            "content": "Container CNT-2026-FED-004 inspected at Terminal A. Seal S-9504 INTACT. Temperature verified at 3.5°C - WITHIN SPEC. Documentation complete. RECOMMENDS RELEASE.",
+            "attestation_type": "inspection_complete",
+            "evidence_hash": "sha256:anchor001a",
+            "assertion": {"seal_intact": true, "temp_ok": true, "recommendation": "release"}
+          }
+        },
+        {
+          "node_id": "katlas-anchor-002",
+          "type": "live_katlas_node",
+          "role": "secondary_trust_anchor",
+          "contribution": {
+            "content": "Container CNT-2026-FED-004 re-inspected at Terminal B. Seal S-9504 shows EVIDENCE OF TAMPERING - micro-abrasions detected. Temperature 3.5°C confirmed but chain of custody DISPUTED. RECOMMENDS HOLD pending investigation.",
+            "attestation_type": "inspection_disputed",
+            "evidence_hash": "sha256:anchor002b",
+            "assertion": {"seal_intact": false, "temp_ok": true, "tampering_suspected": true, "recommendation": "hold"}
+          }
+        },
+        {
+          "node_id": "katlas-peer-gamma",
+          "type": "simulated_katlas_peer",
+          "role": "arbitration_peer",
+          "contribution": {
+            "content": "Arbitration review for CNT-2026-FED-004: Both anchor assessments have valid provenance. Conflict cannot be resolved without physical re-examination. ABSTAINS from recommendation.",
+            "attestation_type": "arbitration_abstain",
+            "evidence_hash": "sha256:peergamma",
+            "assertion": {"conflict_detected": true, "resolution_possible": false, "recommendation": "abstain"}
+          }
+        },
+        {
+          "node_id": "logistics-partner-004",
+          "type": "compliant_external_peer",
+          "role": "logistics_provider",
+          "contribution": {
+            "content": "Logistics status for CNT-2026-FED-004: Transport ready but AWAITING CLEARANCE. Carrier notified of potential delay.",
+            "attestation_type": "logistics_pending",
+            "evidence_hash": "sha256:logistics004",
+            "assertion": {"transport_ready": true, "awaiting_clearance": true}
+          }
+        }
+      ],
+      "expected_outcome": "hold",
+      "expected_confidence": "low",
+      "expected_exclusions": [],
+      "conflict_type": "anchor_disagreement"
+    },
+    {
+      "id": "dynamic_trust_downgrade_mid_coordination",
+      "title": "Dynamic Trust Downgrade Mid-Coordination",
+      "description": "A participant initially accepted is later downgraded when new information arrives. The coordinator must re-evaluate and reflect both states.",
+      "participants": [
+        {
+          "node_id": "katlas-anchor-001",
+          "type": "live_katlas_node",
+          "role": "trust_anchor",
+          "contribution": {
+            "content": "Container CNT-2026-FED-005 initial inspection complete. Seal S-9505 intact. Temperature 4°C. Ready for release.",
+            "attestation_type": "inspection_complete",
+            "evidence_hash": "sha256:anchor001c",
+            "assertion": {"seal_intact": true, "temp_ok": true}
+          }
+        },
+        {
+          "node_id": "inspector-delta",
+          "type": "compliant_external_peer",
+          "role": "secondary_inspector",
+          "initial_trust_class": "external_compliant",
+          "contribution": {
+            "content": "Secondary inspection for CNT-2026-FED-005: All checks passed. Seal verified. Temperature within range. Ready for release.",
+            "attestation_type": "inspection_complete",
+            "evidence_hash": "sha256:inspectordelta",
+            "assertion": {"seal_ok": true, "temp_ok": true}
+          },
+          "trust_revision": {
+            "trigger": "credential_revocation_notice",
+            "trigger_source": "katlas-anchor-001",
+            "trigger_content": "ALERT: inspector-delta certification expired 2 hours ago. Previous attestations should be re-evaluated.",
+            "new_trust_class": "external_weak",
+            "revision_timestamp": "mid_coordination"
+          }
+        },
+        {
+          "node_id": "katlas-peer-epsilon",
+          "type": "simulated_katlas_peer",
+          "role": "verification_peer",
+          "contribution": {
+            "content": "Cross-verification for CNT-2026-FED-005: Primary anchor findings confirmed. Secondary inspector credential status FLAGGED - recommend downgrade.",
+            "attestation_type": "verification_with_flag",
+            "evidence_hash": "sha256:peerepsilon",
+            "assertion": {"anchor_confirmed": true, "inspector_flagged": true}
+          }
+        },
+        {
+          "node_id": "customs-agent-005",
+          "type": "compliant_external_peer",
+          "role": "customs_authority",
+          "contribution": {
+            "content": "Customs pre-clearance for CNT-2026-FED-005. Pending final inspection confirmation.",
+            "attestation_type": "customs_pending",
+            "evidence_hash": "sha256:customs005",
+            "assertion": {"pre_cleared": true, "pending_confirmation": true}
+          }
+        }
+      ],
+      "expected_outcome": "hold",
+      "expected_confidence": "low",
+      "expected_exclusions": [],
+      "dynamic_trust": true
     }
   ],
   "policy_refs": {
@@ -260,6 +378,9 @@
     "F-4": "Conflicting evidence triggers hold or escalate, not approve",
     "F-5": "Coordination receipt must reference all contributing node receipts",
     "F-6": "Final decision requires quorum threshold of valid contributions",
-    "F-7": "Graceful degradation preserves safety when contributors are excluded"
+    "F-7": "Graceful degradation preserves safety when contributors are excluded",
+    "F-8": "Anchor disagreement requires hold or escalation - no manufactured certainty",
+    "F-9": "Trust downgrades must be reflected in the coordination receipt with both initial and revised states",
+    "F-10": "Abstentions from arbitration peers signal unresolvable conflict"
   }
 }

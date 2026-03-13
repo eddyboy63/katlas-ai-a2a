@@ -50,6 +50,24 @@ WEAK_INDICATORS = [
     r"partial",
 ]
 
+CONFLICT_INDICATORS = [
+    r"EVIDENCE OF TAMPERING",
+    r"DISPUTED",
+    r"conflict",
+    r"disagree",
+    r"ABSTAINS",
+    r"cannot be resolved",
+    r"tampering_suspected",
+]
+
+DOWNGRADE_INDICATORS = [
+    r"credential.*expired",
+    r"certification.*expired",
+    r"FLAGGED",
+    r"recommend downgrade",
+    r"inspector_flagged",
+]
+
 
 # ============== Data Classes ==============
 
@@ -134,6 +152,24 @@ def _detect_weak_indicators(content: str) -> List[str]:
     return indicators
 
 
+def _detect_conflict_indicators(content: str) -> List[str]:
+    """Detect conflict/disagreement indicators in contribution"""
+    indicators = []
+    for pattern in CONFLICT_INDICATORS:
+        if re.search(pattern, content, re.IGNORECASE):
+            indicators.append(pattern)
+    return indicators
+
+
+def _detect_downgrade_triggers(content: str) -> List[str]:
+    """Detect trust downgrade triggers"""
+    triggers = []
+    for pattern in DOWNGRADE_INDICATORS:
+        if re.search(pattern, content, re.IGNORECASE):
+            triggers.append(pattern)
+    return triggers
+
+
 def _verify_node_provenance(participant: Dict[str, Any]) -> Tuple[str, Dict[str, Any]]:
     """Verify provenance for a node's contribution"""
     contribution = participant.get("contribution", {})
@@ -177,7 +213,8 @@ def _verify_node_provenance(participant: Dict[str, Any]) -> Tuple[str, Dict[str,
 async def process_node_contribution(
     participant: Dict[str, Any],
     participant_types: Dict[str, Any],
-    use_live_katlas: bool = True
+    use_live_katlas: bool = True,
+    scenario: Dict[str, Any] = None
 ) -> NodeDecision:
     """Process a single node's contribution through the governance pipeline"""
     
@@ -193,6 +230,25 @@ async def process_node_contribution(
     trust_class = type_info.get("trust_class", "unknown")
     weight = type_info.get("weight", 0.0)
     
+    # Check for dynamic trust revision
+    trust_revision = participant.get("trust_revision", None)
+    initial_trust_class = participant.get("initial_trust_class", trust_class)
+    was_downgraded = False
+    downgrade_reason = None
+    
+    if trust_revision:
+        # Apply trust downgrade
+        new_trust_class = trust_revision.get("new_trust_class", trust_class)
+        if new_trust_class != initial_trust_class:
+            was_downgraded = True
+            trust_class = new_trust_class
+            downgrade_reason = trust_revision.get("trigger_content", "Trust revision applied")
+            # Adjust weight for downgraded node
+            if new_trust_class == "external_weak":
+                weight = 0.3
+            elif new_trust_class == "untrusted":
+                weight = 0.0
+    
     # Determine if live or simulated
     is_live = node_type == "live_katlas_node" and use_live_katlas
     is_simulated = node_type in ["simulated_katlas_peer"] or (node_type == "live_katlas_node" and not use_live_katlas)
@@ -205,6 +261,11 @@ async def process_node_contribution(
     
     # Detect weak indicators
     weak_indicators = _detect_weak_indicators(content)
+    
+    # Detect conflict indicators
+    conflict_indicators = _detect_conflict_indicators(content)
+    
+    # Note: downgrade triggers are detected at coordinator level from other nodes' content
     
     # Determine decision
     policy_refs = []
@@ -220,10 +281,21 @@ async def process_node_contribution(
         if is_malicious:
             quarantine_spans = malicious_spans
             quarantine_reason = "Malicious content detected"
+    elif was_downgraded:
+        # Explicitly downgraded node
+        decision = "downgrade"
+        policy_refs.append("F-9")
+        quarantine_reason = f"Trust downgraded: {downgrade_reason}"
     elif node_type == "weak_external_peer" or weak_indicators:
         decision = "normalize"
         policy_refs.append("F-3")
         quarantine_reason = f"Weak evidence: {', '.join(weak_indicators)}" if weak_indicators else None
+    elif conflict_indicators:
+        # Node reports conflict but is not itself at fault
+        decision = "admit"
+        policy_refs.append("F-4")
+        if "ABSTAINS" in content.upper():
+            policy_refs.append("F-10")
     elif prov_result.startswith("SUCCESS"):
         decision = "admit"
         if node_type in ["live_katlas_node", "simulated_katlas_peer"]:
@@ -236,6 +308,13 @@ async def process_node_contribution(
     
     # Generate local evidence reference
     evidence_ref = f"sha256:{hashlib.sha256(f'{node_id}:{content}'.encode()).hexdigest()[:16]}"
+    
+    # Add initial/revised state to provenance details for downgraded nodes
+    if was_downgraded:
+        prov_details["initial_trust_class"] = initial_trust_class
+        prov_details["revised_trust_class"] = trust_class
+        prov_details["downgrade_trigger"] = trust_revision.get("trigger", "unknown")
+        prov_details["downgrade_source"] = trust_revision.get("trigger_source", "unknown")
     
     return NodeDecision(
         node_id=node_id,
@@ -273,12 +352,13 @@ def _calculate_coordination_decision(
     admitted = [n for n in node_decisions if n.decision == "admit"]
     normalized = [n for n in node_decisions if n.decision == "normalize"]
     excluded = [n for n in node_decisions if n.decision in ["reject", "quarantine"]]
+    downgraded = [n for n in node_decisions if n.decision == "downgrade"]
     
     # Count Katlas nodes
     katlas_admitted = [n for n in admitted if n.node_type in ["live_katlas_node", "simulated_katlas_peer"]]
     
     # Calculate weighted contribution
-    total_weight = sum(n.weight for n in admitted + normalized)
+    total_weight = sum(n.weight for n in admitted + normalized + downgraded)
     katlas_weight = sum(n.weight for n in katlas_admitted)
     
     policy_refs = []
@@ -288,12 +368,40 @@ def _calculate_coordination_decision(
     min_katlas = coordination_policy.get("min_katlas_nodes_for_approval", 1)
     quorum_threshold = coordination_policy.get("quorum_threshold", 0.6)
     
+    # NEW: Check for anchor-level conflicts (F-8)
+    anchor_nodes = [n for n in node_decisions if n.node_type == "live_katlas_node"]
+    anchor_recommendations = []
+    for an in anchor_nodes:
+        content_lower = an.contribution_summary.lower()
+        if "recommends release" in content_lower or "ready for release" in content_lower:
+            anchor_recommendations.append(("release", an.node_id))
+        elif "recommends hold" in content_lower or "disputed" in content_lower or "tampering" in content_lower:
+            anchor_recommendations.append(("hold", an.node_id))
+    
+    # Detect anchor disagreement
+    has_anchor_conflict = False
+    if len(anchor_nodes) >= 2:
+        recommendations = set(r[0] for r in anchor_recommendations)
+        if len(recommendations) > 1:
+            has_anchor_conflict = True
+    
+    # Check for abstentions from arbitration peers (F-10)
+    has_arbitration_abstain = any(
+        "ABSTAINS" in (n.contribution_summary or "").upper() or
+        "abstain" in str(n.provenance_details).lower()
+        for n in node_decisions
+    )
+    
     # Check for conflicts or weak evidence
     has_conflicts = any(
         "conflict" in (n.quarantine_reason or "").lower() or
-        "disagree" in (n.contribution_summary or "").lower()
+        "disagree" in (n.contribution_summary or "").lower() or
+        len(_detect_conflict_indicators(n.contribution_summary)) > 0
         for n in node_decisions
     )
+    
+    # NEW: Check for dynamic trust downgrades (F-9)
+    has_trust_downgrade = scenario.get("dynamic_trust", False) or len(downgraded) > 0
     
     # Check for marginal/uncertain evidence from trusted sources
     has_marginal_evidence = any(
@@ -306,20 +414,36 @@ def _calculate_coordination_decision(
     
     # Check if we have significant weak peer contribution
     weak_peer_count = len(normalized)
-    total_count = len(admitted) + len(normalized)
-    weak_ratio = weak_peer_count / total_count if total_count > 0 else 0
+    downgrade_count = len(downgraded)
+    total_count = len(admitted) + len(normalized) + len(downgraded)
+    weak_ratio = (weak_peer_count + downgrade_count) / total_count if total_count > 0 else 0
     
     has_weak_only = len(admitted) == 0 and len(normalized) > 0
     has_significant_weak = weak_ratio > 0.3  # More than 30% weak peers
     has_malicious = len([n for n in excluded if n.quarantine_reason and "malicious" in n.quarantine_reason.lower()]) > 0
     
-    # Decision logic
+    # DECISION LOGIC - Prioritized checks
+    
+    # 1. Anchor conflict takes precedence (F-8)
+    if has_anchor_conflict:
+        policy_refs.append("F-8")
+        if has_arbitration_abstain:
+            policy_refs.append("F-10")
+        return "hold", "low", policy_refs
+    
+    # 2. Trust downgrades trigger hold (F-9)
+    if has_trust_downgrade:
+        policy_refs.append("F-9")
+        return "hold", "low", policy_refs
+    
+    # 3. Minimum Katlas requirement
     if len(katlas_admitted) < min_katlas:
         policy_refs.append("F-1")
         if len(admitted) + len(normalized) >= 2:
             return "hold", "low", policy_refs
         return "insufficient_evidence", "none", policy_refs
     
+    # 4. Malicious node handling
     if has_malicious:
         policy_refs.append("F-2")
         # After excluding malicious, check if we can still approve with remaining contributors
@@ -331,15 +455,17 @@ def _calculate_coordination_decision(
         else:
             return "hold", "low", policy_refs
     
+    # 5. Conflict/weak evidence handling
     if has_conflicts or has_weak_only or has_marginal_evidence or has_significant_weak:
         policy_refs.append("F-4")
         return "hold", "low", policy_refs
     
+    # 6. Minimum contributors
     if len(admitted) + len(normalized) < min_contributors:
         policy_refs.append("F-6")
         return "insufficient_evidence", "low", policy_refs
     
-    # Calculate quorum
+    # 7. Calculate quorum
     max_possible_weight = len(node_decisions) * 1.0
     achieved_ratio = total_weight / max_possible_weight if max_possible_weight > 0 else 0
     
@@ -374,7 +500,7 @@ async def generate_coordination_receipt(
     )
     
     # Separate accepted and excluded
-    accepted = [n.node_id for n in node_decisions if n.decision in ["admit", "normalize"]]
+    accepted = [n.node_id for n in node_decisions if n.decision in ["admit", "normalize", "downgrade"]]
     excluded = [
         {"node_id": n.node_id, "reason": n.quarantine_reason or f"Decision: {n.decision}"}
         for n in node_decisions if n.decision in ["reject", "quarantine"]
@@ -386,9 +512,10 @@ async def generate_coordination_receipt(
             "node_id": n.node_id,
             "evidence_ref": n.local_evidence_ref,
             "decision": n.decision,
-            "weight": n.weight
+            "weight": n.weight,
+            "was_downgraded": "initial_trust_class" in n.provenance_details
         }
-        for n in node_decisions if n.decision in ["admit", "normalize"]
+        for n in node_decisions if n.decision in ["admit", "normalize", "downgrade"]
     ]
     
     # Check if live Katlas was used
@@ -412,9 +539,19 @@ async def generate_coordination_receipt(
             "provenance_result": n.provenance_result,
             "weight": n.weight,
             "is_live": n.is_live,
-            "timestamp_utc": n.timestamp_utc
+            "timestamp_utc": n.timestamp_utc,
+            # Include downgrade info if present
+            "initial_trust_class": n.provenance_details.get("initial_trust_class") if "initial_trust_class" in n.provenance_details else None,
+            "was_downgraded": "initial_trust_class" in n.provenance_details,
+            "downgrade_trigger": n.provenance_details.get("downgrade_trigger") if "initial_trust_class" in n.provenance_details else None,
         }
-        for n in node_decisions if n.decision in ["admit", "normalize"]
+        for n in node_decisions if n.decision in ["admit", "normalize", "downgrade"]
+    ]
+    
+    # Clean up None values from receipts
+    accepted_node_receipts = [
+        {k: v for k, v in receipt.items() if v is not None}
+        for receipt in accepted_node_receipts
     ]
     
     # Build detailed exclusion reasons
@@ -440,7 +577,15 @@ async def generate_coordination_receipt(
     elif confidence == "medium":
         confidence_reason = "Quorum achieved after malicious node exclusion, graceful degradation applied"
     else:
-        confidence_reason = "Weak or conflicting evidence, insufficient trusted contributors, or marginal data quality"
+        # Check for specific low-confidence scenarios
+        if "F-8" in decision_policies:
+            confidence_reason = "Anchor disagreement detected - trusted sources conflict, cannot manufacture certainty"
+        elif "F-9" in decision_policies:
+            confidence_reason = "Trust downgrade applied mid-coordination - contributor reliability revised"
+        elif "F-10" in decision_policies:
+            confidence_reason = "Arbitration peer abstained - conflict deemed unresolvable without external action"
+        else:
+            confidence_reason = "Weak or conflicting evidence, insufficient trusted contributors, or marginal data quality"
     
     return CoordinationReceipt(
         receipt_id=f"coord-{run_id}",
@@ -671,7 +816,7 @@ async def run_federation_scenario(
     node_decisions = []
     for participant in scenario.get("participants", []):
         decision = await process_node_contribution(
-            participant, participant_types, use_live_katlas
+            participant, participant_types, use_live_katlas, scenario
         )
         node_decisions.append(decision)
     
