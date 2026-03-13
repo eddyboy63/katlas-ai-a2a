@@ -247,6 +247,39 @@ async def redteam_download_scoreboard():
         media_type="application/json"
     )
 
+
+@api_router.get("/admin/redteam/evidence/{run_id}")
+async def redteam_get_evidence(run_id: str):
+    """Get evidence pack info for a specific run"""
+    evidence = redteam_runner.get_evidence_pack(run_id)
+    if not evidence:
+        raise HTTPException(status_code=404, detail="Evidence pack not found")
+    return evidence
+
+
+@api_router.get("/admin/redteam/evidence/{run_id}/download/{file_type}")
+async def redteam_download_evidence(run_id: str, file_type: str):
+    """Download a specific evidence file"""
+    evidence_dir = redteam_runner.RESULTS_DIR / f"evidence_{run_id}"
+    
+    if not evidence_dir.exists():
+        raise HTTPException(status_code=404, detail="Evidence pack not found")
+    
+    file_map = {
+        "scoreboard": evidence_dir / "scoreboard.json",
+        "policy_refs": evidence_dir / "policy_refs.md",
+        "summary": evidence_dir / "summary.json"
+    }
+    
+    if file_type in file_map and file_map[file_type].exists():
+        return FileResponse(
+            path=str(file_map[file_type]),
+            filename=file_map[file_type].name,
+            media_type="application/json" if file_type != "policy_refs" else "text/markdown"
+        )
+    
+    raise HTTPException(status_code=404, detail=f"Evidence file '{file_type}' not found")
+
 # Include the router in the main app
 app.include_router(api_router)
 

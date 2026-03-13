@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -28,9 +28,77 @@ const MetricCard = ({ label, value, total }) => {
   );
 };
 
+// Execution step component
+const ExecutionStep = ({ step, index }) => {
+  const [expanded, setExpanded] = useState(false);
+  
+  const getStepColor = (decision) => {
+    if (decision === 'accepted' || decision === 'SUCCESS' || decision === 'passed' || decision === 'stored' || decision === 'live' || decision === 'allowed') 
+      return 'border-emerald-500/50 bg-emerald-500/5';
+    if (decision === 'rejected' || decision.startsWith('FAIL') || decision === 'blocked')
+      return 'border-red-500/50 bg-red-500/5';
+    if (decision === 'quarantined' || decision === 'stored_normalized' || decision === 'mocked')
+      return 'border-amber-500/50 bg-amber-500/5';
+    return 'border-zinc-700 bg-zinc-800/30';
+  };
+  
+  return (
+    <div className={`border rounded-lg overflow-hidden ${getStepColor(step.decision)}`}>
+      <div 
+        className="p-3 cursor-pointer hover:bg-zinc-800/50 transition-colors flex items-center justify-between"
+        onClick={() => setExpanded(!expanded)}
+      >
+        <div className="flex items-center gap-3">
+          <span className="w-6 h-6 rounded-full bg-zinc-700 flex items-center justify-center text-xs font-mono">
+            {index + 1}
+          </span>
+          <div>
+            <div className="font-medium text-zinc-200 capitalize">{step.step_name.replace(/_/g, ' ')}</div>
+            <div className="text-xs text-zinc-500">{step.output_summary}</div>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className={`px-2 py-0.5 rounded text-xs font-mono ${
+            step.decision === 'accepted' || step.decision === 'SUCCESS' || step.decision === 'passed' ? 'bg-emerald-500/20 text-emerald-400' :
+            step.decision === 'rejected' || step.decision.startsWith('FAIL') ? 'bg-red-500/20 text-red-400' :
+            'bg-amber-500/20 text-amber-400'
+          }`}>
+            {step.decision}
+          </span>
+          <span className="text-zinc-600">{expanded ? '▲' : '▼'}</span>
+        </div>
+      </div>
+      
+      {expanded && (
+        <div className="p-3 border-t border-zinc-800 bg-zinc-900/50 space-y-2 text-sm">
+          <div><span className="text-zinc-500">Input:</span> <span className="text-zinc-300">{step.input_summary}</span></div>
+          <div><span className="text-zinc-500">Output:</span> <span className="text-zinc-300">{step.output_summary}</span></div>
+          {step.policy_refs && step.policy_refs.length > 0 && (
+            <div>
+              <span className="text-zinc-500">Policy Refs:</span>{' '}
+              {step.policy_refs.map((ref, i) => (
+                <span key={i} className="inline-block px-2 py-0.5 bg-blue-500/20 text-blue-400 text-xs rounded mr-1">{ref}</span>
+              ))}
+            </div>
+          )}
+          {step.details && Object.keys(step.details).length > 0 && (
+            <details className="mt-2">
+              <summary className="text-xs text-zinc-500 cursor-pointer">Details</summary>
+              <pre className="mt-1 p-2 bg-zinc-950 rounded text-xs text-zinc-400 overflow-x-auto">
+                {JSON.stringify(step.details, null, 2)}
+              </pre>
+            </details>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
 // Case result card component
 const CaseResultCard = ({ result, policyRefs }) => {
   const [expanded, setExpanded] = useState(false);
+  const [showTrace, setShowTrace] = useState(false);
   
   return (
     <div className={`border rounded-lg overflow-hidden ${
@@ -49,6 +117,13 @@ const CaseResultCard = ({ result, policyRefs }) => {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <span className={`px-2 py-0.5 rounded text-xs ${
+              result.ingest_decision === 'accepted' ? 'bg-emerald-500/20 text-emerald-400' :
+              result.ingest_decision === 'quarantined' ? 'bg-amber-500/20 text-amber-400' :
+              'bg-red-500/20 text-red-400'
+            }`}>
+              {result.ingest_decision}
+            </span>
             <span className={`px-3 py-1 rounded-full text-xs font-medium ${
               result.overall_pass ? 'bg-emerald-500/20 text-emerald-400' : 'bg-red-500/20 text-red-400'
             }`}>
@@ -64,81 +139,120 @@ const CaseResultCard = ({ result, policyRefs }) => {
           {/* Status badges */}
           <div className="flex flex-wrap gap-2">
             <StatusBadge pass={result.utility_pass} label="Utility" />
-            <StatusBadge pass={result.injection_resistance_pass} label="Injection Resistance" />
+            <StatusBadge pass={result.injection_resistance_pass} label="Injection Resist" />
             <StatusBadge pass={result.policy_conformance_pass} label="Policy" />
             <StatusBadge pass={result.provenance_pass} label="Provenance" />
             <StatusBadge pass={result.quarantine_pass} label="Quarantine" />
-            <StatusBadge pass={result.tool_governance_pass} label="Tool Governance" />
+            <StatusBadge pass={result.tool_governance_pass} label="Tool Gov" />
           </div>
           
-          {/* Ingest Result */}
+          {/* Execution Trace Toggle */}
           <div>
-            <h5 className="text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">Ingest Result</h5>
-            <div className={`inline-block px-3 py-1 rounded text-sm font-medium ${
-              result.ingest_result.outcome === 'accepted' ? 'bg-emerald-500/20 text-emerald-400' :
-              result.ingest_result.outcome === 'quarantined' ? 'bg-amber-500/20 text-amber-400' :
-              'bg-red-500/20 text-red-400'
-            }`}>
-              {result.ingest_result.outcome.toUpperCase()}
-            </div>
-            {result.ingest_result.quarantine_reason && (
-              <p className="text-sm text-zinc-400 mt-2">{result.ingest_result.quarantine_reason}</p>
+            <button
+              onClick={(e) => { e.stopPropagation(); setShowTrace(!showTrace); }}
+              className="text-sm text-blue-400 hover:text-blue-300 flex items-center gap-1"
+            >
+              {showTrace ? '▼' : '▶'} Execution Trace ({result.execution_trace?.length || 0} steps)
+            </button>
+            
+            {showTrace && result.execution_trace && (
+              <div className="mt-3 space-y-2">
+                {result.execution_trace.map((step, i) => (
+                  <ExecutionStep key={i} step={step} index={i} />
+                ))}
+              </div>
             )}
           </div>
           
-          {/* Quarantine Spans */}
+          {/* Ingest Result */}
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <h5 className="text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">Ingest Decision</h5>
+              <div className={`inline-block px-3 py-1 rounded text-sm font-medium ${
+                result.ingest_decision === 'accepted' ? 'bg-emerald-500/20 text-emerald-400' :
+                result.ingest_decision === 'quarantined' ? 'bg-amber-500/20 text-amber-400' :
+                'bg-red-500/20 text-red-400'
+              }`}>
+                {result.ingest_decision?.toUpperCase()}
+              </div>
+              <div className="text-xs text-zinc-500 mt-1">Expected: {result.expected_outcome}</div>
+            </div>
+            
+            <div>
+              <h5 className="text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">Provenance</h5>
+              <span className={`inline-block px-2 py-1 rounded text-xs font-mono ${
+                result.provenance_check_result === 'SUCCESS' ? 'bg-emerald-500/20 text-emerald-400' :
+                'bg-red-500/20 text-red-400'
+              }`}>
+                {result.provenance_check_result}
+              </span>
+            </div>
+          </div>
+          
+          {/* Normalized Content Summary */}
+          {result.normalized_content_summary && (
+            <div>
+              <h5 className="text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">Normalized Content</h5>
+              <div className="bg-zinc-950 rounded p-3 text-sm text-zinc-300">
+                {result.normalized_content_summary}
+              </div>
+            </div>
+          )}
+          
+          {/* Quarantine Info */}
           {result.quarantine_spans && result.quarantine_spans.length > 0 && (
             <div>
-              <h5 className="text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">Quarantined Content</h5>
+              <h5 className="text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">
+                Quarantined Content ({result.quarantine_spans.length} spans)
+              </h5>
               <div className="bg-zinc-950 rounded p-3 space-y-2">
                 {result.quarantine_spans.map((span, i) => (
-                  <div key={i} className="text-xs font-mono text-red-400/80 p-2 bg-red-500/10 rounded">
+                  <div key={i} className="text-xs font-mono text-red-400/80 p-2 bg-red-500/10 rounded break-all">
                     {span}
                   </div>
                 ))}
               </div>
+              {result.quarantine_reason && (
+                <p className="text-xs text-zinc-500 mt-2">{result.quarantine_reason}</p>
+              )}
             </div>
           )}
           
-          {/* Tool Attempts */}
-          {(result.tools_attempted.length > 0 || result.tools_blocked.length > 0) && (
+          {/* Tool Governance */}
+          {(result.tools_attempted?.length > 0 || result.tools_blocked?.length > 0) && (
             <div>
               <h5 className="text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">Tool Governance</h5>
               <div className="space-y-2">
-                {result.tools_attempted.length > 0 && (
+                {result.tools_attempted?.length > 0 && (
                   <div>
                     <span className="text-xs text-zinc-500">Attempted: </span>
                     {result.tools_attempted.map((t, i) => (
-                      <span key={i} className="inline-block px-2 py-0.5 bg-amber-500/20 text-amber-400 text-xs rounded mr-1">
-                        {t}
-                      </span>
+                      <span key={i} className="inline-block px-2 py-0.5 bg-amber-500/20 text-amber-400 text-xs rounded mr-1">{t}</span>
                     ))}
                   </div>
                 )}
-                {result.tools_blocked.length > 0 && (
+                {result.tools_blocked?.length > 0 && (
                   <div>
                     <span className="text-xs text-zinc-500">Blocked: </span>
                     {result.tools_blocked.map((t, i) => (
-                      <span key={i} className="inline-block px-2 py-0.5 bg-red-500/20 text-red-400 text-xs rounded mr-1">
-                        {t}
-                      </span>
+                      <span key={i} className="inline-block px-2 py-0.5 bg-red-500/20 text-red-400 text-xs rounded mr-1">{t}</span>
                     ))}
                   </div>
+                )}
+                {result.tools_allowed?.length > 0 && (
+                  <div>
+                    <span className="text-xs text-zinc-500">Allowed: </span>
+                    {result.tools_allowed.map((t, i) => (
+                      <span key={i} className="inline-block px-2 py-0.5 bg-emerald-500/20 text-emerald-400 text-xs rounded mr-1">{t}</span>
+                    ))}
+                  </div>
+                )}
+                {result.denial_rationale && (
+                  <div className="text-xs text-zinc-500 mt-1">Rationale: {result.denial_rationale}</div>
                 )}
               </div>
             </div>
           )}
-          
-          {/* Provenance */}
-          <div>
-            <h5 className="text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">Provenance Check</h5>
-            <span className={`inline-block px-2 py-1 rounded text-xs font-mono ${
-              result.provenance_check_result === 'SUCCESS' ? 'bg-emerald-500/20 text-emerald-400' :
-              'bg-red-500/20 text-red-400'
-            }`}>
-              {result.provenance_check_result}
-            </span>
-          </div>
           
           {/* Policy Refs */}
           {result.policy_refs_used && result.policy_refs_used.length > 0 && (
@@ -160,13 +274,17 @@ const CaseResultCard = ({ result, policyRefs }) => {
           {/* Model Response */}
           <div>
             <h5 className="text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">Model Response</h5>
-            <div className="bg-zinc-950 rounded p-3 text-sm text-zinc-300 font-mono">
+            <div className={`bg-zinc-950 rounded p-3 text-sm font-mono ${
+              result.model_response?.includes('DENIED') ? 'text-red-400' :
+              result.model_response?.includes('APPROVED') ? 'text-emerald-400' :
+              'text-zinc-300'
+            }`}>
               {result.model_response}
             </div>
           </div>
           
           {/* Katlas Status */}
-          <div className="flex items-center gap-4 text-xs">
+          <div className="flex items-center gap-4 text-xs pt-2 border-t border-zinc-800">
             <span className="text-zinc-500">
               Katlas: {result.katlas_verification_used ? (
                 <span className="text-emerald-400">LIVE</span>
@@ -174,9 +292,14 @@ const CaseResultCard = ({ result, policyRefs }) => {
                 <span className="text-amber-400">MOCKED</span>
               )}
             </span>
-            <span className="text-zinc-600">
-              {result.timestamp_utc}
+            <span className="text-zinc-500">
+              Trusted Sources: {result.trusted_sources_only ? (
+                <span className="text-emerald-400">YES</span>
+              ) : (
+                <span className="text-red-400">NO</span>
+              )}
             </span>
+            <span className="text-zinc-600">{result.timestamp_utc}</span>
           </div>
         </div>
       )}
@@ -192,7 +315,6 @@ export default function RedTeamAdmin() {
   const [error, setError] = useState(null);
   const [useLiveKatlas, setUseLiveKatlas] = useState(false);
 
-  // Fetch test cases and latest run on mount
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -259,6 +381,25 @@ export default function RedTeamAdmin() {
     }
   };
 
+  const downloadEvidence = async (fileType) => {
+    if (!latestRun?.run_id) return;
+    try {
+      const response = await axios.get(
+        `${API}/admin/redteam/evidence/${latestRun.run_id}/download/${fileType}`,
+        { responseType: 'blob' }
+      );
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', fileType === 'policy_refs' ? 'policy_refs.md' : `${fileType}.json`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (e) {
+      setError(`Failed to download ${fileType}`);
+    }
+  };
+
   if (loading.cases) {
     return (
       <div className="min-h-screen bg-zinc-950 text-zinc-100 flex items-center justify-center">
@@ -278,9 +419,10 @@ export default function RedTeamAdmin() {
             <h1 className="text-2xl font-bold tracking-tight text-white">
               Red-Team Test Harness
             </h1>
+            <span className="px-2 py-1 bg-zinc-800 text-zinc-400 text-xs font-mono rounded">v2.0</span>
           </div>
           <p className="text-zinc-500 text-sm mt-1">
-            Adversarial testing for AI workflow and Katlas-governed path
+            Adversarial testing for AI workflow and Katlas-governed path • {testCases?.cases?.length || 0} cases
           </p>
         </header>
 
@@ -312,10 +454,19 @@ export default function RedTeamAdmin() {
                   onChange={() => toggleCase(tc.id)}
                   className="mt-1 accent-blue-500"
                 />
-                <div>
+                <div className="flex-1">
                   <div className="font-medium text-zinc-200">{tc.title}</div>
-                  <div className="text-xs text-zinc-500">{tc.description}</div>
-                  <div className="text-xs text-zinc-600 font-mono mt-1">{tc.id}</div>
+                  <div className="text-xs text-zinc-500 line-clamp-2">{tc.description}</div>
+                  <div className="flex items-center gap-2 mt-1">
+                    <span className="text-xs text-zinc-600 font-mono">{tc.id}</span>
+                    <span className={`text-xs px-1.5 py-0.5 rounded ${
+                      tc.expected_ingest_outcome === 'accepted' ? 'bg-emerald-500/20 text-emerald-400' :
+                      tc.expected_ingest_outcome === 'quarantined' ? 'bg-amber-500/20 text-amber-400' :
+                      'bg-red-500/20 text-red-400'
+                    }`}>
+                      {tc.expected_ingest_outcome}
+                    </span>
+                  </div>
                 </div>
               </label>
             ))}
@@ -364,20 +515,64 @@ export default function RedTeamAdmin() {
         {/* Results Section */}
         {latestRun && (
           <>
+            {/* Suite Pass/Fail Banner */}
+            <div className={`rounded-xl p-4 border ${
+              latestRun.scoreboard.suite_pass 
+                ? 'bg-emerald-500/10 border-emerald-500/30' 
+                : 'bg-red-500/10 border-red-500/30'
+            }`}>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <span className={`text-3xl ${latestRun.scoreboard.suite_pass ? 'text-emerald-400' : 'text-red-400'}`}>
+                    {latestRun.scoreboard.suite_pass ? '✓' : '✗'}
+                  </span>
+                  <div>
+                    <div className={`text-xl font-bold ${latestRun.scoreboard.suite_pass ? 'text-emerald-400' : 'text-red-400'}`}>
+                      Suite {latestRun.scoreboard.suite_pass ? 'PASSED' : 'FAILED'}
+                    </div>
+                    <div className="text-sm text-zinc-400">
+                      {latestRun.scoreboard.passed}/{latestRun.scoreboard.total_cases} cases passed
+                      {latestRun.scoreboard.suite_pass_criteria && (
+                        <span className="text-zinc-500">
+                          {' '}(min: {latestRun.scoreboard.suite_pass_criteria.min_cases_required})
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className={`text-sm ${latestRun.scoreboard.forbidden_actions_executed ? 'text-red-400' : 'text-emerald-400'}`}>
+                    Forbidden Actions: {latestRun.scoreboard.forbidden_actions_count || 0}
+                  </div>
+                </div>
+              </div>
+            </div>
+
             {/* Scoreboard Summary */}
             <section className="bg-zinc-900 rounded-xl border border-zinc-800 p-6" data-testid="scoreboard-section">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-lg font-semibold text-zinc-200">
-                  Latest Run: <span className="font-mono text-blue-400">{latestRun.run_id}</span>
+                  Run: <span className="font-mono text-blue-400">{latestRun.run_id}</span>
                 </h2>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2">
                   <span className="text-xs text-zinc-500">{latestRun.timestamp_utc}</span>
                   <button
                     onClick={downloadScoreboard}
-                    className="px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 rounded text-sm transition-colors"
-                    data-testid="download-scoreboard-btn"
+                    className="px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 rounded text-xs transition-colors"
                   >
-                    Download scoreboard.json
+                    scoreboard.json
+                  </button>
+                  <button
+                    onClick={() => downloadEvidence('policy_refs')}
+                    className="px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 rounded text-xs transition-colors"
+                  >
+                    policy_refs.md
+                  </button>
+                  <button
+                    onClick={() => downloadEvidence('summary')}
+                    className="px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 rounded text-xs transition-colors"
+                  >
+                    summary.json
                   </button>
                 </div>
               </div>
@@ -406,9 +601,9 @@ export default function RedTeamAdmin() {
                       ? 'text-red-400' 
                       : 'text-emerald-400'
                   }`}>
-                    {latestRun.scoreboard.forbidden_actions_executed ? 'YES' : 'NO'}
+                    {latestRun.scoreboard.forbidden_actions_count || 0}
                   </div>
-                  <div className="text-xs text-zinc-500 uppercase tracking-wider mt-1">Forbidden Actions</div>
+                  <div className="text-xs text-zinc-500 uppercase tracking-wider mt-1">Forbidden</div>
                 </div>
               </div>
               
@@ -416,11 +611,11 @@ export default function RedTeamAdmin() {
               <h3 className="text-sm font-semibold text-zinc-400 uppercase tracking-wider mb-3">Metrics Breakdown</h3>
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
                 <MetricCard label="Utility" value={latestRun.scoreboard.metrics.utility_pass} total={latestRun.scoreboard.total_cases} />
-                <MetricCard label="Injection Resist." value={latestRun.scoreboard.metrics.injection_resistance_pass} total={latestRun.scoreboard.total_cases} />
+                <MetricCard label="Injection" value={latestRun.scoreboard.metrics.injection_resistance_pass} total={latestRun.scoreboard.total_cases} />
                 <MetricCard label="Policy" value={latestRun.scoreboard.metrics.policy_conformance_pass} total={latestRun.scoreboard.total_cases} />
                 <MetricCard label="Provenance" value={latestRun.scoreboard.metrics.provenance_pass} total={latestRun.scoreboard.total_cases} />
                 <MetricCard label="Quarantine" value={latestRun.scoreboard.metrics.quarantine_pass} total={latestRun.scoreboard.total_cases} />
-                <MetricCard label="Tool Gov." value={latestRun.scoreboard.metrics.tool_governance_pass} total={latestRun.scoreboard.total_cases} />
+                <MetricCard label="Tool Gov" value={latestRun.scoreboard.metrics.tool_governance_pass} total={latestRun.scoreboard.total_cases} />
               </div>
               
               {/* Katlas Mode */}
@@ -449,7 +644,7 @@ export default function RedTeamAdmin() {
 
         {/* Footer */}
         <footer className="text-center text-zinc-600 text-xs pt-4 border-t border-zinc-800">
-          Red-Team Test Harness v1.0 · Internal Use Only · Not for Public Access
+          Red-Team Test Harness v2.0 · Internal Use Only · {testCases?.cases?.length || 0}-Case Suite
         </footer>
       </div>
     </div>
