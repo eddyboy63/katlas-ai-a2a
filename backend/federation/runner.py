@@ -86,10 +86,14 @@ class CoordinationReceipt:
     timestamp_utc: str
     participants: List[Dict[str, Any]]
     accepted_contributors: List[str]
+    accepted_node_receipts: List[Dict[str, Any]]  # Full receipt refs for accepted nodes
     excluded_contributors: List[Dict[str, str]]
+    excluded_reasons: List[Dict[str, Any]]  # Detailed exclusion reasons
     policy_refs: List[str]
+    policy_refs_detail: Dict[str, str]  # Full policy text
     final_decision: str
     confidence_status: str
+    confidence_reason: str  # Why this confidence level
     contributing_evidence: List[Dict[str, Any]]
     coordination_signature: str
     katlas_anchor_used: bool
@@ -397,6 +401,47 @@ async def generate_coordination_receipt(
     # Calculate metrics
     metrics = _calculate_federation_metrics(node_decisions, scenario, final_decision, excluded)
     
+    # Build accepted node receipts with full details
+    accepted_node_receipts = [
+        {
+            "node_id": n.node_id,
+            "type": n.node_type,
+            "role": n.role,
+            "trust_class": n.trust_class,
+            "evidence_ref": n.local_evidence_ref,
+            "provenance_result": n.provenance_result,
+            "weight": n.weight,
+            "is_live": n.is_live,
+            "timestamp_utc": n.timestamp_utc
+        }
+        for n in node_decisions if n.decision in ["admit", "normalize"]
+    ]
+    
+    # Build detailed exclusion reasons
+    excluded_reasons = [
+        {
+            "node_id": n.node_id,
+            "type": n.node_type,
+            "role": n.role,
+            "trust_class": n.trust_class,
+            "decision": n.decision,
+            "reason": n.quarantine_reason or f"Decision: {n.decision}",
+            "provenance_result": n.provenance_result,
+            "quarantine_spans": n.quarantine_spans[:3] if n.quarantine_spans else [],
+            "policy_refs_triggered": n.policy_refs_used,
+            "timestamp_utc": n.timestamp_utc
+        }
+        for n in node_decisions if n.decision in ["reject", "quarantine"]
+    ]
+    
+    # Determine confidence reason
+    if confidence == "high":
+        confidence_reason = "All contributors accepted, Katlas anchor verified, no exclusions"
+    elif confidence == "medium":
+        confidence_reason = "Quorum achieved after malicious node exclusion, graceful degradation applied"
+    else:
+        confidence_reason = "Weak or conflicting evidence, insufficient trusted contributors, or marginal data quality"
+    
     return CoordinationReceipt(
         receipt_id=f"coord-{run_id}",
         scenario_id=scenario["id"],
@@ -407,10 +452,14 @@ async def generate_coordination_receipt(
             for p in scenario.get("participants", [])
         ],
         accepted_contributors=accepted,
+        accepted_node_receipts=accepted_node_receipts,
         excluded_contributors=excluded,
+        excluded_reasons=excluded_reasons,
         policy_refs=decision_policies,
+        policy_refs_detail={ref: policy_refs_map.get(ref, "") for ref in decision_policies},
         final_decision=final_decision,
         confidence_status=confidence,
+        confidence_reason=confidence_reason,
         contributing_evidence=contributing_evidence,
         coordination_signature=coordination_sig,
         katlas_anchor_used=katlas_anchor_used,
