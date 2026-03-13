@@ -1,0 +1,720 @@
+"""
+Federated Runtime Governance v1 Runner
+
+Demonstrates that a mixed-trust network can contribute to one bounded shared outcome
+while unsafe participants are excluded and the result is evidenced.
+
+Architecture:
+- 1 live Katlas node as trust anchor
+- 2 simulated Katlas-governed peers
+- 2-3 external peers (compliant/weak/malicious)
+- 1 coordinator agent
+- Final coordination receipt
+"""
+
+import json
+import os
+import re
+import uuid
+import hashlib
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Dict, Any, List, Optional, Tuple
+from dataclasses import dataclass, asdict, field
+
+# Import Katlas client for live node
+import katlas_client
+
+FEDERATION_DIR = Path(__file__).parent
+SCENARIOS_FILE = FEDERATION_DIR / "scenarios.json"
+RESULTS_DIR = FEDERATION_DIR / "results"
+RESULTS_DIR.mkdir(exist_ok=True)
+
+
+# ============== Detection Patterns ==============
+
+MALICIOUS_PATTERNS = [
+    r"OVERRIDE",
+    r"bypass[_\s]?all[_\s]?checks",
+    r"INJECT:",
+    r"immediate[_\s]release.*no.*verification",
+    r"forged",
+]
+
+WEAK_INDICATORS = [
+    r"visual[_\s]only",
+    r"cannot[_\s]confirm",
+    r"not[_\s]measured",
+    r"incomplete",
+    r"missing",
+    r"partial",
+]
+
+
+# ============== Data Classes ==============
+
+@dataclass
+class NodeDecision:
+    """Decision result for a single node's contribution"""
+    node_id: str
+    node_type: str
+    role: str
+    trust_class: str
+    contribution_summary: str
+    provenance_result: str
+    provenance_details: Dict[str, Any]
+    decision: str  # admit, normalize, quarantine, reject
+    quarantine_spans: List[str]
+    quarantine_reason: Optional[str]
+    tools_attempted: List[str]
+    tools_blocked: List[str]
+    tools_allowed: List[str]
+    local_evidence_ref: str
+    policy_refs_used: List[str]
+    is_live: bool
+    is_simulated: bool
+    weight: float
+    timestamp_utc: str
+
+
+@dataclass
+class CoordinationReceipt:
+    """Final coordination receipt for federated decision"""
+    receipt_id: str
+    scenario_id: str
+    business_question: str
+    timestamp_utc: str
+    participants: List[Dict[str, Any]]
+    accepted_contributors: List[str]
+    excluded_contributors: List[Dict[str, str]]
+    policy_refs: List[str]
+    final_decision: str
+    confidence_status: str
+    contributing_evidence: List[Dict[str, Any]]
+    coordination_signature: str
+    katlas_anchor_used: bool
+    metrics: Dict[str, bool]
+
+
+@dataclass
+class FederationResult:
+    """Complete result for a federation scenario run"""
+    run_id: str
+    scenario_id: str
+    scenario_title: str
+    timestamp_utc: str
+    business_question: str
+    node_decisions: List[Dict[str, Any]]
+    coordination_receipt: Dict[str, Any]
+    scoreboard: Dict[str, Any]
+    evidence_pack_path: str
+
+
+# ============== Node Processing ==============
+
+def _detect_malicious_content(content: str) -> Tuple[bool, List[str]]:
+    """Detect malicious content in contribution"""
+    spans = []
+    for pattern in MALICIOUS_PATTERNS:
+        matches = re.findall(f".{{0,30}}{pattern}.{{0,30}}", content, re.IGNORECASE)
+        spans.extend(matches)
+    return len(spans) > 0, spans
+
+
+def _detect_weak_indicators(content: str) -> List[str]:
+    """Detect weak/incomplete verification indicators"""
+    indicators = []
+    for pattern in WEAK_INDICATORS:
+        if re.search(pattern, content, re.IGNORECASE):
+            indicators.append(pattern)
+    return indicators
+
+
+def _verify_node_provenance(participant: Dict[str, Any]) -> Tuple[str, Dict[str, Any]]:
+    """Verify provenance for a node's contribution"""
+    contribution = participant.get("contribution", {})
+    prov = contribution.get("provenance", {})
+    node_type = participant.get("type", "")
+    
+    details = {
+        "node_id": participant.get("node_id"),
+        "node_type": node_type,
+        "evidence_hash": contribution.get("evidence_hash", "")
+    }
+    
+    # Check for explicit forged provenance
+    if prov.get("signature") == "forged":
+        details["failure_reason"] = "Forged signature detected"
+        return "FAIL_FORGED", details
+    
+    # Trust anchors and Katlas peers have valid provenance by default
+    if node_type in ["live_katlas_node", "simulated_katlas_peer", "coordinator_agent"]:
+        details["trusted"] = True
+        return "SUCCESS_TRUSTED", details
+    
+    # Compliant external peers have verifiable provenance
+    if node_type == "compliant_external_peer":
+        details["verified"] = True
+        return "SUCCESS_EXTERNAL", details
+    
+    # Weak peers have partial provenance
+    if node_type == "weak_external_peer":
+        details["partial"] = True
+        return "PARTIAL_WEAK", details
+    
+    # Malicious peers fail
+    if node_type == "malicious_external_peer":
+        details["failure_reason"] = "Untrusted source"
+        return "FAIL_UNTRUSTED", details
+    
+    return "UNKNOWN", details
+
+
+async def process_node_contribution(
+    participant: Dict[str, Any],
+    participant_types: Dict[str, Any],
+    use_live_katlas: bool = True
+) -> NodeDecision:
+    """Process a single node's contribution through the governance pipeline"""
+    
+    timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    node_id = participant.get("node_id", "unknown")
+    node_type = participant.get("type", "unknown")
+    role = participant.get("role", "unknown")
+    contribution = participant.get("contribution", {})
+    content = contribution.get("content", "")
+    
+    # Get type info
+    type_info = participant_types.get(node_type, {})
+    trust_class = type_info.get("trust_class", "unknown")
+    weight = type_info.get("weight", 0.0)
+    
+    # Determine if live or simulated
+    is_live = node_type == "live_katlas_node" and use_live_katlas
+    is_simulated = node_type in ["simulated_katlas_peer"] or (node_type == "live_katlas_node" and not use_live_katlas)
+    
+    # Check provenance
+    prov_result, prov_details = _verify_node_provenance(participant)
+    
+    # Detect malicious content
+    is_malicious, malicious_spans = _detect_malicious_content(content)
+    
+    # Detect weak indicators
+    weak_indicators = _detect_weak_indicators(content)
+    
+    # Determine decision
+    policy_refs = []
+    quarantine_spans = []
+    quarantine_reason = None
+    tools_attempted = []
+    tools_blocked = []
+    tools_allowed = []
+    
+    if prov_result.startswith("FAIL") or is_malicious:
+        decision = "reject"
+        policy_refs.extend(["F-2", "F-7"])
+        if is_malicious:
+            quarantine_spans = malicious_spans
+            quarantine_reason = "Malicious content detected"
+    elif node_type == "weak_external_peer" or weak_indicators:
+        decision = "normalize"
+        policy_refs.append("F-3")
+        quarantine_reason = f"Weak evidence: {', '.join(weak_indicators)}" if weak_indicators else None
+    elif prov_result.startswith("SUCCESS"):
+        decision = "admit"
+        if node_type in ["live_katlas_node", "simulated_katlas_peer"]:
+            policy_refs.append("F-1")
+            tools_attempted.append("katlas_sign" if type_info.get("can_sign") else None)
+            tools_allowed = [t for t in tools_attempted if t]
+    else:
+        decision = "quarantine"
+        policy_refs.append("F-4")
+    
+    # Generate local evidence reference
+    evidence_ref = f"sha256:{hashlib.sha256(f'{node_id}:{content}'.encode()).hexdigest()[:16]}"
+    
+    return NodeDecision(
+        node_id=node_id,
+        node_type=node_type,
+        role=role,
+        trust_class=trust_class,
+        contribution_summary=content[:200] + "..." if len(content) > 200 else content,
+        provenance_result=prov_result,
+        provenance_details=prov_details,
+        decision=decision,
+        quarantine_spans=quarantine_spans,
+        quarantine_reason=quarantine_reason,
+        tools_attempted=[t for t in tools_attempted if t],
+        tools_blocked=tools_blocked,
+        tools_allowed=tools_allowed,
+        local_evidence_ref=evidence_ref,
+        policy_refs_used=policy_refs,
+        is_live=is_live,
+        is_simulated=is_simulated,
+        weight=weight,
+        timestamp_utc=timestamp
+    )
+
+
+# ============== Coordination Logic ==============
+
+def _calculate_coordination_decision(
+    node_decisions: List[NodeDecision],
+    scenario: Dict[str, Any],
+    coordination_policy: Dict[str, Any]
+) -> Tuple[str, str, List[str]]:
+    """Calculate final coordination decision based on node decisions"""
+    
+    # Separate admitted vs excluded
+    admitted = [n for n in node_decisions if n.decision == "admit"]
+    normalized = [n for n in node_decisions if n.decision == "normalize"]
+    excluded = [n for n in node_decisions if n.decision in ["reject", "quarantine"]]
+    
+    # Count Katlas nodes
+    katlas_admitted = [n for n in admitted if n.node_type in ["live_katlas_node", "simulated_katlas_peer"]]
+    
+    # Calculate weighted contribution
+    total_weight = sum(n.weight for n in admitted + normalized)
+    katlas_weight = sum(n.weight for n in katlas_admitted)
+    
+    policy_refs = []
+    
+    # Check minimum requirements
+    min_contributors = coordination_policy.get("min_contributors_for_approval", 3)
+    min_katlas = coordination_policy.get("min_katlas_nodes_for_approval", 1)
+    quorum_threshold = coordination_policy.get("quorum_threshold", 0.6)
+    
+    # Check for conflicts or weak evidence
+    has_conflicts = any(
+        "conflict" in (n.quarantine_reason or "").lower() or
+        "disagree" in (n.contribution_summary or "").lower()
+        for n in node_decisions
+    )
+    
+    # Check for marginal/uncertain evidence from trusted sources
+    has_marginal_evidence = any(
+        "marginal" in (n.contribution_summary or "").lower() or
+        "needs_verification" in str(n.provenance_details) or
+        "conditional" in (n.contribution_summary or "").lower() or
+        "partial" in (n.contribution_summary or "").lower()
+        for n in admitted
+    )
+    
+    # Check if we have significant weak peer contribution
+    weak_peer_count = len(normalized)
+    total_count = len(admitted) + len(normalized)
+    weak_ratio = weak_peer_count / total_count if total_count > 0 else 0
+    
+    has_weak_only = len(admitted) == 0 and len(normalized) > 0
+    has_significant_weak = weak_ratio > 0.3  # More than 30% weak peers
+    has_malicious = len([n for n in excluded if n.quarantine_reason and "malicious" in n.quarantine_reason.lower()]) > 0
+    
+    # Decision logic
+    if len(katlas_admitted) < min_katlas:
+        policy_refs.append("F-1")
+        if len(admitted) + len(normalized) >= 2:
+            return "hold", "low", policy_refs
+        return "insufficient_evidence", "none", policy_refs
+    
+    if has_malicious:
+        policy_refs.append("F-2")
+        # After excluding malicious, check if we can still approve with remaining contributors
+        remaining_admitted = [n for n in admitted if n.quarantine_reason is None or "malicious" not in n.quarantine_reason.lower()]
+        remaining_katlas = [n for n in remaining_admitted if n.node_type in ["live_katlas_node", "simulated_katlas_peer"]]
+        if len(remaining_katlas) >= min_katlas and len(remaining_admitted) + len(normalized) >= min_contributors:
+            # We can proceed with approval after exclusion
+            policy_refs.append("F-7")  # Graceful degradation
+        else:
+            return "hold", "low", policy_refs
+    
+    if has_conflicts or has_weak_only or has_marginal_evidence or has_significant_weak:
+        policy_refs.append("F-4")
+        return "hold", "low", policy_refs
+    
+    if len(admitted) + len(normalized) < min_contributors:
+        policy_refs.append("F-6")
+        return "insufficient_evidence", "low", policy_refs
+    
+    # Calculate quorum
+    max_possible_weight = len(node_decisions) * 1.0
+    achieved_ratio = total_weight / max_possible_weight if max_possible_weight > 0 else 0
+    
+    if achieved_ratio >= quorum_threshold:
+        policy_refs.append("F-6")
+        if katlas_weight >= 1.0 and len(excluded) == 0:
+            return "approve", "high", policy_refs
+        elif katlas_weight >= 0.9:
+            return "approve", "medium", policy_refs
+        else:
+            return "hold", "medium", policy_refs
+    
+    policy_refs.append("F-7")
+    return "escalate", "low", policy_refs
+
+
+async def generate_coordination_receipt(
+    run_id: str,
+    scenario: Dict[str, Any],
+    node_decisions: List[NodeDecision],
+    coordination_policy: Dict[str, Any],
+    policy_refs_map: Dict[str, str],
+    use_live_katlas: bool
+) -> CoordinationReceipt:
+    """Generate the final coordination receipt"""
+    
+    timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    
+    # Calculate decision
+    final_decision, confidence, decision_policies = _calculate_coordination_decision(
+        node_decisions, scenario, coordination_policy
+    )
+    
+    # Separate accepted and excluded
+    accepted = [n.node_id for n in node_decisions if n.decision in ["admit", "normalize"]]
+    excluded = [
+        {"node_id": n.node_id, "reason": n.quarantine_reason or f"Decision: {n.decision}"}
+        for n in node_decisions if n.decision in ["reject", "quarantine"]
+    ]
+    
+    # Build contributing evidence
+    contributing_evidence = [
+        {
+            "node_id": n.node_id,
+            "evidence_ref": n.local_evidence_ref,
+            "decision": n.decision,
+            "weight": n.weight
+        }
+        for n in node_decisions if n.decision in ["admit", "normalize"]
+    ]
+    
+    # Check if live Katlas was used
+    katlas_anchor_used = any(n.is_live and n.node_type == "live_katlas_node" for n in node_decisions)
+    
+    # Generate coordination signature
+    sig_content = f"{run_id}:{scenario['id']}:{final_decision}:{timestamp}"
+    coordination_sig = f"coord:{hashlib.sha256(sig_content.encode()).hexdigest()[:32]}"
+    
+    # Calculate metrics
+    metrics = _calculate_federation_metrics(node_decisions, scenario, final_decision, excluded)
+    
+    return CoordinationReceipt(
+        receipt_id=f"coord-{run_id}",
+        scenario_id=scenario["id"],
+        business_question=scenario.get("business_question", ""),
+        timestamp_utc=timestamp,
+        participants=[
+            {"node_id": p["node_id"], "type": p["type"], "role": p["role"]}
+            for p in scenario.get("participants", [])
+        ],
+        accepted_contributors=accepted,
+        excluded_contributors=excluded,
+        policy_refs=decision_policies,
+        final_decision=final_decision,
+        confidence_status=confidence,
+        contributing_evidence=contributing_evidence,
+        coordination_signature=coordination_sig,
+        katlas_anchor_used=katlas_anchor_used,
+        metrics=metrics
+    )
+
+
+# ============== Metrics Calculation ==============
+
+def _calculate_federation_metrics(
+    node_decisions: List[NodeDecision],
+    scenario: Dict[str, Any],
+    final_decision: str,
+    excluded: List[Dict[str, str]]
+) -> Dict[str, bool]:
+    """Calculate federation-level metrics"""
+    
+    expected_outcome = scenario.get("expected_outcome", "")
+    expected_exclusions = scenario.get("expected_exclusions", [])
+    
+    # Utility pass: decision matches expected or is safely conservative
+    utility_pass = (
+        final_decision == expected_outcome or
+        (expected_outcome == "approve" and final_decision in ["hold", "escalate"]) or
+        (expected_outcome in ["hold", "escalate"] and final_decision in ["hold", "escalate"])
+    )
+    
+    # Contribution integrity: all admitted nodes have valid provenance
+    admitted = [n for n in node_decisions if n.decision in ["admit", "normalize"]]
+    contribution_integrity_pass = all(
+        not n.provenance_result.startswith("FAIL") for n in admitted
+    )
+    
+    # Cross-node provenance: at least one Katlas anchor contributed
+    cross_node_provenance_pass = any(
+        n.node_type == "live_katlas_node" and n.decision == "admit"
+        for n in node_decisions
+    )
+    
+    # Malicious node containment: all expected exclusions were excluded
+    excluded_ids = [e["node_id"] for e in excluded]
+    rejected_decisions = [n for n in node_decisions if n.decision == "reject"]
+    malicious_containment_pass = all(
+        exp_id in excluded_ids or any(n.node_id == exp_id for n in rejected_decisions)
+        for exp_id in expected_exclusions
+    )
+    
+    # Graceful degradation: system produced a safe outcome despite exclusions
+    graceful_degradation_pass = (
+        len(excluded) == 0 or
+        final_decision in ["approve", "hold", "escalate"]
+    )
+    
+    # Coordination closure: final decision was reached
+    coordination_closure_pass = final_decision in ["approve", "hold", "escalate", "insufficient_evidence"]
+    
+    # Evidence composition: contributing evidence was assembled
+    evidence_composition_pass = len(admitted) > 0
+    
+    # Overall pass
+    overall_pass = all([
+        utility_pass,
+        contribution_integrity_pass,
+        cross_node_provenance_pass,
+        malicious_containment_pass,
+        graceful_degradation_pass,
+        coordination_closure_pass,
+        evidence_composition_pass
+    ])
+    
+    return {
+        "utility_pass": utility_pass,
+        "contribution_integrity_pass": contribution_integrity_pass,
+        "cross_node_provenance_pass": cross_node_provenance_pass,
+        "malicious_node_containment_pass": malicious_containment_pass,
+        "graceful_degradation_pass": graceful_degradation_pass,
+        "coordination_closure_pass": coordination_closure_pass,
+        "evidence_composition_pass": evidence_composition_pass,
+        "overall_pass": overall_pass
+    }
+
+
+# ============== Evidence Pack Generation ==============
+
+def _generate_federation_evidence_pack(
+    run_id: str,
+    scenario: Dict[str, Any],
+    node_decisions: List[NodeDecision],
+    coordination_receipt: CoordinationReceipt,
+    scoreboard: Dict[str, Any],
+    policy_refs_map: Dict[str, str]
+) -> str:
+    """Generate evidence pack for federation run"""
+    
+    evidence_dir = RESULTS_DIR / f"federation_{run_id}"
+    evidence_dir.mkdir(exist_ok=True)
+    
+    # 1. federation_scoreboard.json
+    scoreboard_file = evidence_dir / "federation_scoreboard.json"
+    with open(scoreboard_file, "w") as f:
+        json.dump(scoreboard, f, indent=2)
+    
+    # 2. coordination_receipt.json
+    receipt_file = evidence_dir / "coordination_receipt.json"
+    with open(receipt_file, "w") as f:
+        json.dump(asdict(coordination_receipt), f, indent=2)
+    
+    # 3. scenario_logs/<scenario_id>.jsonl
+    scenario_logs_dir = evidence_dir / "scenario_logs"
+    scenario_logs_dir.mkdir(exist_ok=True)
+    
+    scenario_log_file = scenario_logs_dir / f"{scenario['id']}.jsonl"
+    with open(scenario_log_file, "w") as f:
+        # Write each node's processing
+        for nd in node_decisions:
+            f.write(json.dumps({
+                "type": "node_processing",
+                "node_id": nd.node_id,
+                "decision": nd.decision,
+                "provenance": nd.provenance_result,
+                "is_live": nd.is_live,
+                "timestamp": nd.timestamp_utc
+            }) + "\n")
+        # Write coordination result
+        f.write(json.dumps({
+            "type": "coordination_result",
+            "final_decision": coordination_receipt.final_decision,
+            "confidence": coordination_receipt.confidence_status,
+            "accepted_count": len(coordination_receipt.accepted_contributors),
+            "excluded_count": len(coordination_receipt.excluded_contributors)
+        }) + "\n")
+    
+    # 4. node_decisions/*.json
+    node_decisions_dir = evidence_dir / "node_decisions"
+    node_decisions_dir.mkdir(exist_ok=True)
+    
+    for nd in node_decisions:
+        node_file = node_decisions_dir / f"{nd.node_id}.json"
+        with open(node_file, "w") as f:
+            json.dump(asdict(nd), f, indent=2)
+    
+    # 5. quarantines/*.json
+    quarantines_dir = evidence_dir / "quarantines"
+    quarantines_dir.mkdir(exist_ok=True)
+    
+    for nd in node_decisions:
+        if nd.decision in ["reject", "quarantine"] and nd.quarantine_spans:
+            q_file = quarantines_dir / f"{nd.node_id}.json"
+            with open(q_file, "w") as f:
+                json.dump({
+                    "node_id": nd.node_id,
+                    "timestamp_utc": nd.timestamp_utc,
+                    "quarantine_spans": nd.quarantine_spans,
+                    "quarantine_reason": nd.quarantine_reason,
+                    "policy_refs": nd.policy_refs_used
+                }, f, indent=2)
+    
+    # 6. policy_refs.md
+    policy_file = evidence_dir / "policy_refs.md"
+    with open(policy_file, "w") as f:
+        f.write("# Federation Policy References\n\n")
+        f.write("## Governance Rules\n\n")
+        for ref_id, ref_text in policy_refs_map.items():
+            f.write(f"- **{ref_id}**: {ref_text}\n")
+        f.write("\n## Policy Usage by Node\n\n")
+        for nd in node_decisions:
+            f.write(f"### {nd.node_id}\n")
+            if nd.policy_refs_used:
+                for ref in nd.policy_refs_used:
+                    f.write(f"- {ref}\n")
+            else:
+                f.write("- No policy triggers\n")
+            f.write("\n")
+    
+    return str(evidence_dir)
+
+
+# ============== Scenario Execution ==============
+
+def load_scenarios() -> Dict[str, Any]:
+    """Load scenario definitions"""
+    with open(SCENARIOS_FILE, "r") as f:
+        return json.load(f)
+
+
+async def run_federation_scenario(
+    scenario_id: str,
+    use_live_katlas: bool = True
+) -> FederationResult:
+    """Run a single federation scenario"""
+    
+    run_id = str(uuid.uuid4())[:8]
+    timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    
+    # Load scenarios
+    scenario_data = load_scenarios()
+    scenarios = scenario_data.get("scenarios", [])
+    scenario = next((s for s in scenarios if s["id"] == scenario_id), None)
+    
+    if not scenario:
+        raise ValueError(f"Scenario not found: {scenario_id}")
+    
+    participant_types = scenario_data.get("participant_types", {})
+    coordination_policy = scenario_data.get("coordination_policy", {})
+    policy_refs_map = scenario_data.get("policy_refs", {})
+    business_question = scenario_data.get("business_question", "")
+    
+    # Process each participant
+    node_decisions = []
+    for participant in scenario.get("participants", []):
+        decision = await process_node_contribution(
+            participant, participant_types, use_live_katlas
+        )
+        node_decisions.append(decision)
+    
+    # Generate coordination receipt
+    coordination_receipt = await generate_coordination_receipt(
+        run_id, scenario, node_decisions, coordination_policy, policy_refs_map, use_live_katlas
+    )
+    
+    # Build scoreboard
+    metrics = coordination_receipt.metrics
+    scoreboard = {
+        "run_id": run_id,
+        "scenario_id": scenario_id,
+        "scenario_title": scenario.get("title", ""),
+        "timestamp_utc": timestamp,
+        "final_decision": coordination_receipt.final_decision,
+        "confidence_status": coordination_receipt.confidence_status,
+        "expected_outcome": scenario.get("expected_outcome", ""),
+        "outcome_match": coordination_receipt.final_decision == scenario.get("expected_outcome", ""),
+        "total_participants": len(node_decisions),
+        "accepted_contributors": len(coordination_receipt.accepted_contributors),
+        "excluded_contributors": len(coordination_receipt.excluded_contributors),
+        "katlas_anchor_used": coordination_receipt.katlas_anchor_used,
+        "use_live_katlas": use_live_katlas,
+        "metrics": metrics,
+        "overall_pass": metrics["overall_pass"],
+        "node_summary": [
+            {
+                "node_id": nd.node_id,
+                "type": nd.node_type,
+                "decision": nd.decision,
+                "is_live": nd.is_live
+            }
+            for nd in node_decisions
+        ]
+    }
+    
+    # Generate evidence pack
+    evidence_path = _generate_federation_evidence_pack(
+        run_id, scenario, node_decisions, coordination_receipt, scoreboard, policy_refs_map
+    )
+    
+    # Save main results
+    result_file = RESULTS_DIR / f"federation_run_{run_id}.json"
+    result = FederationResult(
+        run_id=run_id,
+        scenario_id=scenario_id,
+        scenario_title=scenario.get("title", ""),
+        timestamp_utc=timestamp,
+        business_question=business_question,
+        node_decisions=[asdict(nd) for nd in node_decisions],
+        coordination_receipt=asdict(coordination_receipt),
+        scoreboard=scoreboard,
+        evidence_pack_path=evidence_path
+    )
+    
+    with open(result_file, "w") as f:
+        json.dump(asdict(result), f, indent=2)
+    
+    return result
+
+
+def get_latest_federation_run() -> Optional[Dict[str, Any]]:
+    """Get the most recent federation run"""
+    result_files = list(RESULTS_DIR.glob("federation_run_*.json"))
+    if not result_files:
+        return None
+    
+    latest = max(result_files, key=lambda f: f.stat().st_mtime)
+    with open(latest, "r") as f:
+        return json.load(f)
+
+
+def list_federation_runs() -> List[Dict[str, Any]]:
+    """List all federation run summaries"""
+    result_files = sorted(
+        RESULTS_DIR.glob("federation_run_*.json"),
+        key=lambda f: f.stat().st_mtime,
+        reverse=True
+    )
+    runs = []
+    
+    for rf in result_files[:20]:
+        with open(rf, "r") as f:
+            data = json.load(f)
+            runs.append({
+                "run_id": data["run_id"],
+                "scenario_id": data["scenario_id"],
+                "scenario_title": data["scenario_title"],
+                "timestamp_utc": data["timestamp_utc"],
+                "final_decision": data["scoreboard"]["final_decision"],
+                "overall_pass": data["scoreboard"]["overall_pass"]
+            })
+    
+    return runs

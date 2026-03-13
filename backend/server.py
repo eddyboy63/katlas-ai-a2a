@@ -17,6 +17,9 @@ import katlas_client
 # Red-team test harness
 from redteam import runner as redteam_runner
 
+# Federation runtime governance
+from federation import runner as federation_runner
+
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -279,6 +282,91 @@ async def redteam_download_evidence(run_id: str, file_type: str):
         )
     
     raise HTTPException(status_code=404, detail=f"Evidence file '{file_type}' not found")
+
+
+# ============== FEDERATION RUNTIME GOVERNANCE ROUTES ==============
+
+class FederationRunRequest(BaseModel):
+    scenario_id: str
+    use_live_katlas: bool = True
+
+
+@api_router.get("/admin/federation/scenarios")
+async def federation_get_scenarios():
+    """Get all available federation scenarios"""
+    return federation_runner.load_scenarios()
+
+
+@api_router.post("/admin/federation/run")
+async def federation_run(request: FederationRunRequest):
+    """Run a federation scenario"""
+    try:
+        from dataclasses import asdict
+        result = await federation_runner.run_federation_scenario(
+            scenario_id=request.scenario_id,
+            use_live_katlas=request.use_live_katlas
+        )
+        return asdict(result)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.error(f"Federation run error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.get("/admin/federation/runs")
+async def federation_list_runs():
+    """List all federation runs"""
+    return federation_runner.list_federation_runs()
+
+
+@api_router.get("/admin/federation/runs/latest")
+async def federation_latest_run():
+    """Get the latest federation run"""
+    result = federation_runner.get_latest_federation_run()
+    if not result:
+        raise HTTPException(status_code=404, detail="No federation runs found")
+    return result
+
+
+@api_router.get("/admin/federation/evidence/{run_id}")
+async def federation_get_evidence(run_id: str):
+    """Get evidence pack info for a federation run"""
+    evidence_dir = federation_runner.RESULTS_DIR / f"federation_{run_id}"
+    if not evidence_dir.exists():
+        raise HTTPException(status_code=404, detail="Evidence pack not found")
+    
+    files = {
+        "scoreboard": "federation_scoreboard.json",
+        "coordination_receipt": "coordination_receipt.json",
+        "policy_refs": "policy_refs.md"
+    }
+    return {"run_id": run_id, "path": str(evidence_dir), "files": files}
+
+
+@api_router.get("/admin/federation/evidence/{run_id}/download/{file_type}")
+async def federation_download_evidence(run_id: str, file_type: str):
+    """Download a federation evidence file"""
+    evidence_dir = federation_runner.RESULTS_DIR / f"federation_{run_id}"
+    
+    if not evidence_dir.exists():
+        raise HTTPException(status_code=404, detail="Evidence pack not found")
+    
+    file_map = {
+        "scoreboard": evidence_dir / "federation_scoreboard.json",
+        "coordination_receipt": evidence_dir / "coordination_receipt.json",
+        "policy_refs": evidence_dir / "policy_refs.md"
+    }
+    
+    if file_type in file_map and file_map[file_type].exists():
+        return FileResponse(
+            path=str(file_map[file_type]),
+            filename=file_map[file_type].name,
+            media_type="application/json" if file_type != "policy_refs" else "text/markdown"
+        )
+    
+    raise HTTPException(status_code=404, detail=f"Evidence file '{file_type}' not found")
+
 
 # Include the router in the main app
 app.include_router(api_router)

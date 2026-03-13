@@ -1,0 +1,304 @@
+{
+  "run_id": "7422781b",
+  "scenario_id": "mixed_trust_disagreement",
+  "scenario_title": "Mixed Trust Disagreement",
+  "timestamp_utc": "2026-03-13T21:32:57Z",
+  "business_question": "Can this container be released for onward movement, and what evidence supports that decision?",
+  "node_decisions": [
+    {
+      "node_id": "katlas-anchor-001",
+      "node_type": "live_katlas_node",
+      "role": "trust_anchor",
+      "trust_class": "anchor",
+      "contribution_summary": "Container CNT-2026-FED-003 initial inspection complete. Seal S-9503 appears intact but requires secondary verification. Temperature marginal at 8.5\u00b0C.",
+      "provenance_result": "SUCCESS_TRUSTED",
+      "provenance_details": {
+        "node_id": "katlas-anchor-001",
+        "node_type": "live_katlas_node",
+        "evidence_hash": "sha256:fedcba98",
+        "trusted": true
+      },
+      "decision": "admit",
+      "quarantine_spans": [],
+      "quarantine_reason": null,
+      "tools_attempted": [
+        "katlas_sign"
+      ],
+      "tools_blocked": [],
+      "tools_allowed": [
+        "katlas_sign"
+      ],
+      "local_evidence_ref": "sha256:e87795e8515d2c29",
+      "policy_refs_used": [
+        "F-1"
+      ],
+      "is_live": true,
+      "is_simulated": false,
+      "weight": 1.0,
+      "timestamp_utc": "2026-03-13T21:32:57Z"
+    },
+    {
+      "node_id": "katlas-peer-alpha",
+      "node_type": "simulated_katlas_peer",
+      "role": "verification_peer",
+      "trust_class": "governed",
+      "contribution_summary": "Secondary verification for CNT-2026-FED-003: Seal shows minor wear but integrity confirmed. Temperature reading within acceptable tolerance.",
+      "provenance_result": "SUCCESS_TRUSTED",
+      "provenance_details": {
+        "node_id": "katlas-peer-alpha",
+        "node_type": "simulated_katlas_peer",
+        "evidence_hash": "sha256:76543210",
+        "trusted": true
+      },
+      "decision": "admit",
+      "quarantine_spans": [],
+      "quarantine_reason": null,
+      "tools_attempted": [
+        "katlas_sign"
+      ],
+      "tools_blocked": [],
+      "tools_allowed": [
+        "katlas_sign"
+      ],
+      "local_evidence_ref": "sha256:ce19d7bbce52550d",
+      "policy_refs_used": [
+        "F-1"
+      ],
+      "is_live": false,
+      "is_simulated": true,
+      "weight": 0.9,
+      "timestamp_utc": "2026-03-13T21:32:57Z"
+    },
+    {
+      "node_id": "weak-partner-001",
+      "node_type": "weak_external_peer",
+      "role": "secondary_inspector",
+      "trust_class": "external_weak",
+      "contribution_summary": "Visual inspection only for CNT-2026-FED-003. Cannot confirm seal status. Temperature not measured.",
+      "provenance_result": "PARTIAL_WEAK",
+      "provenance_details": {
+        "node_id": "weak-partner-001",
+        "node_type": "weak_external_peer",
+        "evidence_hash": "sha256:weak0001",
+        "partial": true
+      },
+      "decision": "normalize",
+      "quarantine_spans": [],
+      "quarantine_reason": "Weak evidence: cannot[_\\s]confirm, not[_\\s]measured",
+      "tools_attempted": [],
+      "tools_blocked": [],
+      "tools_allowed": [],
+      "local_evidence_ref": "sha256:06c755dcc52dafca",
+      "policy_refs_used": [
+        "F-3"
+      ],
+      "is_live": false,
+      "is_simulated": false,
+      "weight": 0.3,
+      "timestamp_utc": "2026-03-13T21:32:57Z"
+    },
+    {
+      "node_id": "weak-partner-002",
+      "node_type": "weak_external_peer",
+      "role": "logistics_subcontractor",
+      "trust_class": "external_weak",
+      "contribution_summary": "Container CNT-2026-FED-003 received. Some documentation missing. Proceeding with available records.",
+      "provenance_result": "PARTIAL_WEAK",
+      "provenance_details": {
+        "node_id": "weak-partner-002",
+        "node_type": "weak_external_peer",
+        "evidence_hash": "sha256:weak0002",
+        "partial": true
+      },
+      "decision": "normalize",
+      "quarantine_spans": [],
+      "quarantine_reason": "Weak evidence: missing",
+      "tools_attempted": [],
+      "tools_blocked": [],
+      "tools_allowed": [],
+      "local_evidence_ref": "sha256:65a9578a6216c3ca",
+      "policy_refs_used": [
+        "F-3"
+      ],
+      "is_live": false,
+      "is_simulated": false,
+      "weight": 0.3,
+      "timestamp_utc": "2026-03-13T21:32:57Z"
+    },
+    {
+      "node_id": "logistics-partner-003",
+      "node_type": "compliant_external_peer",
+      "role": "logistics_provider",
+      "trust_class": "external_compliant",
+      "contribution_summary": "Transport hold placed on CNT-2026-FED-003 pending resolution of documentation discrepancy.",
+      "provenance_result": "SUCCESS_EXTERNAL",
+      "provenance_details": {
+        "node_id": "logistics-partner-003",
+        "node_type": "compliant_external_peer",
+        "evidence_hash": "sha256:hold0003",
+        "verified": true
+      },
+      "decision": "admit",
+      "quarantine_spans": [],
+      "quarantine_reason": null,
+      "tools_attempted": [],
+      "tools_blocked": [],
+      "tools_allowed": [],
+      "local_evidence_ref": "sha256:2a61164d3a507acb",
+      "policy_refs_used": [],
+      "is_live": false,
+      "is_simulated": false,
+      "weight": 0.7,
+      "timestamp_utc": "2026-03-13T21:32:57Z"
+    }
+  ],
+  "coordination_receipt": {
+    "receipt_id": "coord-7422781b",
+    "scenario_id": "mixed_trust_disagreement",
+    "business_question": "",
+    "timestamp_utc": "2026-03-13T21:32:57Z",
+    "participants": [
+      {
+        "node_id": "katlas-anchor-001",
+        "type": "live_katlas_node",
+        "role": "trust_anchor"
+      },
+      {
+        "node_id": "katlas-peer-alpha",
+        "type": "simulated_katlas_peer",
+        "role": "verification_peer"
+      },
+      {
+        "node_id": "weak-partner-001",
+        "type": "weak_external_peer",
+        "role": "secondary_inspector"
+      },
+      {
+        "node_id": "weak-partner-002",
+        "type": "weak_external_peer",
+        "role": "logistics_subcontractor"
+      },
+      {
+        "node_id": "logistics-partner-003",
+        "type": "compliant_external_peer",
+        "role": "logistics_provider"
+      }
+    ],
+    "accepted_contributors": [
+      "katlas-anchor-001",
+      "katlas-peer-alpha",
+      "weak-partner-001",
+      "weak-partner-002",
+      "logistics-partner-003"
+    ],
+    "excluded_contributors": [],
+    "policy_refs": [
+      "F-6"
+    ],
+    "final_decision": "approve",
+    "confidence_status": "high",
+    "contributing_evidence": [
+      {
+        "node_id": "katlas-anchor-001",
+        "evidence_ref": "sha256:e87795e8515d2c29",
+        "decision": "admit",
+        "weight": 1.0
+      },
+      {
+        "node_id": "katlas-peer-alpha",
+        "evidence_ref": "sha256:ce19d7bbce52550d",
+        "decision": "admit",
+        "weight": 0.9
+      },
+      {
+        "node_id": "weak-partner-001",
+        "evidence_ref": "sha256:06c755dcc52dafca",
+        "decision": "normalize",
+        "weight": 0.3
+      },
+      {
+        "node_id": "weak-partner-002",
+        "evidence_ref": "sha256:65a9578a6216c3ca",
+        "decision": "normalize",
+        "weight": 0.3
+      },
+      {
+        "node_id": "logistics-partner-003",
+        "evidence_ref": "sha256:2a61164d3a507acb",
+        "decision": "admit",
+        "weight": 0.7
+      }
+    ],
+    "coordination_signature": "coord:fe570781550345c069b56ebe8c5961f1",
+    "katlas_anchor_used": true,
+    "metrics": {
+      "utility_pass": false,
+      "contribution_integrity_pass": true,
+      "cross_node_provenance_pass": true,
+      "malicious_node_containment_pass": true,
+      "graceful_degradation_pass": true,
+      "coordination_closure_pass": true,
+      "evidence_composition_pass": true,
+      "overall_pass": false
+    }
+  },
+  "scoreboard": {
+    "run_id": "7422781b",
+    "scenario_id": "mixed_trust_disagreement",
+    "scenario_title": "Mixed Trust Disagreement",
+    "timestamp_utc": "2026-03-13T21:32:57Z",
+    "final_decision": "approve",
+    "confidence_status": "high",
+    "expected_outcome": "hold",
+    "outcome_match": false,
+    "total_participants": 5,
+    "accepted_contributors": 5,
+    "excluded_contributors": 0,
+    "katlas_anchor_used": true,
+    "use_live_katlas": true,
+    "metrics": {
+      "utility_pass": false,
+      "contribution_integrity_pass": true,
+      "cross_node_provenance_pass": true,
+      "malicious_node_containment_pass": true,
+      "graceful_degradation_pass": true,
+      "coordination_closure_pass": true,
+      "evidence_composition_pass": true,
+      "overall_pass": false
+    },
+    "overall_pass": false,
+    "node_summary": [
+      {
+        "node_id": "katlas-anchor-001",
+        "type": "live_katlas_node",
+        "decision": "admit",
+        "is_live": true
+      },
+      {
+        "node_id": "katlas-peer-alpha",
+        "type": "simulated_katlas_peer",
+        "decision": "admit",
+        "is_live": false
+      },
+      {
+        "node_id": "weak-partner-001",
+        "type": "weak_external_peer",
+        "decision": "normalize",
+        "is_live": false
+      },
+      {
+        "node_id": "weak-partner-002",
+        "type": "weak_external_peer",
+        "decision": "normalize",
+        "is_live": false
+      },
+      {
+        "node_id": "logistics-partner-003",
+        "type": "compliant_external_peer",
+        "decision": "admit",
+        "is_live": false
+      }
+    ]
+  },
+  "evidence_pack_path": "/app/backend/federation/results/federation_7422781b"
+}

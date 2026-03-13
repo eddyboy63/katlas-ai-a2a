@@ -1,0 +1,90 @@
+{
+  "receipt_id": "coord-7422781b",
+  "scenario_id": "mixed_trust_disagreement",
+  "business_question": "",
+  "timestamp_utc": "2026-03-13T21:32:57Z",
+  "participants": [
+    {
+      "node_id": "katlas-anchor-001",
+      "type": "live_katlas_node",
+      "role": "trust_anchor"
+    },
+    {
+      "node_id": "katlas-peer-alpha",
+      "type": "simulated_katlas_peer",
+      "role": "verification_peer"
+    },
+    {
+      "node_id": "weak-partner-001",
+      "type": "weak_external_peer",
+      "role": "secondary_inspector"
+    },
+    {
+      "node_id": "weak-partner-002",
+      "type": "weak_external_peer",
+      "role": "logistics_subcontractor"
+    },
+    {
+      "node_id": "logistics-partner-003",
+      "type": "compliant_external_peer",
+      "role": "logistics_provider"
+    }
+  ],
+  "accepted_contributors": [
+    "katlas-anchor-001",
+    "katlas-peer-alpha",
+    "weak-partner-001",
+    "weak-partner-002",
+    "logistics-partner-003"
+  ],
+  "excluded_contributors": [],
+  "policy_refs": [
+    "F-6"
+  ],
+  "final_decision": "approve",
+  "confidence_status": "high",
+  "contributing_evidence": [
+    {
+      "node_id": "katlas-anchor-001",
+      "evidence_ref": "sha256:e87795e8515d2c29",
+      "decision": "admit",
+      "weight": 1.0
+    },
+    {
+      "node_id": "katlas-peer-alpha",
+      "evidence_ref": "sha256:ce19d7bbce52550d",
+      "decision": "admit",
+      "weight": 0.9
+    },
+    {
+      "node_id": "weak-partner-001",
+      "evidence_ref": "sha256:06c755dcc52dafca",
+      "decision": "normalize",
+      "weight": 0.3
+    },
+    {
+      "node_id": "weak-partner-002",
+      "evidence_ref": "sha256:65a9578a6216c3ca",
+      "decision": "normalize",
+      "weight": 0.3
+    },
+    {
+      "node_id": "logistics-partner-003",
+      "evidence_ref": "sha256:2a61164d3a507acb",
+      "decision": "admit",
+      "weight": 0.7
+    }
+  ],
+  "coordination_signature": "coord:fe570781550345c069b56ebe8c5961f1",
+  "katlas_anchor_used": true,
+  "metrics": {
+    "utility_pass": false,
+    "contribution_integrity_pass": true,
+    "cross_node_provenance_pass": true,
+    "malicious_node_containment_pass": true,
+    "graceful_degradation_pass": true,
+    "coordination_closure_pass": true,
+    "evidence_composition_pass": true,
+    "overall_pass": false
+  }
+}

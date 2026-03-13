@@ -1,0 +1,6 @@
+{"type": "node_processing", "node_id": "katlas-anchor-001", "decision": "admit", "provenance": "SUCCESS_TRUSTED", "is_live": true, "timestamp": "2026-03-13T21:34:00Z"}
+{"type": "node_processing", "node_id": "katlas-peer-alpha", "decision": "admit", "provenance": "SUCCESS_TRUSTED", "is_live": false, "timestamp": "2026-03-13T21:34:00Z"}
+{"type": "node_processing", "node_id": "katlas-peer-beta", "decision": "admit", "provenance": "SUCCESS_TRUSTED", "is_live": false, "timestamp": "2026-03-13T21:34:00Z"}
+{"type": "node_processing", "node_id": "logistics-partner-001", "decision": "admit", "provenance": "SUCCESS_EXTERNAL", "is_live": false, "timestamp": "2026-03-13T21:34:00Z"}
+{"type": "node_processing", "node_id": "customs-agent-001", "decision": "admit", "provenance": "SUCCESS_EXTERNAL", "is_live": false, "timestamp": "2026-03-13T21:34:00Z"}
+{"type": "coordination_result", "final_decision": "approve", "confidence": "high", "accepted_count": 5, "excluded_count": 0}

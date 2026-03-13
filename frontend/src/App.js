@@ -2,6 +2,7 @@ import "@/App.css";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import CARProof from "@/components/CARProof";
 import RedTeamAdmin from "@/components/RedTeamAdmin";
+import FederationAdmin from "@/components/FederationAdmin";
 
 function App() {
   return (
@@ -9,6 +10,7 @@ function App() {
       <Routes>
         <Route path="/" element={<CARProof />} />
         <Route path="/admin/redteam" element={<RedTeamAdmin />} />
+        <Route path="/admin/federation" element={<FederationAdmin />} />
       </Routes>
     </BrowserRouter>
   );
