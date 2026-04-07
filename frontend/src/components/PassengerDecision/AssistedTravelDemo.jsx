@@ -195,8 +195,8 @@ const AssistedTravelDemo = () => {
                     </div>
                     {decision.alternative_journey.notes && (
                       <div className="mt-4 grid grid-cols-2 gap-2">
-                        {decision.alternative_journey.notes.map((note, i) => (
-                          <div key={i} className="flex items-center gap-2 text-sm text-emerald-300">
+                        {decision.alternative_journey.notes.map((note) => (
+                          <div key={`note-${note.substring(0, 20)}`} className="flex items-center gap-2 text-sm text-emerald-300">
                             <CheckCircle2 className="w-4 h-4 shrink-0" />
                             {note}
                           </div>
@@ -366,8 +366,8 @@ const AssistedTravelDemo = () => {
               </CardHeader>
               <CardContent className="pt-2">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  {decision.active_disruptions.map((disruption, i) => (
-                    <DisruptionCard key={i} disruption={disruption} />
+                  {decision.active_disruptions.map((disruption) => (
+                    <DisruptionCard key={disruption.disruption_id} disruption={disruption} />
                   ))}
                 </div>
               </CardContent>
@@ -386,8 +386,8 @@ const AssistedTravelDemo = () => {
                 <div className="space-y-3">
                   {decision.advisories_received
                     .filter(a => decision.advisories_accepted.includes(a.advisory_id))
-                    .map((advisory, i) => (
-                      <div key={i} className="bg-emerald-500/5 border border-emerald-500/20 rounded-lg p-3">
+                    .map((advisory) => (
+                      <div key={advisory.advisory_id} className="bg-emerald-500/5 border border-emerald-500/20 rounded-lg p-3">
                         <div className="flex items-center justify-between mb-1">
                           <div className="flex items-center gap-2">
                             <CheckCircle2 className="w-4 h-4 text-emerald-400" />
@@ -442,8 +442,8 @@ const AssistedTravelDemo = () => {
                   <div className="bg-slate-900/50 rounded-lg p-3">
                     <div className="text-xs text-slate-500 mb-2">Evidence Chain ({decision.evidence_chain.length} steps)</div>
                     <div className="space-y-1">
-                      {decision.evidence_chain.slice(0, 5).map((step, i) => (
-                        <div key={i} className="flex items-center gap-2 text-sm">
+                      {decision.evidence_chain.slice(0, 5).map((step) => (
+                        <div key={`chain-${step.step}-${step.action}`} className="flex items-center gap-2 text-sm">
                           <div className="w-5 h-5 rounded-full bg-cyan-500/20 flex items-center justify-center text-xs text-cyan-400">
                             {step.step}
                           </div>

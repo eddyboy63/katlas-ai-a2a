@@ -155,13 +155,13 @@ const JourneyCard = ({ journey, isSelected, onSelect, onMakeDecision }) => {
         {/* Themes */}
         {evidence && (
           <div className="flex flex-wrap gap-1 mb-4">
-            {evidence.satisfaction.positive_themes.slice(0, 2).map((theme, i) => (
-              <Badge key={i} variant="outline" className="text-xs bg-emerald-500/10 border-emerald-500/30 text-emerald-400">
+            {evidence.satisfaction.positive_themes.slice(0, 2).map((theme) => (
+              <Badge key={`pos-${theme}`} variant="outline" className="text-xs bg-emerald-500/10 border-emerald-500/30 text-emerald-400">
                 {theme.replace(/_/g, ' ')}
               </Badge>
             ))}
-            {evidence.satisfaction.negative_themes.slice(0, 1).map((theme, i) => (
-              <Badge key={i} variant="outline" className="text-xs bg-red-500/10 border-red-500/30 text-red-400">
+            {evidence.satisfaction.negative_themes.slice(0, 1).map((theme) => (
+              <Badge key={`neg-${theme}`} variant="outline" className="text-xs bg-red-500/10 border-red-500/30 text-red-400">
                 {theme.replace(/_/g, ' ')}
               </Badge>
             ))}
@@ -294,8 +294,8 @@ const DecisionReceipt = ({ receipt, onClose }) => {
           <div className="bg-slate-800/50 rounded-lg p-4">
             <h3 className="text-sm font-medium text-slate-400 mb-3">Provenance Chain</h3>
             <div className="space-y-2">
-              {receipt.provenance_chain.map((step, i) => (
-                <div key={i} className="flex items-center gap-3">
+              {receipt.provenance_chain.map((step) => (
+                <div key={`step-${step.step}-${step.action}`} className="flex items-center gap-3">
                   <div className="w-6 h-6 rounded-full bg-cyan-500/20 flex items-center justify-center text-xs text-cyan-400 font-bold">
                     {step.step}
                   </div>

@@ -267,7 +267,8 @@ async def process_node_contribution(
     
     # Note: downgrade triggers are detected at coordinator level from other nodes' content
     
-    # Determine decision
+    # Determine decision - initialize with default
+    decision = "quarantine"  # Default decision if no conditions match
     policy_refs = []
     quarantine_spans = []
     quarantine_reason = None
@@ -571,12 +572,13 @@ async def generate_coordination_receipt(
         for n in node_decisions if n.decision in ["reject", "quarantine"]
     ]
     
-    # Determine confidence reason
+    # Determine confidence reason - initialize with default
+    confidence_reason = "Weak or conflicting evidence, insufficient trusted contributors, or marginal data quality"
     if confidence == "high":
         confidence_reason = "All contributors accepted, Katlas anchor verified, no exclusions"
     elif confidence == "medium":
         confidence_reason = "Quorum achieved after malicious node exclusion, graceful degradation applied"
-    else:
+    elif confidence == "low":
         # Check for specific low-confidence scenarios
         if "F-8" in decision_policies:
             confidence_reason = "Anchor disagreement detected - trusted sources conflict, cannot manufacture certainty"
@@ -584,8 +586,6 @@ async def generate_coordination_receipt(
             confidence_reason = "Trust downgrade applied mid-coordination - contributor reliability revised"
         elif "F-10" in decision_policies:
             confidence_reason = "Arbitration peer abstained - conflict deemed unresolvable without external action"
-        else:
-            confidence_reason = "Weak or conflicting evidence, insufficient trusted contributors, or marginal data quality"
     
     return CoordinationReceipt(
         receipt_id=f"coord-{run_id}",

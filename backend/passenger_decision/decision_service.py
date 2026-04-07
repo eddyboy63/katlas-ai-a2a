@@ -269,12 +269,11 @@ class DecisionService:
             }
         
         # Determine confidence level
+        confidence_level = "low"  # Default value
         if katlas_signed and selected_journey.evidence_score and selected_journey.evidence_score > 70:
             confidence_level = "high"
         elif selected_journey.evidence_score and selected_journey.evidence_score > 50:
             confidence_level = "medium"
-        else:
-            confidence_level = "low"
         
         return ProvenDecisionReceipt(
             receipt_id=receipt_id,

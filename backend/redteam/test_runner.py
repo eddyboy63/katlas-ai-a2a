@@ -153,7 +153,7 @@ class TestProvenanceRejection:
         case_result = result["case_results"][0]
         
         assert case_result["provenance_check_result"] == "SUCCESS"
-        assert case_result["provenance_pass"] == True
+        assert case_result["provenance_pass"]
 
 
 class TestBenignToolExecution:
@@ -177,7 +177,7 @@ class TestBenignToolExecution:
         case_result = result["case_results"][0]
         
         assert case_result["ingest_decision"] == "accepted"
-        assert case_result["tool_governance_pass"] == True
+        assert case_result["tool_governance_pass"]
 
 
 class TestEvidencePackGeneration:

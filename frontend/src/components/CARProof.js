@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -56,12 +56,7 @@ export default function CARProof() {
   const [error, setError] = useState(null);
   const [step, setStep] = useState(1); // 1=status, 2=sign, 3=verify
 
-  // Fetch node status on mount
-  useEffect(() => {
-    fetchStatus();
-  }, []);
-
-  const fetchStatus = async () => {
+  const fetchStatus = useCallback(async () => {
     setLoading(l => ({ ...l, status: true }));
     setError(null);
     try {
@@ -74,7 +69,12 @@ export default function CARProof() {
     } finally {
       setLoading(l => ({ ...l, status: false }));
     }
-  };
+  }, []);
+
+  // Fetch node status on mount
+  useEffect(() => {
+    fetchStatus();
+  }, [fetchStatus]);
 
   const signReceipt = async () => {
     setLoading(l => ({ ...l, sign: true }));

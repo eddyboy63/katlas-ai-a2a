@@ -241,13 +241,12 @@ class MockUKRailAdapter(BaseRailAdapter):
         punctuality = op_data["base_punctuality"] + random.uniform(-3, 3)
         punctuality = max(60, min(98, punctuality))  # Clamp to realistic range
         
-        # Calculate average delay
+        # Calculate average delay - initialize with default
+        avg_delay = random.uniform(8, 15)  # Default for low punctuality
         if punctuality > 90:
             avg_delay = random.uniform(2, 5)
         elif punctuality > 80:
             avg_delay = random.uniform(5, 10)
-        else:
-            avg_delay = random.uniform(8, 15)
         
         # Cancellation rate inversely related to punctuality
         cancellation_rate = max(0.5, 100 - punctuality - 85 + random.uniform(0, 3))
