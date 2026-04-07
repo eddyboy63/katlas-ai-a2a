@@ -485,22 +485,25 @@ async def get_lab_history():
     """
     Get list of recent scenario lab runs for comparison.
     
+    Runs are persisted in MongoDB and survive server restarts.
     Returns the last 20 runs with summary information.
     """
     service = get_scenario_lab_service()
+    runs = await service.get_run_history()
     return {
-        "runs": service.get_run_history(),
-        "max_runs": 20
+        "runs": runs,
+        "max_runs": 20,
+        "persisted": True
     }
 
 
 @router.get("/lab/run/{run_id}")
 async def get_lab_run(run_id: str):
     """
-    Get details of a specific scenario lab run.
+    Get details of a specific scenario lab run from MongoDB.
     """
     service = get_scenario_lab_service()
-    run = service.get_run(run_id)
+    run = await service.get_run(run_id)
     if not run:
         raise HTTPException(status_code=404, detail=f"Run not found: {run_id}")
     return run
@@ -511,6 +514,8 @@ async def compare_lab_runs(run_id_a: str, run_id_b: str):
     """
     Compare two scenario lab runs side-by-side.
     
+    Both runs are loaded from MongoDB persistence.
+    
     Returns detailed diff showing:
     - Parameter changes (mobility, urgency, disruption, etc.)
     - Outcome changes (recommendation, confidence, risk)
@@ -520,7 +525,26 @@ async def compare_lab_runs(run_id_a: str, run_id_b: str):
     """
     try:
         service = get_scenario_lab_service()
-        comparison = service.compare_runs(run_id_a, run_id_b)
+        comparison = await service.compare_runs(run_id_a, run_id_b)
         return comparison
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
+
+
+@router.get("/lab/stats")
+async def get_lab_stats():
+    """
+    Get storage statistics for scenario lab runs.
+    
+    Shows:
+    - Total runs stored
+    - Runs by scenario type
+    - Oldest and newest runs
+    - Retention policy settings
+    """
+    try:
+        from .receipt_store import get_receipt_store
+        store = get_receipt_store()
+        return await store.get_stats()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))

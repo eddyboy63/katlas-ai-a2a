@@ -22,6 +22,7 @@ from federation import runner as federation_runner
 
 # Passenger Decision module
 from passenger_decision.routes import router as passenger_router
+from passenger_decision.receipt_store import init_receipt_store
 
 
 ROOT_DIR = Path(__file__).parent
@@ -31,6 +32,9 @@ load_dotenv(ROOT_DIR / '.env')
 mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
+
+# Initialize receipt store for scenario lab persistence
+init_receipt_store(db)
 
 # Create the main app without a prefix
 app = FastAPI()

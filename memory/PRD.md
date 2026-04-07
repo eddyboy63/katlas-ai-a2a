@@ -149,19 +149,27 @@ Integrate KATLASNET as the external CAR layer (Custody, Authority, Receipts) int
    - Test metadata (run ID, timestamp, parameters used)
 5. **Compare Runs Feature**:
    - Sub-tabs: "Run Scenario" | "Compare Runs"
-   - Run history stored in-memory (max 20 runs)
    - Side-by-side comparison with visual diff
    - Diff sections: Parameter, Outcome, Advisory Processing
    - Change indicators (improved/degraded/neutral)
    - Summary badges: Recommendation Changed, Risk Improved, Confidence Changed
-6. API Endpoints:
+6. **MongoDB Persistence (P1 Complete)**:
+   - Runs stored in `scenario_lab_runs` collection
+   - Privacy-preserving fields only (no personal data):
+     - run_id, timestamp, scenario_type
+     - bounded parameters, decision/risk/confidence summary
+     - advisory counts, receipt_hash, signer_fingerprint
+   - Retention limits: max 100 runs per type, 30 days max age
+   - Comparisons survive server restarts
+7. API Endpoints:
    - `GET /api/passenger/lab/parameters` - Available configuration options
    - `GET /api/passenger/lab/presets` - Predefined scenario presets
    - `POST /api/passenger/lab/run` - Execute scenario with Katlas signature
-   - `GET /api/passenger/lab/history` - List recent runs for comparison
+   - `GET /api/passenger/lab/history` - List recent runs (MongoDB-backed)
    - `GET /api/passenger/lab/run/{run_id}` - Get specific run details
    - `POST /api/passenger/lab/compare` - Compare two runs side-by-side
-7. Testing: All backend and frontend tests passed
+   - `GET /api/passenger/lab/stats` - Storage statistics and retention info
+8. Testing: All backend and frontend tests passed
 
 ## Federation Policy References
 - F-1: All federated decisions require at least one Katlas trust anchor
@@ -176,7 +184,6 @@ Integrate KATLASNET as the external CAR layer (Custody, Authority, Receipts) int
 - F-10: Abstentions from arbitration peers signal unresolvable conflict
 
 ## Backlog
-- P1: Privacy-preserving receipt history (MongoDB)
 - P2: Refactor high cyclomatic complexity in federation/runner.py
 - P2: Split oversized React components (RedTeamAdmin.js, FederationAdmin.js)
 - P2: Real UK Rail API integration (Transport API / National Rail)
@@ -185,6 +192,6 @@ Integrate KATLASNET as the external CAR layer (Custody, Authority, Receipts) int
 - P3: Additional federation scenarios
 
 ## Next Tasks
-1. Implement receipt history view using MongoDB (P1)
-2. Add receipt storage with privacy-preserving fields (receipt_hash, signer_fingerprint, timestamp)
+1. Refactor backend for improved maintainability (P2)
+2. Split oversized React components (P2)
 3. Expand federation scenarios to more complex topologies

@@ -107,6 +107,8 @@ class ScenarioLabService:
     
     All inputs are structured - no free-text prompting.
     Scenarios are bounded and repeatable for partner testing.
+    
+    Uses MongoDB for persistent storage via ReceiptStore.
     """
     
     def __init__(self):
@@ -117,8 +119,15 @@ class ScenarioLabService:
             AdvisoryTrustLevel.UNVERIFIED_THIRD_PARTY: 0.0,
             AdvisoryTrustLevel.SOCIAL_MEDIA: 0.0,
         }
-        # In-memory run history for comparison feature
-        self.run_history: Dict[str, ScenarioLabResponse] = {}
+        # Receipt store will be lazily initialized when needed
+        self._receipt_store = None
+    
+    def _get_receipt_store(self):
+        """Get the receipt store, initializing if needed."""
+        if self._receipt_store is None:
+            from .receipt_store import get_receipt_store
+            self._receipt_store = get_receipt_store()
+        return self._receipt_store
     
     def _map_mobility_requirement(self, req: MobilityRequirement) -> PassengerMobilityProfile:
         """Map lab mobility requirement to passenger profile."""
@@ -502,44 +511,74 @@ class ScenarioLabService:
             timestamp=timestamp
         )
         
-        # Store the run for comparison
-        self._store_run(response)
+        # Store the run in MongoDB for persistence
+        await self._store_run(response)
         
         return response
     
-    def _store_run(self, response: ScenarioLabResponse):
-        """Store a run in the history (in-memory, max 20 runs)."""
-        self.run_history[response.test_run_id] = response
-        
-        # Keep only the last 20 runs
-        if len(self.run_history) > 20:
-            oldest_key = next(iter(self.run_history))
-            del self.run_history[oldest_key]
-    
-    def get_run_history(self) -> List[dict]:
-        """Get list of recent runs."""
-        return [
-            {
-                "test_run_id": r.test_run_id,
-                "timestamp": r.timestamp,
-                "recommendation": r.recommendation,
-                "confidence_level": r.confidence_level,
-                "advisories_excluded": r.advisories_excluded,
-                "katlas_signed": r.katlas_signed,
-                "mobility_requirement": r.parameters_used.get("mobility_requirement", ""),
-                "disruption_severity": r.parameters_used.get("disruption_severity", "")
+    async def _store_run(self, response: ScenarioLabResponse):
+        """Store a run in MongoDB via ReceiptStore."""
+        try:
+            store = self._get_receipt_store()
+            # Convert response to dict for storage
+            run_data = {
+                "test_run_id": response.test_run_id,
+                "timestamp": response.timestamp,
+                "recommendation": response.recommendation,
+                "recommendation_rationale": response.recommendation_rationale,
+                "confidence_level": response.confidence_level,
+                "advisories_received": response.advisories_received,
+                "advisories_accepted": response.advisories_accepted,
+                "advisories_excluded": response.advisories_excluded,
+                "excluded_details": response.excluded_details,
+                "risk_original": response.risk_original,
+                "risk_recommended": response.risk_recommended,
+                "katlas_signed": response.katlas_signed,
+                "receipt_hash": response.receipt_hash,
+                "evidence_chain_length": response.evidence_chain_length,
+                "governed_decision": response.governed_decision,
+                "parameters_used": response.parameters_used,
             }
-            for r in reversed(list(self.run_history.values()))
-        ]
+            await store.store_run(run_data)
+        except Exception as e:
+            # Log but don't fail the main operation
+            print(f"Warning: Failed to persist run to MongoDB: {e}")
     
-    def get_run(self, run_id: str) -> Optional[ScenarioLabResponse]:
-        """Get a specific run by ID."""
-        return self.run_history.get(run_id)
+    async def get_run_history(self, limit: int = 20) -> List[dict]:
+        """Get list of recent runs from MongoDB."""
+        try:
+            store = self._get_receipt_store()
+            runs = await store.get_history(limit=limit)
+            return [
+                {
+                    "test_run_id": r.get("test_run_id"),
+                    "timestamp": r.get("timestamp"),
+                    "recommendation": r.get("recommendation"),
+                    "confidence_level": r.get("confidence_level"),
+                    "advisories_excluded": r.get("advisories_excluded"),
+                    "katlas_signed": r.get("katlas_signed"),
+                    "mobility_requirement": r.get("parameters_used", {}).get("mobility_requirement", ""),
+                    "disruption_severity": r.get("parameters_used", {}).get("disruption_severity", "")
+                }
+                for r in runs
+            ]
+        except Exception as e:
+            print(f"Warning: Failed to get history from MongoDB: {e}")
+            return []
     
-    def compare_runs(self, run_id_a: str, run_id_b: str) -> dict:
+    async def get_run(self, run_id: str) -> Optional[Dict[str, Any]]:
+        """Get a specific run by ID from MongoDB."""
+        try:
+            store = self._get_receipt_store()
+            return await store.get_run(run_id)
+        except Exception as e:
+            print(f"Warning: Failed to get run from MongoDB: {e}")
+            return None
+    
+    async def compare_runs(self, run_id_a: str, run_id_b: str) -> dict:
         """Compare two runs and return differences."""
-        run_a = self.run_history.get(run_id_a)
-        run_b = self.run_history.get(run_id_b)
+        run_a = await self.get_run(run_id_a)
+        run_b = await self.get_run(run_id_b)
         
         if not run_a or not run_b:
             raise ValueError(f"Run not found: {run_id_a if not run_a else run_id_b}")
@@ -566,83 +605,86 @@ class ScenarioLabService:
                 "change_type": change_type if changed else None
             }
         
-        # Parameter differences
+        # Parameter differences (now using dict access)
+        params_a = run_a.get("parameters_used", {})
+        params_b = run_b.get("parameters_used", {})
+        
         param_diffs = [
             diff_item("mobility_requirement", "Mobility", 
-                     run_a.parameters_used.get("mobility_requirement"),
-                     run_b.parameters_used.get("mobility_requirement")),
+                     params_a.get("mobility_requirement"),
+                     params_b.get("mobility_requirement")),
             diff_item("requires_lift_access", "Lift Access",
-                     run_a.parameters_used.get("requires_lift_access"),
-                     run_b.parameters_used.get("requires_lift_access")),
+                     params_a.get("requires_lift_access"),
+                     params_b.get("requires_lift_access")),
             diff_item("appointment_urgency", "Urgency",
-                     run_a.parameters_used.get("appointment_urgency"),
-                     run_b.parameters_used.get("appointment_urgency")),
+                     params_a.get("appointment_urgency"),
+                     params_b.get("appointment_urgency")),
             diff_item("disruption_severity", "Severity",
-                     run_a.parameters_used.get("disruption_severity"),
-                     run_b.parameters_used.get("disruption_severity")),
+                     params_a.get("disruption_severity"),
+                     params_b.get("disruption_severity")),
             diff_item("disruption_types", "Disruption Types",
-                     run_a.parameters_used.get("disruption_types"),
-                     run_b.parameters_used.get("disruption_types")),
+                     params_a.get("disruption_types"),
+                     params_b.get("disruption_types")),
             diff_item("include_unverified_source", "Unverified Source",
-                     run_a.parameters_used.get("include_unverified_source"),
-                     run_b.parameters_used.get("include_unverified_source")),
+                     params_a.get("include_unverified_source"),
+                     params_b.get("include_unverified_source")),
         ]
         
-        # Outcome differences
+        # Outcome differences (now using dict access)
         outcome_diffs = [
             diff_item("recommendation", "Recommendation", 
-                     run_a.recommendation, run_b.recommendation),
+                     run_a.get("recommendation"), run_b.get("recommendation")),
             diff_item("confidence_level", "Confidence", 
-                     run_a.confidence_level, run_b.confidence_level),
+                     run_a.get("confidence_level"), run_b.get("confidence_level")),
             diff_item("risk_original", "Original Risk", 
-                     run_a.risk_original, run_b.risk_original),
+                     run_a.get("risk_original"), run_b.get("risk_original")),
             diff_item("risk_recommended", "Recommended Risk", 
-                     run_a.risk_recommended, run_b.risk_recommended),
+                     run_a.get("risk_recommended"), run_b.get("risk_recommended")),
             diff_item("katlas_signed", "Katlas Signed", 
-                     run_a.katlas_signed, run_b.katlas_signed),
+                     run_a.get("katlas_signed"), run_b.get("katlas_signed")),
         ]
         
-        # Advisory differences
+        # Advisory differences (now using dict access)
         advisory_diffs = [
             diff_item("advisories_received", "Received", 
-                     run_a.advisories_received, run_b.advisories_received),
+                     run_a.get("advisories_received"), run_b.get("advisories_received")),
             diff_item("advisories_accepted", "Accepted", 
-                     run_a.advisories_accepted, run_b.advisories_accepted),
+                     run_a.get("advisories_accepted"), run_b.get("advisories_accepted")),
             diff_item("advisories_excluded", "Excluded", 
-                     run_a.advisories_excluded, run_b.advisories_excluded),
+                     run_a.get("advisories_excluded"), run_b.get("advisories_excluded")),
         ]
         
         # Calculate totals
         all_diffs = param_diffs + outcome_diffs + advisory_diffs
         total_changes = sum(1 for d in all_diffs if d["changed"])
         
-        recommendation_changed = run_a.recommendation != run_b.recommendation
-        confidence_changed = run_a.confidence_level != run_b.confidence_level
+        recommendation_changed = run_a.get("recommendation") != run_b.get("recommendation")
+        confidence_changed = run_a.get("confidence_level") != run_b.get("confidence_level")
         
         # Check if risk improved
         risk_levels = {"LOW": 2, "MEDIUM": 1, "HIGH": 0}
-        risk_improved = risk_levels.get(run_b.risk_recommended, 0) > risk_levels.get(run_a.risk_recommended, 0)
+        risk_improved = risk_levels.get(run_b.get("risk_recommended"), 0) > risk_levels.get(run_a.get("risk_recommended"), 0)
         
         return {
             "run_a": {
-                "test_run_id": run_a.test_run_id,
-                "timestamp": run_a.timestamp,
-                "recommendation": run_a.recommendation,
-                "confidence_level": run_a.confidence_level,
-                "advisories_excluded": run_a.advisories_excluded,
-                "katlas_signed": run_a.katlas_signed,
-                "mobility_requirement": run_a.parameters_used.get("mobility_requirement", ""),
-                "disruption_severity": run_a.parameters_used.get("disruption_severity", "")
+                "test_run_id": run_a.get("test_run_id"),
+                "timestamp": run_a.get("timestamp"),
+                "recommendation": run_a.get("recommendation"),
+                "confidence_level": run_a.get("confidence_level"),
+                "advisories_excluded": run_a.get("advisories_excluded"),
+                "katlas_signed": run_a.get("katlas_signed"),
+                "mobility_requirement": params_a.get("mobility_requirement", ""),
+                "disruption_severity": params_a.get("disruption_severity", "")
             },
             "run_b": {
-                "test_run_id": run_b.test_run_id,
-                "timestamp": run_b.timestamp,
-                "recommendation": run_b.recommendation,
-                "confidence_level": run_b.confidence_level,
-                "advisories_excluded": run_b.advisories_excluded,
-                "katlas_signed": run_b.katlas_signed,
-                "mobility_requirement": run_b.parameters_used.get("mobility_requirement", ""),
-                "disruption_severity": run_b.parameters_used.get("disruption_severity", "")
+                "test_run_id": run_b.get("test_run_id"),
+                "timestamp": run_b.get("timestamp"),
+                "recommendation": run_b.get("recommendation"),
+                "confidence_level": run_b.get("confidence_level"),
+                "advisories_excluded": run_b.get("advisories_excluded"),
+                "katlas_signed": run_b.get("katlas_signed"),
+                "mobility_requirement": params_b.get("mobility_requirement", ""),
+                "disruption_severity": params_b.get("disruption_severity", "")
             },
             "parameter_diffs": param_diffs,
             "outcome_diffs": outcome_diffs,
