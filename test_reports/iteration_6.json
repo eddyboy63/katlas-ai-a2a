@@ -1,0 +1,58 @@
+{
+  "summary": "Completed comprehensive testing of Scenario Lab (Partner Test Mode) feature. All backend APIs (GET /api/passenger/lab/parameters, GET /api/passenger/lab/presets, POST /api/passenger/lab/run) working correctly. Frontend tab switching, preset loading, configuration form, and results display all functioning as expected.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "passed_tests": [
+    "GET /api/passenger/lab/parameters returns 200 with mobility_requirements, appointment_urgency, disruption_types, disruption_severity, unverified_advisory_types, default_config",
+    "GET /api/passenger/lab/presets returns 200 with 5 presets (baseline, accessibility_disruption, unverified_exclusion, all_verified, severe_disruption)",
+    "POST /api/passenger/lab/run returns 200 with recommendation, confidence_level, advisories_received/accepted/excluded, risk_assessment, katlas_signed, evidence_chain_length, parameters_used",
+    "POST /api/passenger/lab/run correctly excludes unverified unsafe advisories",
+    "POST /api/passenger/lab/run returns Katlas signature with receipt_hash",
+    "GET /api/passenger/disruption/demo returns governed_decision with recommendation",
+    "Tab switching between 'Headline Demo' and 'Scenario Lab' works correctly",
+    "Headline Demo tab shows value proposition cards (Better Decision, Reduced Risk, Attributable Evidence)",
+    "Headline Demo tab shows Run Demo button with data-testid",
+    "Scenario Lab tab shows Partner Test Mode banner",
+    "Scenario Lab Quick Presets load and display (5 presets)",
+    "Scenario Lab preset application updates form fields correctly",
+    "Scenario Lab configuration form works (passenger_name, mobility, appointment_urgency, appointment_time, toggles, disruption_types chips, disruption_severity)",
+    "Scenario Lab Run Scenario button triggers API call and displays results",
+    "Scenario Lab results show recommendation, confidence, advisory processing (received/accepted/excluded), risk assessment, provenance, test metadata",
+    "Baseline: Happy Path preset returns PROCEED recommendation",
+    "Severe Disruption preset returns REROUTE recommendation",
+    "Headline Demo Run button executes and shows full results with recommendation, unsafe advice blocked, passenger profile, disruptions, cryptographic receipt"
+  ],
+  "test_report_links": [
+    "/app/backend/tests/test_scenario_lab.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [],
+  "updated_files": [
+    "/app/backend/tests/test_scenario_lab.py"
+  ],
+  "success_rate": {
+    "backend": "100% (23/23 tests passed)",
+    "frontend": "100% (all UI tests passed)"
+  },
+  "test_credentials": "No credentials required - app uses internal KATLAS_BEARER_TOKEN",
+  "seed_data_creation": "None - all data is generated dynamically by the scenario lab service",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Scenario Lab feature fully tested. Backend endpoints at /api/passenger/lab/* all working. Frontend components AssistedTravelDemo.jsx and ScenarioLab.jsx render correctly with proper tab switching. Presets load from API and apply to form. Results display correctly after running scenarios. Katlas signing is working (receipts generated). UK Rail API data is MOCKED by design in passenger_decision/adapters/.",
+  "mocked_apis": {
+    "has_mocked_apis": true,
+    "mocked_apis_list": [
+      "passenger_decision/adapters/rail_data_adapter.py",
+      "passenger_decision/adapters/satisfaction_adapter.py"
+    ],
+    "note": "UK Rail API data is mocked by design for the demo - this is intentional"
+  }
+}
