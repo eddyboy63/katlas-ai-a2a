@@ -326,7 +326,7 @@ export default function CARProof() {
                     <h4 className="text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">Evidence</h4>
                     <div className="space-y-1">
                       {signedReceipt.signed_receipt.payload.evidence_hashes.map((h, i) => (
-                        <HashDisplay key={i} label={`Evidence ${i + 1}`} hash={h} className="text-zinc-400" />
+                        <HashDisplay key={`evidence-${h.slice(0,16)}`} label={`Evidence ${i + 1}`} hash={h} className="text-zinc-400" />
                       ))}
                     </div>
                   </div>

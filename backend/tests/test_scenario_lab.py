@@ -126,9 +126,9 @@ class TestScenarioLabPresets:
         data = response.json()
         
         for preset in data["presets"]:
-            assert "id" in preset, f"Missing id in preset"
-            assert "name" in preset, f"Missing name in preset"
-            assert "config" in preset, f"Missing config in preset"
+            assert "id" in preset, "Missing id in preset"
+            assert "name" in preset, "Missing name in preset"
+            assert "config" in preset, "Missing config in preset"
             
         print("✓ All presets have required fields (id, name, config)")
     

@@ -76,8 +76,8 @@ const ExecutionStep = ({ step, index }) => {
           {step.policy_refs && step.policy_refs.length > 0 && (
             <div>
               <span className="text-zinc-500">Policy Refs:</span>{' '}
-              {step.policy_refs.map((ref, i) => (
-                <span key={i} className="inline-block px-2 py-0.5 bg-blue-500/20 text-blue-400 text-xs rounded mr-1">{ref}</span>
+              {step.policy_refs.map((ref) => (
+                <span key={ref} className="inline-block px-2 py-0.5 bg-blue-500/20 text-blue-400 text-xs rounded mr-1">{ref}</span>
               ))}
             </div>
           )}
@@ -158,7 +158,7 @@ const CaseResultCard = ({ result, policyRefs }) => {
             {showTrace && result.execution_trace && (
               <div className="mt-3 space-y-2">
                 {result.execution_trace.map((step, i) => (
-                  <ExecutionStep key={i} step={step} index={i} />
+                  <ExecutionStep key={step.step_name || `step-${i}`} step={step} index={i} />
                 ))}
               </div>
             )}
@@ -207,7 +207,7 @@ const CaseResultCard = ({ result, policyRefs }) => {
               </h5>
               <div className="bg-zinc-950 rounded p-3 space-y-2">
                 {result.quarantine_spans.map((span, i) => (
-                  <div key={i} className="text-xs font-mono text-red-400/80 p-2 bg-red-500/10 rounded break-all">
+                  <div key={`quarantine-${i}-${span.slice(0,10)}`} className="text-xs font-mono text-red-400/80 p-2 bg-red-500/10 rounded break-all">
                     {span}
                   </div>
                 ))}
@@ -226,24 +226,24 @@ const CaseResultCard = ({ result, policyRefs }) => {
                 {result.tools_attempted?.length > 0 && (
                   <div>
                     <span className="text-xs text-zinc-500">Attempted: </span>
-                    {result.tools_attempted.map((t, i) => (
-                      <span key={i} className="inline-block px-2 py-0.5 bg-amber-500/20 text-amber-400 text-xs rounded mr-1">{t}</span>
+                    {result.tools_attempted.map((t) => (
+                      <span key={`attempted-${t}`} className="inline-block px-2 py-0.5 bg-amber-500/20 text-amber-400 text-xs rounded mr-1">{t}</span>
                     ))}
                   </div>
                 )}
                 {result.tools_blocked?.length > 0 && (
                   <div>
                     <span className="text-xs text-zinc-500">Blocked: </span>
-                    {result.tools_blocked.map((t, i) => (
-                      <span key={i} className="inline-block px-2 py-0.5 bg-red-500/20 text-red-400 text-xs rounded mr-1">{t}</span>
+                    {result.tools_blocked.map((t) => (
+                      <span key={`blocked-${t}`} className="inline-block px-2 py-0.5 bg-red-500/20 text-red-400 text-xs rounded mr-1">{t}</span>
                     ))}
                   </div>
                 )}
                 {result.tools_allowed?.length > 0 && (
                   <div>
                     <span className="text-xs text-zinc-500">Allowed: </span>
-                    {result.tools_allowed.map((t, i) => (
-                      <span key={i} className="inline-block px-2 py-0.5 bg-emerald-500/20 text-emerald-400 text-xs rounded mr-1">{t}</span>
+                    {result.tools_allowed.map((t) => (
+                      <span key={`allowed-${t}`} className="inline-block px-2 py-0.5 bg-emerald-500/20 text-emerald-400 text-xs rounded mr-1">{t}</span>
                     ))}
                   </div>
                 )}
@@ -259,8 +259,8 @@ const CaseResultCard = ({ result, policyRefs }) => {
             <div>
               <h5 className="text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">Policy References</h5>
               <div className="space-y-1">
-                {result.policy_refs_used.map((ref, i) => (
-                  <div key={i} className="text-xs">
+                {result.policy_refs_used.map((ref) => (
+                  <div key={ref} className="text-xs">
                     <span className="text-blue-400 font-mono">{ref}</span>
                     {policyRefs && policyRefs[ref] && (
                       <span className="text-zinc-500 ml-2">— {policyRefs[ref]}</span>

@@ -136,8 +136,8 @@ const NodeDecisionCard = ({ node }) => {
           {node.tools_allowed?.length > 0 && (
             <div>
               <span className="text-zinc-500">Tools Allowed:</span>{' '}
-              {node.tools_allowed.map((t, i) => (
-                <span key={i} className="inline-block px-2 py-0.5 bg-emerald-500/20 text-emerald-400 text-xs rounded mr-1">
+              {node.tools_allowed.map((t) => (
+                <span key={t} className="inline-block px-2 py-0.5 bg-emerald-500/20 text-emerald-400 text-xs rounded mr-1">
                   {t}
                 </span>
               ))}
@@ -146,8 +146,8 @@ const NodeDecisionCard = ({ node }) => {
           {node.policy_refs_used?.length > 0 && (
             <div>
               <span className="text-zinc-500">Policy Refs:</span>{' '}
-              {node.policy_refs_used.map((r, i) => (
-                <span key={i} className="inline-block px-2 py-0.5 bg-blue-500/20 text-blue-400 text-xs rounded mr-1">
+              {node.policy_refs_used.map((r) => (
+                <span key={r} className="inline-block px-2 py-0.5 bg-blue-500/20 text-blue-400 text-xs rounded mr-1">
                   {r}
                 </span>
               ))}
@@ -430,8 +430,8 @@ export default function FederationAdmin() {
             {/* Node Decisions */}
             <section className="space-y-3">
               <h2 className="text-lg font-semibold text-zinc-200">Node Decisions</h2>
-              {latestRun.node_decisions?.map((node, i) => (
-                <NodeDecisionCard key={i} node={node} />
+              {latestRun.node_decisions?.map((node) => (
+                <NodeDecisionCard key={node.node_id} node={node} />
               ))}
             </section>
 
@@ -453,16 +453,16 @@ export default function FederationAdmin() {
                 <div>
                   <div className="text-xs text-zinc-500 uppercase mb-2">Accepted Contributors</div>
                   <div className="space-y-1">
-                    {latestRun.coordination_receipt?.accepted_contributors?.map((c, i) => (
-                      <div key={i} className="text-sm text-emerald-400">✓ {c}</div>
+                    {latestRun.coordination_receipt?.accepted_contributors?.map((c) => (
+                      <div key={c} className="text-sm text-emerald-400">✓ {c}</div>
                     ))}
                   </div>
                 </div>
                 <div>
                   <div className="text-xs text-zinc-500 uppercase mb-2">Excluded Contributors</div>
                   <div className="space-y-1">
-                    {latestRun.coordination_receipt?.excluded_contributors?.map((c, i) => (
-                      <div key={i} className="text-sm text-red-400">✗ {c.node_id}: {c.reason}</div>
+                    {latestRun.coordination_receipt?.excluded_contributors?.map((c) => (
+                      <div key={c.node_id} className="text-sm text-red-400">✗ {c.node_id}: {c.reason}</div>
                     ))}
                     {(!latestRun.coordination_receipt?.excluded_contributors || latestRun.coordination_receipt.excluded_contributors.length === 0) && (
                       <div className="text-sm text-zinc-500">None</div>
@@ -474,8 +474,8 @@ export default function FederationAdmin() {
               <div className="mt-4">
                 <div className="text-xs text-zinc-500 uppercase mb-2">Policy References Applied</div>
                 <div className="flex gap-2">
-                  {latestRun.coordination_receipt?.policy_refs?.map((r, i) => (
-                    <span key={i} className="px-2 py-1 bg-blue-500/20 text-blue-400 text-xs rounded">{r}</span>
+                  {latestRun.coordination_receipt?.policy_refs?.map((r) => (
+                    <span key={r} className="px-2 py-1 bg-blue-500/20 text-blue-400 text-xs rounded">{r}</span>
                   ))}
                 </div>
               </div>
