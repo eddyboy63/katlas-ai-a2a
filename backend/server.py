@@ -20,6 +20,9 @@ from redteam import runner as redteam_runner
 # Federation runtime governance
 from federation import runner as federation_runner
 
+# Passenger Decision module
+from passenger_decision.routes import router as passenger_router
+
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -370,6 +373,9 @@ async def federation_download_evidence(run_id: str, file_type: str):
 
 # Include the router in the main app
 app.include_router(api_router)
+
+# Include the passenger decision router
+app.include_router(passenger_router, prefix="/api")
 
 app.add_middleware(
     CORSMiddleware,

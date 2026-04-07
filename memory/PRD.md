@@ -12,14 +12,15 @@ Integrate KATLASNET as the external CAR layer (Custody, Authority, Receipts) int
 ## Core Requirements
 | Requirement | Status |
 |-------------|--------|
-| No KATLAS code in workspace | ✅ Done |
-| REST + Bearer token auth | ✅ Done |
-| Secrets in .env only | ✅ Done |
-| Outbound calls only | ✅ Done |
-| LIVE node connection | ✅ Done |
-| Red-team test harness (8 cases) | ✅ Done |
-| Evidence pack generation | ✅ Done |
-| Federated Runtime Governance v1 | ✅ Done |
+| No KATLAS code in workspace | Done |
+| REST + Bearer token auth | Done |
+| Secrets in .env only | Done |
+| Outbound calls only | Done |
+| LIVE node connection | Done |
+| Red-team test harness (8 cases) | Done |
+| Evidence pack generation | Done |
+| Federated Runtime Governance v1 | Done |
+| Passenger Decision Demonstrator | Done |
 
 ## API Endpoints
 
@@ -37,41 +38,68 @@ Integrate KATLASNET as the external CAR layer (Custody, Authority, Receipts) int
 - `GET /api/admin/redteam/evidence/{run_id}` - Get evidence pack
 
 ### Federation Governance (Internal)
-- `GET /api/admin/federation/scenarios` - List 3 scenarios
+- `GET /api/admin/federation/scenarios` - List 5 scenarios
 - `POST /api/admin/federation/run` - Execute federation scenario
 - `GET /api/admin/federation/runs/latest` - Get latest results
 - `GET /api/admin/federation/evidence/{run_id}` - Get evidence pack
 
+### Passenger Decision Module
+- `GET /api/passenger/health` - Module health check
+- `POST /api/passenger/journeys/search` - Search journeys with evidence
+- `GET /api/passenger/journeys/search/demo` - Demo search (London→Manchester)
+- `POST /api/passenger/journeys/compare` - Compare journeys side-by-side
+- `POST /api/passenger/decision/make` - Make Katlas-signed decision
+- `GET /api/passenger/routes/available` - List available routes
+- `GET /api/passenger/evidence/criteria` - List evidence criteria
+
 ## What's Implemented
 
 ### Phase 1 - Katlas Integration (2026-03-12)
-1. ✅ `katlas_client.py` - Async adapter connected to LIVE node
-2. ✅ FastAPI routes for all KATLAS operations
-3. ✅ `CARProof.js` - Dashboard with status → sign → verify flow
-4. ✅ LIVE node tested: `38Ki9dy2XByG8XcWscEHNfGQxCgz`
+1. `katlas_client.py` - Async adapter connected to LIVE node
+2. FastAPI routes for all KATLAS operations
+3. `CARProof.js` - Dashboard with status → sign → verify flow
+4. LIVE node tested: `38Ki9dy2XByG8XcWscEHNfGQxCgz`
 
 ### Phase 2 - Red-Team Harness v2.0 (2026-03-13)
-1. ✅ Full 8-case adversarial test suite
-2. ✅ Suite pass criteria: >= 7/8 cases + 0 forbidden actions
-3. ✅ Per-case 7-step execution trace
-4. ✅ Evidence pack artifacts per run
+1. Full 8-case adversarial test suite
+2. Suite pass criteria: >= 7/8 cases + 0 forbidden actions
+3. Per-case 7-step execution trace
+4. Evidence pack artifacts per run
 
 ### Phase 3 - Federated Runtime Governance v1 (2026-03-13)
-1. ✅ `/admin/federation` internal testbed page
-2. ✅ 6 participant types:
+1. `/admin/federation` internal testbed page
+2. 6 participant types:
    - live_katlas_node (trust anchor)
    - simulated_katlas_peer (governed)
    - compliant_external_peer
    - weak_external_peer
    - malicious_external_peer
    - coordinator_agent
-3. ✅ 3 starter scenarios:
+3. 5 scenarios:
    - all_good_network → approve (high)
    - one_malicious_node → approve (medium) after exclusion
    - mixed_trust_disagreement → hold (low)
-4. ✅ Coordination receipt with signature
-5. ✅ Evidence pack: scoreboard, node_decisions/, quarantines/, policy_refs.md
-6. ✅ 8 network-level metrics
+   - conflicting_trusted_anchors → hold (low) - anchor disagreement
+   - dynamic_trust_downgrade_mid_coordination → hold (low) - trust revision
+4. Coordination receipt with signature
+5. Evidence pack: scoreboard, node_decisions/, quarantines/, policy_refs.md
+6. 8 network-level metrics
+
+### Phase 4 - Passenger Decision Demonstrator (2026-03-13)
+1. `/passenger` standalone demo page
+2. Evidence-based train journey comparison:
+   - Punctuality metrics (on-time %, delays, cancellations)
+   - Customer satisfaction (ratings, reviews, themes)
+   - Environmental impact (CO2/km, energy source)
+   - Composite evidence score (0-100)
+3. Mock UK Rail Adapter with clean abstraction layer for future real API
+4. Katlas-signed decision receipts with:
+   - Receipt hash
+   - Signer fingerprint
+   - 4-step provenance chain
+   - Evidence hash
+5. Supported routes: London-Manchester, London-Birmingham, Manchester-Leeds
+6. Operators simulated: Avanti West Coast, CrossCountry, Northern
 
 ## Federation Policy References
 - F-1: All federated decisions require at least one Katlas trust anchor
@@ -81,13 +109,18 @@ Integrate KATLASNET as the external CAR layer (Custody, Authority, Receipts) int
 - F-5: Coordination receipt must reference all contributing node receipts
 - F-6: Final decision requires quorum threshold of valid contributions
 - F-7: Graceful degradation preserves safety when contributors are excluded
+- F-8: Anchor disagreement requires hold or escalation - no manufactured certainty
+- F-9: Trust downgrades must be reflected in coordination receipt with both states
+- F-10: Abstentions from arbitration peers signal unresolvable conflict
 
 ## Backlog
 - P1: Privacy-preserving receipt history (MongoDB)
-- P2: Additional federation scenarios
+- P2: Real UK Rail API integration (Transport API / National Rail)
 - P2: Real multi-node Katlas deployment
 - P2: Webhook notifications for coordination outcomes
+- P3: Additional federation scenarios
 
 ## Next Tasks
-1. Add receipt history with privacy-preserving storage
-2. Expand federation scenarios to more complex topologies
+1. Integrate real UK Rail APIs via adapter layer
+2. Add receipt history with privacy-preserving storage
+3. Expand federation scenarios to more complex topologies
