@@ -478,3 +478,49 @@ async def get_lab_presets():
             }
         ]
     }
+
+
+@router.get("/lab/history")
+async def get_lab_history():
+    """
+    Get list of recent scenario lab runs for comparison.
+    
+    Returns the last 20 runs with summary information.
+    """
+    service = get_scenario_lab_service()
+    return {
+        "runs": service.get_run_history(),
+        "max_runs": 20
+    }
+
+
+@router.get("/lab/run/{run_id}")
+async def get_lab_run(run_id: str):
+    """
+    Get details of a specific scenario lab run.
+    """
+    service = get_scenario_lab_service()
+    run = service.get_run(run_id)
+    if not run:
+        raise HTTPException(status_code=404, detail=f"Run not found: {run_id}")
+    return run
+
+
+@router.post("/lab/compare")
+async def compare_lab_runs(run_id_a: str, run_id_b: str):
+    """
+    Compare two scenario lab runs side-by-side.
+    
+    Returns detailed diff showing:
+    - Parameter changes (mobility, urgency, disruption, etc.)
+    - Outcome changes (recommendation, confidence, risk)
+    - Advisory processing changes (received/accepted/excluded)
+    
+    Use this to understand how configuration changes affect outcomes.
+    """
+    try:
+        service = get_scenario_lab_service()
+        comparison = service.compare_runs(run_id_a, run_id_b)
+        return comparison
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))

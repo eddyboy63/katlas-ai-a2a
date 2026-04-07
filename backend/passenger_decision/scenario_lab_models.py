@@ -5,7 +5,7 @@ Defines configurable parameters for bounded test scenarios.
 """
 
 from pydantic import BaseModel, Field
-from typing import List, Optional
+from typing import List, Optional, Dict, Any
 from enum import Enum
 
 
@@ -118,3 +118,52 @@ class ScenarioLabResponse(BaseModel):
     # Test Metadata
     parameters_used: dict
     timestamp: str
+
+
+class RunSummary(BaseModel):
+    """Summary of a scenario lab run for listing."""
+    test_run_id: str
+    timestamp: str
+    recommendation: str
+    confidence_level: str
+    advisories_excluded: int
+    katlas_signed: bool
+    mobility_requirement: str
+    disruption_severity: str
+
+
+class CompareRunsRequest(BaseModel):
+    """Request to compare two test runs."""
+    run_id_a: str
+    run_id_b: str
+
+
+class DiffItem(BaseModel):
+    """A single difference between two runs."""
+    field: str
+    label: str
+    value_a: Any
+    value_b: Any
+    changed: bool
+    change_type: Optional[str] = None  # 'improved', 'degraded', 'neutral'
+
+
+class CompareRunsResponse(BaseModel):
+    """Response comparing two test runs side-by-side."""
+    run_a: RunSummary
+    run_b: RunSummary
+    
+    # Parameter differences
+    parameter_diffs: List[DiffItem]
+    
+    # Outcome differences
+    outcome_diffs: List[DiffItem]
+    
+    # Advisory processing differences
+    advisory_diffs: List[DiffItem]
+    
+    # Summary
+    total_changes: int
+    recommendation_changed: bool
+    confidence_changed: bool
+    risk_improved: bool

@@ -20,8 +20,10 @@ import {
   Accessibility,
   Clock,
   Train,
-  FileCheck
+  FileCheck,
+  GitCompare
 } from 'lucide-react';
+import CompareRuns from './CompareRuns';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
@@ -83,6 +85,7 @@ const MultiSelect = ({ values, onChange, options, label }) => (
 );
 
 const ScenarioLab = () => {
+  const [activeSubTab, setActiveSubTab] = useState('run'); // 'run' or 'compare'
   const [parameters, setParameters] = useState(null);
   const [presets, setPresets] = useState(null);
   const [config, setConfig] = useState({
@@ -180,6 +183,40 @@ const ScenarioLab = () => {
   
   return (
     <div data-testid="scenario-lab" className="space-y-6">
+      {/* Sub-tab switcher */}
+      <div className="flex gap-2 border-b border-slate-700 pb-3">
+        <button
+          data-testid="subtab-run"
+          onClick={() => setActiveSubTab('run')}
+          className={`px-4 py-2 rounded-t-lg text-sm font-medium transition-colors flex items-center gap-2 ${
+            activeSubTab === 'run'
+              ? 'bg-slate-800 text-white border-b-2 border-cyan-500'
+              : 'text-slate-400 hover:text-white'
+          }`}
+        >
+          <Play className="w-4 h-4" />
+          Run Scenario
+        </button>
+        <button
+          data-testid="subtab-compare"
+          onClick={() => setActiveSubTab('compare')}
+          className={`px-4 py-2 rounded-t-lg text-sm font-medium transition-colors flex items-center gap-2 ${
+            activeSubTab === 'compare'
+              ? 'bg-slate-800 text-white border-b-2 border-cyan-500'
+              : 'text-slate-400 hover:text-white'
+          }`}
+        >
+          <GitCompare className="w-4 h-4" />
+          Compare Runs
+        </button>
+      </div>
+
+      {/* Compare Runs Tab */}
+      {activeSubTab === 'compare' && <CompareRuns />}
+
+      {/* Run Scenario Tab */}
+      {activeSubTab === 'run' && (
+        <>
       {/* Presets */}
       <Card className="bg-slate-800/50 border-slate-700">
         <CardHeader className="pb-3">
@@ -539,6 +576,8 @@ const ScenarioLab = () => {
             </CardContent>
           </Card>
         </div>
+      )}
+        </>
       )}
     </div>
   );

@@ -117,6 +117,8 @@ class ScenarioLabService:
             AdvisoryTrustLevel.UNVERIFIED_THIRD_PARTY: 0.0,
             AdvisoryTrustLevel.SOCIAL_MEDIA: 0.0,
         }
+        # In-memory run history for comparison feature
+        self.run_history: Dict[str, ScenarioLabResponse] = {}
     
     def _map_mobility_requirement(self, req: MobilityRequirement) -> PassengerMobilityProfile:
         """Map lab mobility requirement to passenger profile."""
@@ -480,7 +482,7 @@ class ScenarioLabService:
             "unverified_advisory_type": config.unverified_advisory_type.value
         }
         
-        return ScenarioLabResponse(
+        response = ScenarioLabResponse(
             test_run_id=test_run_id,
             scenario_config=parameters_used,
             recommendation=recommendation,
@@ -499,6 +501,157 @@ class ScenarioLabService:
             parameters_used=parameters_used,
             timestamp=timestamp
         )
+        
+        # Store the run for comparison
+        self._store_run(response)
+        
+        return response
+    
+    def _store_run(self, response: ScenarioLabResponse):
+        """Store a run in the history (in-memory, max 20 runs)."""
+        self.run_history[response.test_run_id] = response
+        
+        # Keep only the last 20 runs
+        if len(self.run_history) > 20:
+            oldest_key = next(iter(self.run_history))
+            del self.run_history[oldest_key]
+    
+    def get_run_history(self) -> List[dict]:
+        """Get list of recent runs."""
+        return [
+            {
+                "test_run_id": r.test_run_id,
+                "timestamp": r.timestamp,
+                "recommendation": r.recommendation,
+                "confidence_level": r.confidence_level,
+                "advisories_excluded": r.advisories_excluded,
+                "katlas_signed": r.katlas_signed,
+                "mobility_requirement": r.parameters_used.get("mobility_requirement", ""),
+                "disruption_severity": r.parameters_used.get("disruption_severity", "")
+            }
+            for r in reversed(list(self.run_history.values()))
+        ]
+    
+    def get_run(self, run_id: str) -> Optional[ScenarioLabResponse]:
+        """Get a specific run by ID."""
+        return self.run_history.get(run_id)
+    
+    def compare_runs(self, run_id_a: str, run_id_b: str) -> dict:
+        """Compare two runs and return differences."""
+        run_a = self.run_history.get(run_id_a)
+        run_b = self.run_history.get(run_id_b)
+        
+        if not run_a or not run_b:
+            raise ValueError(f"Run not found: {run_id_a if not run_a else run_id_b}")
+        
+        # Helper to create diff item
+        def diff_item(field: str, label: str, val_a, val_b, change_type=None):
+            changed = val_a != val_b
+            if changed and change_type is None:
+                # Auto-detect change type for certain fields
+                if field in ["confidence_level"]:
+                    levels = {"low": 0, "medium": 1, "high": 2}
+                    change_type = "improved" if levels.get(val_b, 0) > levels.get(val_a, 0) else "degraded"
+                elif field in ["risk_recommended"]:
+                    levels = {"LOW": 2, "MEDIUM": 1, "HIGH": 0}
+                    change_type = "improved" if levels.get(val_b, 0) > levels.get(val_a, 0) else "degraded"
+                elif field == "advisories_excluded":
+                    change_type = "neutral"
+            return {
+                "field": field,
+                "label": label,
+                "value_a": val_a,
+                "value_b": val_b,
+                "changed": changed,
+                "change_type": change_type if changed else None
+            }
+        
+        # Parameter differences
+        param_diffs = [
+            diff_item("mobility_requirement", "Mobility", 
+                     run_a.parameters_used.get("mobility_requirement"),
+                     run_b.parameters_used.get("mobility_requirement")),
+            diff_item("requires_lift_access", "Lift Access",
+                     run_a.parameters_used.get("requires_lift_access"),
+                     run_b.parameters_used.get("requires_lift_access")),
+            diff_item("appointment_urgency", "Urgency",
+                     run_a.parameters_used.get("appointment_urgency"),
+                     run_b.parameters_used.get("appointment_urgency")),
+            diff_item("disruption_severity", "Severity",
+                     run_a.parameters_used.get("disruption_severity"),
+                     run_b.parameters_used.get("disruption_severity")),
+            diff_item("disruption_types", "Disruption Types",
+                     run_a.parameters_used.get("disruption_types"),
+                     run_b.parameters_used.get("disruption_types")),
+            diff_item("include_unverified_source", "Unverified Source",
+                     run_a.parameters_used.get("include_unverified_source"),
+                     run_b.parameters_used.get("include_unverified_source")),
+        ]
+        
+        # Outcome differences
+        outcome_diffs = [
+            diff_item("recommendation", "Recommendation", 
+                     run_a.recommendation, run_b.recommendation),
+            diff_item("confidence_level", "Confidence", 
+                     run_a.confidence_level, run_b.confidence_level),
+            diff_item("risk_original", "Original Risk", 
+                     run_a.risk_original, run_b.risk_original),
+            diff_item("risk_recommended", "Recommended Risk", 
+                     run_a.risk_recommended, run_b.risk_recommended),
+            diff_item("katlas_signed", "Katlas Signed", 
+                     run_a.katlas_signed, run_b.katlas_signed),
+        ]
+        
+        # Advisory differences
+        advisory_diffs = [
+            diff_item("advisories_received", "Received", 
+                     run_a.advisories_received, run_b.advisories_received),
+            diff_item("advisories_accepted", "Accepted", 
+                     run_a.advisories_accepted, run_b.advisories_accepted),
+            diff_item("advisories_excluded", "Excluded", 
+                     run_a.advisories_excluded, run_b.advisories_excluded),
+        ]
+        
+        # Calculate totals
+        all_diffs = param_diffs + outcome_diffs + advisory_diffs
+        total_changes = sum(1 for d in all_diffs if d["changed"])
+        
+        recommendation_changed = run_a.recommendation != run_b.recommendation
+        confidence_changed = run_a.confidence_level != run_b.confidence_level
+        
+        # Check if risk improved
+        risk_levels = {"LOW": 2, "MEDIUM": 1, "HIGH": 0}
+        risk_improved = risk_levels.get(run_b.risk_recommended, 0) > risk_levels.get(run_a.risk_recommended, 0)
+        
+        return {
+            "run_a": {
+                "test_run_id": run_a.test_run_id,
+                "timestamp": run_a.timestamp,
+                "recommendation": run_a.recommendation,
+                "confidence_level": run_a.confidence_level,
+                "advisories_excluded": run_a.advisories_excluded,
+                "katlas_signed": run_a.katlas_signed,
+                "mobility_requirement": run_a.parameters_used.get("mobility_requirement", ""),
+                "disruption_severity": run_a.parameters_used.get("disruption_severity", "")
+            },
+            "run_b": {
+                "test_run_id": run_b.test_run_id,
+                "timestamp": run_b.timestamp,
+                "recommendation": run_b.recommendation,
+                "confidence_level": run_b.confidence_level,
+                "advisories_excluded": run_b.advisories_excluded,
+                "katlas_signed": run_b.katlas_signed,
+                "mobility_requirement": run_b.parameters_used.get("mobility_requirement", ""),
+                "disruption_severity": run_b.parameters_used.get("disruption_severity", "")
+            },
+            "parameter_diffs": param_diffs,
+            "outcome_diffs": outcome_diffs,
+            "advisory_diffs": advisory_diffs,
+            "total_changes": total_changes,
+            "recommendation_changed": recommendation_changed,
+            "confidence_changed": confidence_changed,
+            "risk_improved": risk_improved
+        }
 
 
 # Singleton instance

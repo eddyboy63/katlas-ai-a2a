@@ -147,11 +147,21 @@ Integrate KATLASNET as the external CAR layer (Custody, Authority, Receipts) int
    - Risk assessment (original vs recommended)
    - Provenance (Katlas signed status, receipt hash, evidence chain length)
    - Test metadata (run ID, timestamp, parameters used)
-5. API Endpoints:
+5. **Compare Runs Feature**:
+   - Sub-tabs: "Run Scenario" | "Compare Runs"
+   - Run history stored in-memory (max 20 runs)
+   - Side-by-side comparison with visual diff
+   - Diff sections: Parameter, Outcome, Advisory Processing
+   - Change indicators (improved/degraded/neutral)
+   - Summary badges: Recommendation Changed, Risk Improved, Confidence Changed
+6. API Endpoints:
    - `GET /api/passenger/lab/parameters` - Available configuration options
    - `GET /api/passenger/lab/presets` - Predefined scenario presets
    - `POST /api/passenger/lab/run` - Execute scenario with Katlas signature
-6. Testing: 100% pass rate (23/23 backend, all frontend tests passed)
+   - `GET /api/passenger/lab/history` - List recent runs for comparison
+   - `GET /api/passenger/lab/run/{run_id}` - Get specific run details
+   - `POST /api/passenger/lab/compare` - Compare two runs side-by-side
+7. Testing: All backend and frontend tests passed
 
 ## Federation Policy References
 - F-1: All federated decisions require at least one Katlas trust anchor
