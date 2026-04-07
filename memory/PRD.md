@@ -125,6 +125,34 @@ Integrate KATLASNET as the external CAR layer (Custody, Authority, Receipts) int
    - Operator summary with full audit trail
    - Katlas-signed decision receipt with 7-step evidence chain
 
+### Phase 6 - Scenario Lab (Partner Test Mode) (2026-04-07)
+1. Tabbed UI on `/passenger/assisted`:
+   - "Headline Demo" tab (existing demo)
+   - "Scenario Lab" tab (new partner test mode)
+2. Structured parameter configuration (no free-text):
+   - Passenger: name, mobility requirement (4 options), lift/assistance toggles
+   - Appointment: time picker, urgency level (4 options)
+   - Disruptions: type chips (5 options), severity dropdown (5 levels)
+   - Advisory sources: toggles for verified operator/network/staff, unverified source toggle
+   - Unverified advisory type: 6 content options (proceed safe/unsafe, delay, reroute, cancel, conflicting)
+3. Quick Presets (5 predefined scenarios):
+   - Baseline: Happy Path
+   - Accessibility Disruption
+   - Unverified Source Test
+   - All Verified Sources
+   - Severe Disruption
+4. Results display:
+   - Recommendation with confidence level
+   - Advisory processing (received/accepted/excluded with reasons)
+   - Risk assessment (original vs recommended)
+   - Provenance (Katlas signed status, receipt hash, evidence chain length)
+   - Test metadata (run ID, timestamp, parameters used)
+5. API Endpoints:
+   - `GET /api/passenger/lab/parameters` - Available configuration options
+   - `GET /api/passenger/lab/presets` - Predefined scenario presets
+   - `POST /api/passenger/lab/run` - Execute scenario with Katlas signature
+6. Testing: 100% pass rate (23/23 backend, all frontend tests passed)
+
 ## Federation Policy References
 - F-1: All federated decisions require at least one Katlas trust anchor
 - F-2: Malicious contributions must be excluded before coordination
@@ -139,12 +167,14 @@ Integrate KATLASNET as the external CAR layer (Custody, Authority, Receipts) int
 
 ## Backlog
 - P1: Privacy-preserving receipt history (MongoDB)
+- P2: Refactor high cyclomatic complexity in federation/runner.py
+- P2: Split oversized React components (RedTeamAdmin.js, FederationAdmin.js)
 - P2: Real UK Rail API integration (Transport API / National Rail)
 - P2: Real multi-node Katlas deployment
 - P2: Webhook notifications for coordination outcomes
 - P3: Additional federation scenarios
 
 ## Next Tasks
-1. Integrate real UK Rail APIs via adapter layer
-2. Add receipt history with privacy-preserving storage
+1. Implement receipt history view using MongoDB (P1)
+2. Add receipt storage with privacy-preserving fields (receipt_hash, signer_fingerprint, timestamp)
 3. Expand federation scenarios to more complex topologies
