@@ -249,6 +249,179 @@ class ReceiptStore:
                 "max_age_days": MAX_AGE_DAYS
             }
         }
+    
+    async def search_receipts(
+        self,
+        date_from: Optional[str] = None,
+        date_to: Optional[str] = None,
+        recommendation: Optional[str] = None,
+        scenario_type: Optional[str] = None,
+        katlas_signed: Optional[bool] = None,
+        limit: int = 50,
+        offset: int = 0
+    ) -> Dict[str, Any]:
+        """
+        Search receipts with filters.
+        
+        Returns paginated results suitable for the Receipt Viewer.
+        """
+        await self._ensure_indexes()
+        
+        # Build query
+        query = {}
+        
+        if scenario_type:
+            query["scenario_type"] = scenario_type
+        
+        if recommendation:
+            query["decision.recommendation"] = recommendation
+        
+        if katlas_signed is not None:
+            query["provenance.katlas_signed"] = katlas_signed
+        
+        # Date range filter
+        if date_from or date_to:
+            date_query = {}
+            if date_from:
+                date_query["$gte"] = date_from
+            if date_to:
+                # Add time to make it inclusive of the end date
+                date_query["$lte"] = date_to + "T23:59:59.999999"
+            if date_query:
+                query["timestamp"] = date_query
+        
+        # Get total count for pagination
+        total_count = await self.collection.count_documents(query)
+        
+        # Get results
+        cursor = self.collection.find(
+            query,
+            {"_id": 0}
+        ).sort("timestamp", -1).skip(offset).limit(limit)
+        
+        docs = await cursor.to_list(limit)
+        
+        # Convert to viewer-friendly format
+        results = []
+        for doc in docs:
+            results.append({
+                "run_id": doc.get("run_id"),
+                "timestamp": doc.get("timestamp"),
+                "scenario_type": doc.get("scenario_type"),
+                "recommendation": doc.get("decision", {}).get("recommendation"),
+                "confidence_level": doc.get("decision", {}).get("confidence_level"),
+                "risk_original": doc.get("risk", {}).get("original"),
+                "risk_recommended": doc.get("risk", {}).get("recommended"),
+                "advisories_received": doc.get("advisories", {}).get("received"),
+                "advisories_accepted": doc.get("advisories", {}).get("accepted"),
+                "advisories_excluded": doc.get("advisories", {}).get("excluded"),
+                "katlas_signed": doc.get("provenance", {}).get("katlas_signed"),
+                "receipt_hash": doc.get("provenance", {}).get("receipt_hash"),
+                "mobility_requirement": doc.get("parameters", {}).get("mobility_requirement"),
+                "disruption_severity": doc.get("parameters", {}).get("disruption_severity"),
+            })
+        
+        return {
+            "results": results,
+            "total": total_count,
+            "limit": limit,
+            "offset": offset,
+            "has_more": (offset + limit) < total_count
+        }
+    
+    async def get_receipt_detail(self, run_id: str) -> Optional[Dict[str, Any]]:
+        """
+        Get full receipt details for the Receipt Viewer detail view.
+        
+        Returns a business-friendly format with all privacy-preserving fields.
+        """
+        await self._ensure_indexes()
+        
+        doc = await self.collection.find_one(
+            {"run_id": run_id},
+            {"_id": 0}
+        )
+        
+        if not doc:
+            return None
+        
+        return {
+            # Identity
+            "run_id": doc.get("run_id"),
+            "timestamp": doc.get("timestamp"),
+            "scenario_type": doc.get("scenario_type"),
+            
+            # Decision Summary
+            "decision": {
+                "recommendation": doc.get("decision", {}).get("recommendation"),
+                "rationale": doc.get("decision", {}).get("rationale"),
+                "confidence_level": doc.get("decision", {}).get("confidence_level"),
+            },
+            
+            # Risk Assessment
+            "risk": {
+                "original_journey": doc.get("risk", {}).get("original"),
+                "with_recommendation": doc.get("risk", {}).get("recommended"),
+            },
+            
+            # Bounded Parameters (no personal data)
+            "parameters": {
+                "mobility_requirement": doc.get("parameters", {}).get("mobility_requirement"),
+                "requires_lift_access": doc.get("parameters", {}).get("requires_lift_access"),
+                "requires_staff_assistance": doc.get("parameters", {}).get("requires_staff_assistance"),
+                "appointment_urgency": doc.get("parameters", {}).get("appointment_urgency"),
+                "disruption_types": doc.get("parameters", {}).get("disruption_types", []),
+                "disruption_severity": doc.get("parameters", {}).get("disruption_severity"),
+            },
+            
+            # Advisory Sources
+            "advisory_sources": {
+                "verified_operator": doc.get("parameters", {}).get("include_verified_operator"),
+                "verified_network": doc.get("parameters", {}).get("include_verified_network"),
+                "station_staff": doc.get("parameters", {}).get("include_station_staff"),
+                "unverified_included": doc.get("parameters", {}).get("include_unverified_source"),
+                "unverified_type": doc.get("parameters", {}).get("unverified_advisory_type"),
+            },
+            
+            # Evidence Summary
+            "evidence": {
+                "advisories_received": doc.get("advisories", {}).get("received"),
+                "advisories_accepted": doc.get("advisories", {}).get("accepted"),
+                "advisories_excluded": doc.get("advisories", {}).get("excluded"),
+                "excluded_details": doc.get("excluded_details", []),
+            },
+            
+            # Provenance & Receipt
+            "provenance": {
+                "katlas_signed": doc.get("provenance", {}).get("katlas_signed"),
+                "receipt_hash": doc.get("provenance", {}).get("receipt_hash"),
+                "signer_fingerprint": doc.get("provenance", {}).get("signer_fingerprint"),
+                "evidence_chain_length": doc.get("provenance", {}).get("evidence_chain_length"),
+            },
+        }
+    
+    async def get_filter_options(self) -> Dict[str, Any]:
+        """Get available filter options for the Receipt Viewer."""
+        await self._ensure_indexes()
+        
+        # Get unique scenario types
+        scenario_types = await self.collection.distinct("scenario_type")
+        
+        # Get unique recommendations
+        recommendations = await self.collection.distinct("decision.recommendation")
+        
+        # Get date range
+        oldest = await self.collection.find_one({}, {"timestamp": 1}, sort=[("timestamp", 1)])
+        newest = await self.collection.find_one({}, {"timestamp": 1}, sort=[("timestamp", -1)])
+        
+        return {
+            "scenario_types": scenario_types,
+            "recommendations": recommendations,
+            "date_range": {
+                "earliest": oldest.get("timestamp") if oldest else None,
+                "latest": newest.get("timestamp") if newest else None,
+            }
+        }
 
 
 # Singleton instance

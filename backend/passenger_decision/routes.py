@@ -7,8 +7,10 @@ Provides endpoints for:
 - Making proven decisions (Katlas-backed)
 - Assisted travel disruption scenarios (headline demo)
 - Scenario Lab for partner testing
+- Receipt Viewer for historical receipts
 """
 
+from typing import Optional
 from fastapi import APIRouter, HTTPException
 from datetime import date
 from .models import (
@@ -546,5 +548,90 @@ async def get_lab_stats():
         from .receipt_store import get_receipt_store
         store = get_receipt_store()
         return await store.get_stats()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# ============== RECEIPT VIEWER ENDPOINTS ==============
+
+@router.get("/receipts/search")
+async def search_receipts(
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+    recommendation: Optional[str] = None,
+    scenario_type: Optional[str] = None,
+    katlas_signed: Optional[bool] = None,
+    limit: int = 20,
+    offset: int = 0
+):
+    """
+    Search receipts with filters for the Receipt Viewer.
+    
+    Parameters:
+    - date_from: Start date (YYYY-MM-DD)
+    - date_to: End date (YYYY-MM-DD)
+    - recommendation: Filter by recommendation (proceed, reroute, delay, cancel)
+    - scenario_type: Filter by scenario type
+    - katlas_signed: Filter by signature status
+    - limit: Max results (default 20)
+    - offset: Pagination offset
+    
+    Returns paginated results with summary information.
+    """
+    try:
+        from .receipt_store import get_receipt_store
+        store = get_receipt_store()
+        return await store.search_receipts(
+            date_from=date_from,
+            date_to=date_to,
+            recommendation=recommendation,
+            scenario_type=scenario_type,
+            katlas_signed=katlas_signed,
+            limit=min(limit, 100),  # Cap at 100
+            offset=offset
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/receipts/{run_id}")
+async def get_receipt_detail(run_id: str):
+    """
+    Get full receipt details for the Receipt Viewer detail view.
+    
+    Returns business-friendly format with:
+    - Decision summary and rationale
+    - Bounded parameters (no personal data)
+    - Advisory source configuration
+    - Evidence summary (accepted/excluded)
+    - Provenance and receipt metadata
+    """
+    try:
+        from .receipt_store import get_receipt_store
+        store = get_receipt_store()
+        receipt = await store.get_receipt_detail(run_id)
+        if not receipt:
+            raise HTTPException(status_code=404, detail=f"Receipt not found: {run_id}")
+        return receipt
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/receipts/filters/options")
+async def get_filter_options():
+    """
+    Get available filter options for the Receipt Viewer.
+    
+    Returns:
+    - Available scenario types
+    - Available recommendations
+    - Date range of stored receipts
+    """
+    try:
+        from .receipt_store import get_receipt_store
+        store = get_receipt_store()
+        return await store.get_filter_options()
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

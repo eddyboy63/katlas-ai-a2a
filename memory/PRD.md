@@ -148,7 +148,7 @@ Integrate KATLASNET as the external CAR layer (Custody, Authority, Receipts) int
    - Provenance (Katlas signed status, receipt hash, evidence chain length)
    - Test metadata (run ID, timestamp, parameters used)
 5. **Compare Runs Feature**:
-   - Sub-tabs: "Run Scenario" | "Compare Runs"
+   - Sub-tabs: "Run Scenario" | "Compare Runs" | "Receipt History"
    - Side-by-side comparison with visual diff
    - Diff sections: Parameter, Outcome, Advisory Processing
    - Change indicators (improved/degraded/neutral)
@@ -161,7 +161,17 @@ Integrate KATLASNET as the external CAR layer (Custody, Authority, Receipts) int
      - advisory counts, receipt_hash, signer_fingerprint
    - Retention limits: max 100 runs per type, 30 days max age
    - Comparisons survive server restarts
-7. API Endpoints:
+7. **Receipt Viewer (P1 Complete)**:
+   - Lightweight, business-facing historical receipt browser
+   - Filter by date range, recommendation, Katlas signed status
+   - List view with recommendation badges, confidence, timestamps
+   - Detail view showing:
+     - Decision Summary (recommendation, confidence, risk change, rationale)
+     - Scenario Parameters (mobility, lift/assistance, urgency, disruptions)
+     - Evidence Summary (received/accepted/excluded counts, advisory sources)
+     - Provenance metadata (Katlas signed, receipt hash, signer fingerprint)
+   - Paginated results with clear navigation
+8. API Endpoints:
    - `GET /api/passenger/lab/parameters` - Available configuration options
    - `GET /api/passenger/lab/presets` - Predefined scenario presets
    - `POST /api/passenger/lab/run` - Execute scenario with Katlas signature
@@ -169,7 +179,10 @@ Integrate KATLASNET as the external CAR layer (Custody, Authority, Receipts) int
    - `GET /api/passenger/lab/run/{run_id}` - Get specific run details
    - `POST /api/passenger/lab/compare` - Compare two runs side-by-side
    - `GET /api/passenger/lab/stats` - Storage statistics and retention info
-8. Testing: All backend and frontend tests passed
+   - `GET /api/passenger/receipts/search` - Search receipts with filters
+   - `GET /api/passenger/receipts/{run_id}` - Get full receipt detail
+   - `GET /api/passenger/receipts/filters/options` - Get available filter values
+9. Testing: All backend and frontend tests passed
 
 ## Federation Policy References
 - F-1: All federated decisions require at least one Katlas trust anchor

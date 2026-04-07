@@ -21,9 +21,11 @@ import {
   Clock,
   Train,
   FileCheck,
-  GitCompare
+  GitCompare,
+  FileText
 } from 'lucide-react';
 import CompareRuns from './CompareRuns';
+import ReceiptViewer from './ReceiptViewer';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
@@ -209,10 +211,25 @@ const ScenarioLab = () => {
           <GitCompare className="w-4 h-4" />
           Compare Runs
         </button>
+        <button
+          data-testid="subtab-receipts"
+          onClick={() => setActiveSubTab('receipts')}
+          className={`px-4 py-2 rounded-t-lg text-sm font-medium transition-colors flex items-center gap-2 ${
+            activeSubTab === 'receipts'
+              ? 'bg-slate-800 text-white border-b-2 border-cyan-500'
+              : 'text-slate-400 hover:text-white'
+          }`}
+        >
+          <FileText className="w-4 h-4" />
+          Receipt History
+        </button>
       </div>
 
       {/* Compare Runs Tab */}
       {activeSubTab === 'compare' && <CompareRuns />}
+
+      {/* Receipt History Tab */}
+      {activeSubTab === 'receipts' && <ReceiptViewer />}
 
       {/* Run Scenario Tab */}
       {activeSubTab === 'run' && (
