@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -125,10 +126,57 @@ export default function CARProof() {
     fetchStatus();
   };
 
+  const navigate = useNavigate();
+
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100 p-6">
       <div className="max-w-4xl mx-auto space-y-6">
         
+        {/* Hero Section - Assisted Travel Demo CTA */}
+        <div className="bg-gradient-to-r from-cyan-500/20 via-purple-500/20 to-cyan-500/20 rounded-2xl p-8 border border-cyan-500/30 shadow-lg shadow-cyan-500/10">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+            <div className="flex-1">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="text-3xl">♿</span>
+                <h2 className="text-2xl font-bold text-white">Assisted Travel Advisor</h2>
+              </div>
+              <p className="text-slate-300 mb-4">
+                See how Katlas-governed decisions protect vulnerable passengers during service disruptions. 
+                Unsafe advice is blocked. Trusted sources are preserved. Every decision is attributable.
+              </p>
+              <div className="flex flex-wrap gap-3 text-sm">
+                <span className="px-3 py-1 bg-emerald-500/20 border border-emerald-500/30 rounded-full text-emerald-400">
+                  ✓ Better Decision
+                </span>
+                <span className="px-3 py-1 bg-amber-500/20 border border-amber-500/30 rounded-full text-amber-400">
+                  ✓ Reduced Risk
+                </span>
+                <span className="px-3 py-1 bg-cyan-500/20 border border-cyan-500/30 rounded-full text-cyan-400">
+                  ✓ Attributable Evidence
+                </span>
+              </div>
+            </div>
+            <div className="flex-shrink-0">
+              <button
+                data-testid="open-assisted-travel-btn"
+                onClick={() => navigate('/passenger/assisted')}
+                className="px-8 py-4 bg-cyan-600 hover:bg-cyan-700 text-white font-semibold rounded-xl shadow-lg shadow-cyan-500/30 transition-all hover:scale-105 flex items-center gap-3"
+              >
+                <span className="text-xl">🚂</span>
+                <span>Open Assisted Travel Demo</span>
+                <span className="text-xl">→</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Divider */}
+        <div className="flex items-center gap-4 py-2">
+          <div className="flex-1 border-t border-zinc-800"></div>
+          <span className="text-zinc-600 text-sm">Technical Dashboard</span>
+          <div className="flex-1 border-t border-zinc-800"></div>
+        </div>
+
         {/* Header */}
         <header className="border-b border-zinc-800 pb-4">
           <h1 className="text-2xl font-bold tracking-tight text-white">
