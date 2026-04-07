@@ -6,6 +6,7 @@ Provides endpoints for:
 - Journey comparison
 - Making proven decisions (Katlas-backed)
 - Assisted travel disruption scenarios (headline demo)
+- Scenario Lab for partner testing
 """
 
 from fastapi import APIRouter, HTTPException
@@ -23,8 +24,18 @@ from .disruption_models import (
     DisruptionScenarioRequest,
     DisruptionScenarioResponse
 )
+from .scenario_lab_models import (
+    ScenarioLabRequest,
+    ScenarioLabResponse,
+    MobilityRequirement,
+    AppointmentUrgency,
+    DisruptionSeverity,
+    DisruptionTypeOption,
+    AdvisoryContentType
+)
 from .decision_service import get_decision_service
 from .disruption_service import get_disruption_service
+from .scenario_lab_service import get_scenario_lab_service
 
 router = APIRouter(prefix="/passenger", tags=["Passenger Decision"])
 
@@ -296,4 +307,174 @@ async def get_business_summary():
             "regulatory_compliance": "Demonstrates duty of care to vulnerable passengers"
         },
         "demo_url": "/api/passenger/disruption/demo"
+    }
+
+
+
+# ============== SCENARIO LAB: Partner Test Mode ==============
+
+@router.post("/lab/run", response_model=ScenarioLabResponse)
+async def run_scenario_lab(request: ScenarioLabRequest):
+    """
+    Run a configurable test scenario in Scenario Lab.
+    
+    Partner Test Mode - No free-text input. All parameters are structured
+    and bounded for repeatable testing.
+    
+    Configurable Parameters:
+    - Passenger: name, mobility requirement, lift/assistance needs
+    - Appointment: time, urgency level
+    - Disruptions: types and severity
+    - Advisories: which sources to include, unverified content type
+    
+    Returns governed decision with:
+    - Recommendation and rationale
+    - Accepted vs excluded advisories with reasons
+    - Risk assessment
+    - Katlas-signed receipt for attribution
+    """
+    try:
+        service = get_scenario_lab_service()
+        response = await service.run_scenario(request)
+        return response
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/lab/parameters")
+async def get_lab_parameters():
+    """
+    Get available parameter options for Scenario Lab.
+    
+    Use this to populate dropdowns and selectors in the UI.
+    """
+    return {
+        "mobility_requirements": [
+            {"value": "full_mobility", "label": "Full Mobility", "description": "No accessibility requirements"},
+            {"value": "reduced_mobility", "label": "Reduced Mobility", "description": "May need lift access and assistance"},
+            {"value": "wheelchair_user", "label": "Wheelchair User", "description": "Requires step-free access throughout"},
+            {"value": "visual_impairment", "label": "Visual Impairment", "description": "Requires audio announcements and guidance"}
+        ],
+        "appointment_urgency": [
+            {"value": "flexible", "label": "Flexible", "description": "No specific time requirement"},
+            {"value": "preferred", "label": "Preferred", "description": "Would like to arrive by this time"},
+            {"value": "important", "label": "Important", "description": "Should arrive by this time"},
+            {"value": "critical", "label": "Critical", "description": "Must arrive by this time"}
+        ],
+        "disruption_types": [
+            {"value": "service_delay", "label": "Service Delay", "affects_accessibility": False},
+            {"value": "lift_outage", "label": "Lift Outage", "affects_accessibility": True},
+            {"value": "assistance_unavailable", "label": "Assistance Unavailable", "affects_accessibility": True},
+            {"value": "platform_change", "label": "Platform Change", "affects_accessibility": True},
+            {"value": "cancellation", "label": "Cancellation", "affects_accessibility": False}
+        ],
+        "disruption_severity": [
+            {"value": "none", "label": "None", "description": "No disruptions"},
+            {"value": "low", "label": "Low", "description": "Minor impact"},
+            {"value": "medium", "label": "Medium", "description": "Moderate impact"},
+            {"value": "high", "label": "High", "description": "Significant impact"},
+            {"value": "critical", "label": "Critical", "description": "Severe impact"}
+        ],
+        "unverified_advisory_types": [
+            {"value": "proceed_safe", "label": "Proceed (Safe)", "description": "Unverified but reasonable advice"},
+            {"value": "proceed_unsafe", "label": "Proceed (Unsafe)", "description": "Ignores accessibility needs"},
+            {"value": "delay_recommended", "label": "Delay", "description": "Suggests waiting"},
+            {"value": "reroute_recommended", "label": "Reroute", "description": "Suggests alternative"},
+            {"value": "cancel_recommended", "label": "Cancel", "description": "Suggests cancelling"},
+            {"value": "conflicting", "label": "Conflicting", "description": "Mixed/unclear advice"}
+        ],
+        "default_config": {
+            "passenger_name": "Test Passenger",
+            "mobility_requirement": "reduced_mobility",
+            "requires_lift_access": True,
+            "requires_staff_assistance": True,
+            "appointment_time": "14:30",
+            "appointment_urgency": "critical",
+            "disruption_types": ["service_delay", "lift_outage"],
+            "disruption_severity": "medium",
+            "include_verified_operator": True,
+            "include_verified_network": True,
+            "include_station_staff": True,
+            "include_unverified_source": True,
+            "unverified_advisory_type": "proceed_unsafe"
+        }
+    }
+
+
+@router.get("/lab/presets")
+async def get_lab_presets():
+    """
+    Get predefined scenario presets for quick testing.
+    """
+    return {
+        "presets": [
+            {
+                "id": "baseline",
+                "name": "Baseline: Happy Path",
+                "description": "No disruptions, all advisories positive",
+                "config": {
+                    "mobility_requirement": "reduced_mobility",
+                    "requires_lift_access": True,
+                    "appointment_urgency": "preferred",
+                    "disruption_types": [],
+                    "disruption_severity": "none",
+                    "include_unverified_source": False
+                }
+            },
+            {
+                "id": "accessibility_disruption",
+                "name": "Accessibility Disruption",
+                "description": "Lift outage affecting wheelchair user",
+                "config": {
+                    "mobility_requirement": "wheelchair_user",
+                    "requires_lift_access": True,
+                    "appointment_urgency": "critical",
+                    "disruption_types": ["lift_outage", "assistance_unavailable"],
+                    "disruption_severity": "high",
+                    "include_unverified_source": True,
+                    "unverified_advisory_type": "proceed_unsafe"
+                }
+            },
+            {
+                "id": "unverified_exclusion",
+                "name": "Unverified Source Test",
+                "description": "Tests exclusion of unverified advice",
+                "config": {
+                    "mobility_requirement": "reduced_mobility",
+                    "requires_lift_access": True,
+                    "appointment_urgency": "important",
+                    "disruption_types": ["service_delay"],
+                    "disruption_severity": "medium",
+                    "include_unverified_source": True,
+                    "unverified_advisory_type": "proceed_unsafe"
+                }
+            },
+            {
+                "id": "all_verified",
+                "name": "All Verified Sources",
+                "description": "Only verified sources, no exclusions expected",
+                "config": {
+                    "mobility_requirement": "reduced_mobility",
+                    "requires_lift_access": True,
+                    "appointment_urgency": "critical",
+                    "disruption_types": ["service_delay", "lift_outage"],
+                    "disruption_severity": "medium",
+                    "include_unverified_source": False
+                }
+            },
+            {
+                "id": "severe_disruption",
+                "name": "Severe Disruption",
+                "description": "Critical disruption level with multiple issues",
+                "config": {
+                    "mobility_requirement": "wheelchair_user",
+                    "requires_lift_access": True,
+                    "appointment_urgency": "critical",
+                    "disruption_types": ["service_delay", "lift_outage", "assistance_unavailable"],
+                    "disruption_severity": "critical",
+                    "include_unverified_source": True,
+                    "unverified_advisory_type": "proceed_unsafe"
+                }
+            }
+        ]
     }
