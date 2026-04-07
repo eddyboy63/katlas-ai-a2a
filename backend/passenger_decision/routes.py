@@ -5,6 +5,7 @@ Provides endpoints for:
 - Journey search with evidence
 - Journey comparison
 - Making proven decisions (Katlas-backed)
+- Assisted travel disruption scenarios (headline demo)
 """
 
 from fastapi import APIRouter, HTTPException
@@ -18,7 +19,12 @@ from .models import (
     ComparisonResult,
     TimePreference
 )
+from .disruption_models import (
+    DisruptionScenarioRequest,
+    DisruptionScenarioResponse
+)
 from .decision_service import get_decision_service
+from .disruption_service import get_disruption_service
 
 router = APIRouter(prefix="/passenger", tags=["Passenger Decision"])
 
@@ -195,4 +201,99 @@ async def get_evidence_criteria():
             }
         ],
         "note": "Weights can be adjusted based on passenger priorities"
+    }
+
+
+
+# ============== HEADLINE DEMO: Assisted Travel Under Disruption ==============
+
+@router.post("/disruption/scenario", response_model=DisruptionScenarioResponse)
+async def run_disruption_scenario(request: DisruptionScenarioRequest):
+    """
+    Run the headline assisted-travel disruption scenario.
+    
+    This is the PRIMARY DEMO for non-technical business viewers.
+    
+    Demonstrates:
+    - A passenger with reduced mobility travelling to an important appointment
+    - Multiple service disruptions (delay, lift outage, assistance gap)
+    - Mixed advisories (verified operator + unverified third-party)
+    - Katlas governance excluding unsafe unverified advice
+    - Clear recommendation with attributable evidence
+    
+    Business value:
+    - Better decision for vulnerable passengers
+    - Reduced operational risk (automated exclusion of unsafe advice)
+    - Attributable evidence when challenged
+    """
+    try:
+        service = get_disruption_service()
+        response = await service.run_headline_scenario(request)
+        return response
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/disruption/demo")
+async def run_disruption_demo():
+    """
+    Quick demo endpoint - runs the headline scenario with default passenger.
+    
+    Use this for demonstrations to non-technical audiences.
+    """
+    try:
+        request = DisruptionScenarioRequest(
+            scenario_id="assisted_travel_disruption",
+            passenger_name="Mrs. Eleanor Thompson"
+        )
+        service = get_disruption_service()
+        response = await service.run_headline_scenario(request)
+        return response
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/disruption/business-summary")
+async def get_business_summary():
+    """
+    Get the business value summary for the disruption scenario.
+    
+    Use this to explain the value proposition to stakeholders.
+    """
+    return {
+        "headline": "Assisted Travel Decision Under Disruption",
+        "scenario": (
+            "A passenger with reduced mobility is travelling to an important appointment. "
+            "Service disruptions occur: delayed train, lift outage at interchange, "
+            "reduced assistance staff. An unverified app suggests 'proceed as normal' - "
+            "advice that ignores the passenger's accessibility needs."
+        ),
+        "what_katlas_does": {
+            "excludes_unsafe_advice": (
+                "The unverified 'proceed as normal' advisory is automatically excluded. "
+                "It cannot be attributed to a verified source and does not account for "
+                "the passenger's lift access requirements."
+            ),
+            "preserves_trusted_inputs": (
+                "Verified advisories from the train operator, Network Rail, and station "
+                "staff are accepted and weighted according to trust level."
+            ),
+            "recommends_safe_alternative": (
+                "The system recommends a later train that avoids the worst of the "
+                "disruptions, ensuring the passenger has adequate buffer time and "
+                "full accessibility support."
+            ),
+            "provides_evidence": (
+                "Every advisory received, whether accepted or excluded, is recorded "
+                "with source attribution. The final decision is cryptographically "
+                "signed, creating an immutable record."
+            )
+        },
+        "business_value": {
+            "better_decision": "Passenger gets advice that accounts for their specific needs",
+            "reduced_operational_risk": "Unsafe advice excluded automatically - no manual review needed",
+            "attributable_evidence": "Complete audit trail if decision is challenged",
+            "regulatory_compliance": "Demonstrates duty of care to vulnerable passengers"
+        },
+        "demo_url": "/api/passenger/disruption/demo"
     }

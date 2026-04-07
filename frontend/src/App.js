@@ -3,7 +3,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import CARProof from "@/components/CARProof";
 import RedTeamAdmin from "@/components/RedTeamAdmin";
 import FederationAdmin from "@/components/FederationAdmin";
-import { PassengerDecisionDemo } from "@/components/PassengerDecision";
+import { PassengerDecisionDemo, AssistedTravelDemo } from "@/components/PassengerDecision";
 
 function App() {
   return (
@@ -13,6 +13,7 @@ function App() {
         <Route path="/admin/redteam" element={<RedTeamAdmin />} />
         <Route path="/admin/federation" element={<FederationAdmin />} />
         <Route path="/passenger" element={<PassengerDecisionDemo />} />
+        <Route path="/passenger/assisted" element={<AssistedTravelDemo />} />
       </Routes>
     </BrowserRouter>
   );

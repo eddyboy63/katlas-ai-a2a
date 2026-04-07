@@ -101,6 +101,30 @@ Integrate KATLASNET as the external CAR layer (Custody, Authority, Receipts) int
 5. Supported routes: London-Manchester, London-Birmingham, Manchester-Leeds
 6. Operators simulated: Avanti West Coast, CrossCountry, Northern
 
+### Phase 5 - Assisted Travel Headline Demo (2026-03-13)
+1. `/passenger/assisted` - PRIMARY DEMO for non-technical business viewers
+2. Scenario: Mrs. Eleanor Thompson - reduced mobility, 14:30 appointment
+3. Disruptions simulated:
+   - 35-minute service delay (signalling issues)
+   - Lift outage at Birmingham Platform 4/5
+   - Assistance staff gap during arrival window
+4. Advisory sources:
+   - VERIFIED: Avanti West Coast Journey Planner, National Rail, Station Staff
+   - UNVERIFIED: "TravelHelper App (Community)" - EXCLUDED
+5. Governance behaviour:
+   - Excludes unverified advice that ignores accessibility requirements
+   - Preserves trusted operator and network inputs
+   - Recommends REROUTE to 12:00 service (arrives 13:20, 70-min buffer)
+6. Business value demonstrated:
+   - Better decision: accounts for specific accessibility needs
+   - Reduced operational risk: unsafe advice excluded automatically
+   - Attributable evidence: complete audit trail if challenged
+   - Regulatory compliance: demonstrates duty of care
+7. Outputs:
+   - Human-readable passenger communication letter
+   - Operator summary with full audit trail
+   - Katlas-signed decision receipt with 7-step evidence chain
+
 ## Federation Policy References
 - F-1: All federated decisions require at least one Katlas trust anchor
 - F-2: Malicious contributions must be excluded before coordination
