@@ -376,8 +376,8 @@ const ReceiptViewer = () => {
     setLoading(true);
     try {
       const params = new URLSearchParams();
-      params.append('limit', limit);
-      params.append('offset', offset);
+      params.append('limit', limit.toString());
+      params.append('offset', offset.toString());
       
       if (filters.date_from) params.append('date_from', filters.date_from);
       if (filters.date_to) params.append('date_to', filters.date_to);
@@ -395,7 +395,7 @@ const ReceiptViewer = () => {
     } finally {
       setLoading(false);
     }
-  }, [filters, offset]);
+  }, [filters, offset, limit]);
 
   useEffect(() => {
     searchReceipts();
