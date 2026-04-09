@@ -262,7 +262,48 @@ Integrate KATLASNET as the external CAR layer (Custody, Authority, Receipts) int
    - All custody records show "Retained locally" by Patient
 6. **Testing:** 100% pass rate (19 backend tests, all frontend tests passed)
 
-### Phase 9 - CPS Brief & Advocate Allocation Demo (2026-04-09)
+### Phase 9 - Essential Baggage Handoff (2026-04-09)
+1. **New branch within Assisted Travel Demo** for governed baggage handoffs:
+   - "Essential Baggage" tab added to Travel Demo navigation
+   - Sub-tabs: My Items | Custody Chain | Who Sees What | Baggage Messages
+   - Baggage Evidence Pack modal
+2. **Story: Passenger declares essential baggage with handling scope:**
+   - 3 items: Medication Pack (high criticality), Powered Wheelchair (high), Mobility Aids Bag (medium)
+   - Passenger authorises handling scope for each item
+   - Medication requires temperature-controlled handling (exception path)
+   - Wheelchair and mobility aids on standard path
+3. **Exception handling demonstrated:**
+   - Medication Pack rerouted for temperature requirements
+   - Delay notice with original ETA (11:45) → revised ETA (12:15)
+   - Wheelchair and Mobility Aids continue on standard path
+4. **Bounded disclosure for baggage:**
+   - Passenger: Full visibility of own baggage (all status, locations, receipts, history)
+   - Euston Origin Support: Handling requirements, criticality, handoff instructions | Cannot see: Medical specifics, passenger health details
+   - Rail Handling Partner: Handling requirements, route assignment, criticality | Cannot see: Passenger identity, medical specifics, destination contact
+   - Birmingham Destination Support: Expected arrival, criticality, reunification handoff | Cannot see: Full handling route, handler details, medical specifics
+   - Margaret (Carer): Delayed/Arrived/Reunited status, Revised ETA, Meeting point ONLY | Cannot see: Item details, handling requirements, internal routes, medical sensitivity
+5. **Custody chain records:**
+   - In passenger custody (declaration)
+   - Accepted into origin support custody
+   - Transferred to handling partner
+   - Handling delay flagged (medication pack)
+   - Accepted into destination support custody
+6. **Baggage receipt pack (6 entries):**
+   - Human-readable BAG-xxx IDs with BAG-EP-xxx episode references
+   - Each receipt shows items involved and data withheld
+   - Handling delay receipt documents rerouting decision
+7. **Backend implementation:**
+   - New models: EssentialBaggageItem, BaggageCustodyRecord, BaggageReceiptEntry, BaggageActorAccess, BaggageDelayNotice
+   - TravelDemoService._create_baggage_scenario() generates complete scenario
+   - API returns baggage_items, baggage_custody_chain, baggage_receipts, baggage_actor_access, baggage_delay_notice, baggage_messages
+8. **Frontend implementation:**
+   - Essential Baggage tab with 4 sub-tabs
+   - BaggageItemCard, CustodyChainView, BaggageActorCard, BaggageReceiptEntry components
+   - BaggageDelayBanner shows temperature-controlled rerouting notice
+   - BaggageReceiptModal displays evidence pack with handoff history
+9. **Testing:** 100% pass rate (24 backend tests, all frontend tests passed)
+
+### Phase 10 - CPS Brief & Advocate Allocation Demo (2026-04-09)
 1. **Separate lightweight demonstrator** for CPS challenge:
    - `/demos/cps` route
    - Same KATLAS governance substrate
