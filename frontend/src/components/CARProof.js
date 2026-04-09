@@ -70,7 +70,8 @@ export default function CARProof() {
     } finally {
       setLoading(l => ({ ...l, status: false }));
     }
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // API and axios are module constants
 
   // Fetch node status on mount
   useEffect(() => {

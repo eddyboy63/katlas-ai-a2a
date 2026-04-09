@@ -397,7 +397,8 @@ const ReceiptViewer = () => {
     } finally {
       setLoading(false);
     }
-  }, [filters, offset, limit]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filters, offset, limit]); // API_URL is a module constant
 
   useEffect(() => {
     searchReceipts();
