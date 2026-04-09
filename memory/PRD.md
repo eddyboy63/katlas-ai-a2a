@@ -184,37 +184,46 @@ Integrate KATLASNET as the external CAR layer (Custody, Authority, Receipts) int
    - `GET /api/passenger/receipts/filters/options` - Get available filter values
 9. Testing: All backend and frontend tests passed
 
-### Phase 7 - Unified Governance Demonstrators (2026-04-07)
-1. **Two parallel demos on same KATLAS substrate:**
-   - Assisted Travel Advisor (`/demos/travel`)
+### Phase 7 - Unified Governance Demonstrators (2026-04-07, REVISED 2026-04-09)
+1. **Two parallel wallet-centric demos on same KATLAS substrate:**
+   - Assisted Travel Advisor (`/demos/travel`) - **REVISED 2026-04-09**
    - Assisted Patient Advisor (`/demos/patient`) - **REVISED 2026-04-09**
 2. **Shared governance models** in `/backend/governance/`:
-   - `models.py`: Unified models for WorkflowState, GovernanceStep, GovernedHandoff, CustodyRecord
-   - `service.py`: GovernanceEngine with CAR model implementation
+   - `models.py`: Unified models including JourneyCredential, ActorAccessGrant, DisruptionNotice, JourneyReceiptEntry, WalletCredential, DataRequest, ReceiptPackEntry
+   - `service.py`: GovernanceEngine with CAR model, TravelDemoService, PatientDemoService
    - `routes.py`: API endpoints for both demos
-3. **User-facing interfaces:**
-   - Chat/prompt box with governance notes
-   - Journey/Pathway summary with progress tracking
-   - Documents with sharing indicators
-   - Assistance requests / Appointments
+3. **Wallet-centric design principles:**
+   - Passenger/Patient wallet as center of custody and authority
+   - Bounded disclosure (actors see different information based on authorisation)
+   - Human-readable receipt IDs (receipt_id, journey_episode_ref)
+   - Custody wording: "held in wallet", "issued to wallet", "received in wallet"
+   - Role-based actors (no generic "System" as authority)
+   - Passenger authority wording throughout
+4. **User-facing interfaces:**
+   - Tabbed UI: My Wallet | Who Sees What / Data Requests | Messages
+   - Wallet credentials with provenance badges and sharing status
+   - Disruption alerts with re-authorisation flow
    - "What's been shared" transparency panel
-4. **Reviewer/Operator view** (toggle "Show Governance"):
-   - Data Custody records (who holds what)
+   - Receipt Pack modal with human-readable audit trail
+5. **Reviewer/Operator view** (toggle "Show Governance"):
+   - Data Custody records (all "Retained locally" by passenger/patient)
    - Governance Steps with authority checks
-   - Disclosed vs Withheld information
+   - Disclosed vs Withheld information per step
    - Governed Handoffs with minimum disclosure
-   - Receipt hashes for each step
-5. **Travel-specific workflow gates:**
-   - Assistance Request, Journey Validation, Station Readiness, Operator Confirmation
-6. **Patient-specific workflow gates:**
-   - Referral Entry, Consent Check, Clinical Review, Appointment Readiness
-7. **Demo Landing Page** (`/demos`):
-   - "Two Workflows, One Governance Substrate"
-   - Shared Governance Pattern explanation
-   - Links to both demos
+6. **Travel demo specifics:**
+   - 6 wallet credentials (assistance request, ticket, confirmation, mobility profile, carer authorisation, disruption notice)
+   - 4 actor access grants (Euston staff, Birmingham team, Margaret carer, Avanti operator)
+   - Platform change disruption (8→12) with step-free route update
+   - 7 receipt pack entries with journey episode references
+   - Bounded disclosure: carer sees ETA and meeting point only
+7. **Patient demo specifics:**
+   - 4 wallet credentials (referral, ECG, full history, symptom diary)
+   - 2 data requests (1 shared, 1 withheld)
+   - 6 receipt pack entries
+   - Bounded disclosure: ECG shared, full history withheld
 8. **API Endpoints:**
    - `GET /api/governance/info` - Substrate info and domain descriptions
-   - `GET /api/governance/travel/demo` - Travel demo state
+   - `GET /api/governance/travel/demo` - Travel demo state (wallet-centric)
    - `GET /api/governance/patient/demo` - Patient demo state (wallet-centric)
 9. **Design principles:**
    - Calm, humane user interfaces
