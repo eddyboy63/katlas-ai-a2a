@@ -47,6 +47,16 @@ export const CriticalityBadge = ({ criticality }) => {
   );
 };
 
+// Status badge style helper
+const getBaggageStatusStyle = (status, routePath) => {
+  const isDelivered = status === 'destination_ready' || status === 'reunited';
+  const isDelayed = status === 'delayed' || routePath === 'rerouted';
+  
+  if (isDelivered) return 'bg-emerald-500/20 text-emerald-400';
+  if (isDelayed) return 'bg-amber-500/20 text-amber-400';
+  return 'bg-cyan-500/20 text-cyan-400';
+};
+
 // Status badge for baggage items
 export const BaggageStatusBadge = ({ status, routePath }) => {
   const statusLabels = {
@@ -62,13 +72,7 @@ export const BaggageStatusBadge = ({ status, routePath }) => {
   const label = statusLabels[status] || status;
   
   return (
-    <div className={`text-xs px-2 py-1 rounded-full flex items-center gap-1 ${
-      status === 'destination_ready' || status === 'reunited'
-        ? 'bg-emerald-500/20 text-emerald-400'
-        : status === 'delayed' || isRerouted
-          ? 'bg-amber-500/20 text-amber-400'
-          : 'bg-cyan-500/20 text-cyan-400'
-    }`}>
+    <div className={`text-xs px-2 py-1 rounded-full flex items-center gap-1 ${getBaggageStatusStyle(status, routePath)}`}>
       <Clock className="w-3 h-3" />
       {label}
       {isRerouted && <span className="text-amber-300">(was rerouted)</span>}
@@ -286,6 +290,13 @@ export const BaggageDelayBanner = ({ notice }) => {
   );
 };
 
+// Baggage message bubble style helper
+const getBaggageMessageStyle = (isUser, isAlert) => {
+  if (isUser) return 'bg-cyan-600 text-white rounded-br-sm';
+  if (isAlert) return 'bg-amber-500/20 text-amber-100 border border-amber-500/30 rounded-bl-sm';
+  return 'bg-slate-800 text-white rounded-bl-sm';
+};
+
 // Baggage message bubble
 export const BaggageMessageBubble = ({ message }) => {
   const isUser = message.is_user;
@@ -293,13 +304,7 @@ export const BaggageMessageBubble = ({ message }) => {
   return (
     <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
       <div className={`max-w-[85%] ${isUser ? 'order-2' : 'order-1'}`}>
-        <div className={`rounded-2xl px-4 py-3 ${
-          isUser 
-            ? 'bg-cyan-600 text-white rounded-br-sm' 
-            : message.is_alert
-              ? 'bg-amber-500/20 text-amber-100 border border-amber-500/30 rounded-bl-sm'
-              : 'bg-slate-800 text-white rounded-bl-sm'
-        }`}>
+        <div className={`rounded-2xl px-4 py-3 ${getBaggageMessageStyle(isUser, message.is_alert)}`}>
           {!isUser && (
             <div className={`text-xs mb-1 ${message.is_alert ? 'text-amber-400' : 'text-slate-400'}`}>
               {message.sender}

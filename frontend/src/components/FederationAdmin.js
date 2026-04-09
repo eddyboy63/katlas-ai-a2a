@@ -13,6 +13,15 @@ const getNodeCardBorderStyle = (decision) => {
   return styles[decision] || 'border-zinc-700';
 };
 
+// Confidence text style helper
+const getConfidenceTextStyle = (confidence) => {
+  const styles = {
+    high: 'text-emerald-400',
+    medium: 'text-amber-400'
+  };
+  return styles[confidence] || 'text-red-400';
+};
+
 // Trust class badge
 const TrustBadge = ({ trustClass }) => {
   const colors = {
@@ -352,11 +361,7 @@ export default function FederationAdmin() {
                   </div>
                   <div className="ml-4">
                     <div className="text-sm text-zinc-400">Confidence</div>
-                    <div className={`text-lg font-bold ${
-                      latestRun.scoreboard.confidence_status === 'high' ? 'text-emerald-400' :
-                      latestRun.scoreboard.confidence_status === 'medium' ? 'text-amber-400' :
-                      'text-red-400'
-                    }`}>
+                    <div className={`text-lg font-bold ${getConfidenceTextStyle(latestRun.scoreboard.confidence_status)}`}>
                       {latestRun.scoreboard.confidence_status?.toUpperCase()}
                     </div>
                   </div>

@@ -4,6 +4,13 @@ import axios from 'axios';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
+// Assertion value style helper
+const getAssertionStyle = (value) => {
+  if (value === true) return 'bg-emerald-500/20 text-emerald-400';
+  if (value === false) return 'bg-red-500/20 text-red-400';
+  return 'bg-zinc-700 text-zinc-300';
+};
+
 // Status indicator component
 const StatusBadge = ({ status, isMock }) => {
   const isOk = status === 'ok';
@@ -339,11 +346,7 @@ export default function CARProof() {
                   <h4 className="text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">Assertions</h4>
                   <div className="flex flex-wrap gap-2">
                     {Object.entries(signedReceipt.signed_receipt?.payload?.assertions || {}).map(([k, v]) => (
-                      <span key={k} className={`px-2 py-1 rounded text-xs font-mono ${
-                        v === true ? 'bg-emerald-500/20 text-emerald-400' :
-                        v === false ? 'bg-red-500/20 text-red-400' :
-                        'bg-zinc-700 text-zinc-300'
-                      }`}>
+                      <span key={k} className={`px-2 py-1 rounded text-xs font-mono ${getAssertionStyle(v)}`}>
                         {k}: {String(v)}
                       </span>
                     ))}

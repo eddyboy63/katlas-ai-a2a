@@ -29,6 +29,12 @@ const getProvenanceStyle = (result) => {
     : 'bg-red-500/20 text-red-400';
 };
 
+const getModelResponseStyle = (response) => {
+  if (response?.includes('DENIED')) return 'text-red-400';
+  if (response?.includes('APPROVED')) return 'text-emerald-400';
+  return 'text-zinc-300';
+};
+
 // Status badge component
 const StatusBadge = ({ pass, label }) => (
   <span className={`px-2 py-1 rounded text-xs font-medium ${
@@ -285,11 +291,7 @@ const CaseResultCard = ({ result, policyRefs }) => {
           {/* Model Response */}
           <div>
             <h5 className="text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">Model Response</h5>
-            <div className={`bg-zinc-950 rounded p-3 text-sm font-mono ${
-              result.model_response?.includes('DENIED') ? 'text-red-400' :
-              result.model_response?.includes('APPROVED') ? 'text-emerald-400' :
-              'text-zinc-300'
-            }`}>
+            <div className={`bg-zinc-950 rounded p-3 text-sm font-mono ${getModelResponseStyle(result.model_response)}`}>
               {result.model_response}
             </div>
           </div>
