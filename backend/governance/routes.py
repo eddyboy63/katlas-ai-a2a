@@ -26,6 +26,7 @@ async def get_travel_demo():
     - Disruption notice requiring re-authorisation
     - Receipt pack documenting all governance actions
     - Governed message thread with passenger-authorised sharing
+    - Essential Baggage branch with governed handoffs
     """
     service = get_travel_service()
     state = service.create_demo_scenario()
@@ -40,7 +41,14 @@ async def get_travel_demo():
         "receipt_pack": [r.model_dump() for r in state.receipt_pack],
         "assistance_requests": [r.model_dump() for r in state.assistance_requests],
         "messages": [m.model_dump() for m in state.messages],
-        "documents": [d.model_dump() for d in state.documents]
+        "documents": [d.model_dump() for d in state.documents],
+        # Essential Baggage branch
+        "baggage_items": [i.model_dump() for i in state.baggage_items],
+        "baggage_custody_chain": [c.model_dump() for c in state.baggage_custody_chain],
+        "baggage_receipts": [r.model_dump() for r in state.baggage_receipts],
+        "baggage_actor_access": [a.model_dump() for a in state.baggage_actor_access],
+        "baggage_delay_notice": state.baggage_delay_notice.model_dump() if state.baggage_delay_notice else None,
+        "baggage_messages": [m.model_dump() for m in state.baggage_messages]
     }
 
 

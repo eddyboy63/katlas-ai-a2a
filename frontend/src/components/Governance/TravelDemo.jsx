@@ -26,7 +26,11 @@ import {
   Lock,
   Receipt,
   ChevronRight,
-  UserCheck
+  UserCheck,
+  Package,
+  Pill,
+  Accessibility,
+  ArrowRight
 } from 'lucide-react';
 import { ReviewerPanel } from './GovernanceViewer';
 
@@ -313,6 +317,342 @@ const ReceiptPackModal = ({ isOpen, onClose, receiptPack }) => {
     </div>
   );
 };
+
+// ==================== ESSENTIAL BAGGAGE COMPONENTS ====================
+
+// Criticality badge for baggage items
+const CriticalityBadge = ({ criticality }) => {
+  const config = {
+    high: { label: 'High', color: 'bg-rose-500' },
+    medium: { label: 'Medium', color: 'bg-amber-500' },
+    low: { label: 'Low', color: 'bg-slate-500' }
+  };
+  const { label, color } = config[criticality] || config.medium;
+  return <Badge className={`${color} text-xs`}>{label}</Badge>;
+};
+
+// Status badge for baggage items
+const BaggageStatusBadge = ({ status, routePath }) => {
+  const config = {
+    in_passenger_custody: { label: 'In Your Custody', color: 'bg-blue-500/20 text-blue-400' },
+    origin_support_custody: { label: 'Origin Support Custody', color: 'bg-purple-500/20 text-purple-400' },
+    handler_custody: { label: 'Handler Custody', color: 'bg-amber-500/20 text-amber-400' },
+    destination_ready: { label: 'Ready for Collection', color: 'bg-emerald-500/20 text-emerald-400' },
+    reunited: { label: 'Reunited', color: 'bg-emerald-500/20 text-emerald-400' },
+    delayed: { label: 'Delayed - Rerouted', color: 'bg-rose-500/20 text-rose-400' }
+  };
+  const { label, color } = config[status] || { label: status, color: 'bg-slate-500/20 text-slate-400' };
+  
+  return (
+    <div className={`flex items-center gap-1 px-2 py-1 rounded text-xs ${color}`}>
+      {status === 'delayed' && <AlertTriangle className="w-3 h-3" />}
+      {status === 'destination_ready' && <CheckCircle2 className="w-3 h-3" />}
+      {label}
+      {routePath === 'rerouted' && status !== 'delayed' && (
+        <span className="text-amber-400 ml-1">(was rerouted)</span>
+      )}
+    </div>
+  );
+};
+
+// Baggage item card
+const BaggageItemCard = ({ item }) => {
+  const getIcon = (type) => {
+    if (type === 'Medical') return Pill;
+    if (type === 'Mobility Equipment') return Accessibility;
+    return Package;
+  };
+  const Icon = getIcon(item.item_type);
+  
+  return (
+    <div className={`p-4 rounded-lg border ${
+      item.status === 'delayed' 
+        ? 'bg-rose-500/5 border-rose-500/20' 
+        : item.status === 'destination_ready'
+          ? 'bg-emerald-500/5 border-emerald-500/20'
+          : 'bg-slate-800/50 border-slate-700'
+    }`}>
+      <div className="flex items-start justify-between mb-2">
+        <div className="flex items-center gap-2">
+          <Icon className={`w-4 h-4 ${item.item_type === 'Medical' ? 'text-rose-400' : 'text-cyan-400'}`} />
+          <span className="font-medium text-white">{item.title}</span>
+        </div>
+        <CriticalityBadge criticality={item.criticality} />
+      </div>
+      
+      <div className="text-xs text-slate-500 mb-2">{item.item_type}</div>
+      
+      <BaggageStatusBadge status={item.status} routePath={item.route_path} />
+      
+      <div className="mt-3 space-y-2 text-sm">
+        <div className="flex justify-between">
+          <span className="text-slate-500">Current Custodian</span>
+          <span className="text-white">{item.current_custodian}</span>
+        </div>
+        <div className="flex justify-between">
+          <span className="text-slate-500">Location</span>
+          <span className="text-slate-300">{item.custody_location}</span>
+        </div>
+        {item.next_handoff && (
+          <div className="flex justify-between">
+            <span className="text-slate-500">Next</span>
+            <span className="text-cyan-400">{item.next_handoff}</span>
+          </div>
+        )}
+      </div>
+      
+      <div className="mt-3 pt-3 border-t border-slate-700/50">
+        <div className="text-xs text-slate-500 mb-1">Handling Requirements:</div>
+        <div className="flex flex-wrap gap-1">
+          {item.handling_requirements?.map((req, i) => (
+            <Badge key={`req-${i}`} variant="outline" className="text-xs border-slate-600 text-slate-400">
+              {req}
+            </Badge>
+          ))}
+        </div>
+      </div>
+      
+      {item.passenger_notes && (
+        <div className="mt-2 text-xs text-slate-400 italic">
+          Note: {item.passenger_notes}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// Custody chain visualization
+const CustodyChainView = ({ custodyChain }) => (
+  <div className="space-y-3">
+    {custodyChain?.map((record, i) => (
+      <div key={record.record_id} className="flex gap-3">
+        <div className="flex flex-col items-center">
+          <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
+            record.status === 'delayed' 
+              ? 'bg-rose-500/20 text-rose-400'
+              : record.status === 'destination_ready'
+                ? 'bg-emerald-500/20 text-emerald-400'
+                : 'bg-cyan-500/20 text-cyan-400'
+          }`}>
+            {i + 1}
+          </div>
+          {i < custodyChain.length - 1 && <div className="w-px h-full bg-slate-700 mt-2" />}
+        </div>
+        <div className="flex-1 pt-1 pb-3">
+          <div className="font-medium text-white">{record.custody_location}</div>
+          <div className="text-sm text-slate-400">{record.custodian}</div>
+          <div className="text-xs text-slate-500 mt-1">{record.action}</div>
+          {record.item_title !== 'All essential baggage' && (
+            <Badge variant="outline" className="mt-2 text-xs border-amber-500/30 text-amber-400">
+              {record.item_title}
+            </Badge>
+          )}
+        </div>
+      </div>
+    ))}
+  </div>
+);
+
+// Baggage actor access card
+const BaggageActorCard = ({ access }) => (
+  <div className="p-4 rounded-lg border bg-slate-800/50 border-slate-700">
+    <div className="flex items-center gap-2 mb-3">
+      <UserCheck className="w-4 h-4 text-cyan-400" />
+      <span className="font-medium text-white">{access.actor_name}</span>
+    </div>
+    
+    <div className="text-xs text-slate-500 mb-2">Purpose: {access.purpose}</div>
+    
+    <div className="space-y-2">
+      <div>
+        <div className="text-xs text-emerald-400 mb-1 flex items-center gap-1">
+          <Eye className="w-3 h-3" /> May see:
+        </div>
+        <div className="flex flex-wrap gap-1">
+          {access.details_visible?.map((item, i) => (
+            <Badge key={`visible-${i}`} variant="outline" className="text-xs border-emerald-500/30 text-emerald-400">
+              {item}
+            </Badge>
+          ))}
+        </div>
+      </div>
+      
+      {access.details_excluded?.length > 0 && (
+        <div>
+          <div className="text-xs text-rose-400 mb-1 flex items-center gap-1">
+            <EyeOff className="w-3 h-3" /> Cannot see:
+          </div>
+          <div className="flex flex-wrap gap-1">
+            {access.details_excluded.map((item, i) => (
+              <Badge key={`excluded-${i}`} variant="outline" className="text-xs border-rose-500/30 text-rose-400">
+                {item}
+              </Badge>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  </div>
+);
+
+// Baggage receipt entry
+const BaggageReceiptEntry = ({ entry, index }) => (
+  <div className="flex gap-3 pb-4 border-b border-slate-700/50 last:border-0 last:pb-0">
+    <div className="flex flex-col items-center">
+      <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
+        entry.action.includes('Delay') ? 'bg-rose-500/20 text-rose-400' : 'bg-cyan-500/20 text-cyan-400'
+      }`}>
+        {index + 1}
+      </div>
+      {index < 5 && <div className="w-px h-full bg-slate-700 mt-2" />}
+    </div>
+    <div className="flex-1 pt-1">
+      <div className="font-medium text-white mb-1">{entry.action}</div>
+      <div className="text-sm text-slate-400 mb-2">{entry.actor} — {entry.outcome}</div>
+      
+      <div className="flex flex-wrap gap-1 mb-2">
+        {entry.items_involved?.map((item, i) => (
+          <Badge key={`item-${i}`} variant="outline" className="text-xs border-emerald-500/30 text-emerald-400">
+            {item}
+          </Badge>
+        ))}
+      </div>
+      
+      {entry.data_withheld?.length > 0 && (
+        <div className="flex flex-wrap gap-1 mb-2">
+          <span className="text-xs text-slate-500">Withheld:</span>
+          {entry.data_withheld.map((item, i) => (
+            <Badge key={`withheld-${i}`} variant="outline" className="text-xs border-slate-600 text-slate-500">
+              {item}
+            </Badge>
+          ))}
+        </div>
+      )}
+      
+      <div className="text-xs text-slate-600 font-mono">
+        {entry.receipt_id} • {entry.baggage_episode_ref}
+      </div>
+    </div>
+  </div>
+);
+
+// Baggage delay banner
+const BaggageDelayBanner = ({ notice }) => {
+  if (!notice) return null;
+  
+  return (
+    <Card className="bg-rose-500/10 border-rose-500/30">
+      <CardContent className="p-4">
+        <div className="flex items-start gap-3">
+          <AlertTriangle className="w-6 h-6 text-rose-400 flex-shrink-0" />
+          <div>
+            <div className="text-white font-medium mb-1">{notice.delay_type}</div>
+            <div className="text-sm text-rose-200 mb-2">{notice.description}</div>
+            <div className="flex items-center gap-4 text-xs">
+              <span className="text-slate-400">
+                Original ETA: <span className="text-slate-300">{notice.original_eta}</span>
+              </span>
+              <ArrowRight className="w-3 h-3 text-slate-500" />
+              <span className="text-slate-400">
+                Revised ETA: <span className="text-emerald-400">{notice.revised_eta}</span>
+              </span>
+            </div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
+// Baggage Receipt Pack Modal
+const BaggageReceiptModal = ({ isOpen, onClose, receipts }) => {
+  if (!isOpen) return null;
+  
+  return (
+    <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
+      <div className="bg-slate-900 border border-slate-700 rounded-xl max-w-2xl w-full max-h-[80vh] overflow-hidden">
+        <div className="p-4 border-b border-slate-700 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Package className="w-5 h-5 text-cyan-400" />
+            <span className="font-semibold text-white">Baggage Evidence Pack</span>
+          </div>
+          <Button variant="ghost" size="sm" onClick={onClose} className="text-slate-400 hover:text-white">
+            ✕
+          </Button>
+        </div>
+        
+        <div className="p-4 overflow-y-auto max-h-[calc(80vh-120px)]">
+          <div className="mb-4 p-3 bg-slate-800/50 rounded-lg">
+            <div className="text-sm text-slate-400 mb-2">
+              This evidence pack documents each governed handoff for your essential baggage.
+            </div>
+            <div className="grid grid-cols-3 gap-2 text-xs">
+              <div className="text-center p-2 bg-cyan-500/10 rounded">
+                <div className="text-cyan-400 font-medium">{receipts?.length || 0}</div>
+                <div className="text-slate-500">Handoffs</div>
+              </div>
+              <div className="text-center p-2 bg-emerald-500/10 rounded">
+                <div className="text-emerald-400 font-medium">3</div>
+                <div className="text-slate-500">Items</div>
+              </div>
+              <div className="text-center p-2 bg-rose-500/10 rounded">
+                <div className="text-rose-400 font-medium">1</div>
+                <div className="text-slate-500">Rerouted</div>
+              </div>
+            </div>
+          </div>
+          
+          <div className="space-y-4">
+            {receipts?.map((entry, i) => (
+              <BaggageReceiptEntry key={entry.receipt_id} entry={entry} index={i} />
+            ))}
+          </div>
+        </div>
+        
+        <div className="p-4 border-t border-slate-700 bg-slate-800/30">
+          <div className="text-xs text-slate-500 text-center">
+            All custody transfers recorded with baggage episode references.
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Baggage message bubble
+const BaggageMessageBubble = ({ message }) => {
+  const isUser = message.is_user;
+  const isAlert = message.content?.includes('⚠️') || message.content?.includes('rerouted');
+
+  return (
+    <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
+      <div className={`max-w-[85%] ${isUser ? 'order-2' : 'order-1'}`}>
+        <div className={`rounded-2xl px-4 py-3 ${
+          isUser 
+            ? 'bg-cyan-600 text-white rounded-br-sm' 
+            : isAlert
+              ? 'bg-rose-500/20 text-rose-100 border border-rose-500/30 rounded-bl-sm'
+              : 'bg-slate-800 text-white rounded-bl-sm'
+        }`}>
+          {!isUser && (
+            <div className={`text-xs mb-1 ${isAlert ? 'text-rose-400' : 'text-slate-400'}`}>
+              {message.sender}
+            </div>
+          )}
+          <div className="text-sm">{message.content}</div>
+        </div>
+        {message.governance_note && (
+          <div className="flex items-center gap-1 mt-1 text-xs text-slate-500">
+            <Shield className="w-3 h-3" />
+            {message.governance_note}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// ==================== END BAGGAGE COMPONENTS ====================
 
 // Journey progress display
 const JourneyProgress = ({ journey }) => {

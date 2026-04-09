@@ -21,7 +21,10 @@ from .models import (
     ProvenanceLevel, WalletCredential, DataRequest, ReceiptPackEntry,
     BundleType, CustodyLocation, ValidationStatus, CaseBundle,
     AdvocateProfile, CPSActorAccessGrant, AllocationRecord,
-    CPSReceiptEntry, CPSDemoState
+    CPSReceiptEntry, CPSDemoState,
+    BaggageItemCriticality, BaggageItemStatus, EssentialBaggageItem,
+    BaggageCustodyRecord, BaggageReceiptEntry, BaggageActorAccess,
+    BaggageDelayNotice
 )
 
 
@@ -799,6 +802,9 @@ class TravelDemoService:
             )
         ]
         
+        # Create Essential Baggage scenario
+        baggage_data = self._create_baggage_scenario(workflow_id, timestamp)
+        
         state = TravelDemoState(
             workflow=workflow,
             journey=journey,
@@ -808,11 +814,360 @@ class TravelDemoService:
             receipt_pack=receipt_pack,
             assistance_requests=assistance_requests,
             messages=messages,
-            documents=documents
+            documents=documents,
+            baggage_items=baggage_data['items'],
+            baggage_custody_chain=baggage_data['custody_chain'],
+            baggage_receipts=baggage_data['receipts'],
+            baggage_actor_access=baggage_data['actor_access'],
+            baggage_delay_notice=baggage_data['delay_notice'],
+            baggage_messages=baggage_data['messages']
         )
         
         self.demo_states[workflow_id] = state
         return state
+    
+    def _generate_baggage_episode_ref(self, episode: str) -> str:
+        """Generate a baggage episode reference."""
+        return f"BAG-EP-{episode.upper()[:4]}-{uuid.uuid4().hex[:4].upper()}"
+    
+    def _create_baggage_scenario(self, workflow_id: str, timestamp: str) -> Dict[str, Any]:
+        """
+        Create the Essential Baggage Handoff scenario.
+        
+        Story: Passenger declares essential baggage (medication, wheelchair, 
+        mobility aids) and authorises handling scope. Origin support accepts 
+        custody. Medication pack is rerouted for temperature control (delay).
+        Wheelchair and mobility aids continue on standard path. Carer receives
+        limited status update. All items reunited with passenger at destination.
+        """
+        
+        # Essential Baggage Items - 3 items with different paths
+        baggage_items = [
+            EssentialBaggageItem(
+                item_id=f"BAG-{uuid.uuid4().hex[:6]}",
+                item_type="Medical",
+                title="Medication Pack",
+                criticality=BaggageItemCriticality.HIGH,
+                handling_requirements=["Temperature-controlled", "Time-sensitive", "Do not x-ray"],
+                authorised_handling_scope="Temperature-controlled handling for medical supplies",
+                current_custodian="Destination Support",
+                current_custodian_role=ActorRole.STATION_STAFF,
+                custody_location="Ready with destination support",
+                status=BaggageItemStatus.DESTINATION_READY,
+                route_path="rerouted",
+                next_handoff="Reunification with passenger",
+                passenger_notes="Insulin supply - requires 2-8°C storage"
+            ),
+            EssentialBaggageItem(
+                item_id=f"BAG-{uuid.uuid4().hex[:6]}",
+                item_type="Mobility Equipment",
+                title="Powered Wheelchair",
+                criticality=BaggageItemCriticality.HIGH,
+                handling_requirements=["Fragile", "Battery disconnected", "Upright only"],
+                authorised_handling_scope="Careful handling for powered mobility equipment",
+                current_custodian="Destination Support",
+                current_custodian_role=ActorRole.STATION_STAFF,
+                custody_location="Ready with destination support",
+                status=BaggageItemStatus.DESTINATION_READY,
+                route_path="standard",
+                next_handoff="Reunification with passenger",
+                passenger_notes=None
+            ),
+            EssentialBaggageItem(
+                item_id=f"BAG-{uuid.uuid4().hex[:6]}",
+                item_type="Mobility Equipment",
+                title="Mobility Aids Bag",
+                criticality=BaggageItemCriticality.MEDIUM,
+                handling_requirements=["Contains crutches", "Handle with care"],
+                authorised_handling_scope="Standard careful handling for mobility aids",
+                current_custodian="Destination Support",
+                current_custodian_role=ActorRole.STATION_STAFF,
+                custody_location="Ready with destination support",
+                status=BaggageItemStatus.DESTINATION_READY,
+                route_path="standard",
+                next_handoff="Reunification with passenger",
+                passenger_notes="Contains crutches and transfer board"
+            )
+        ]
+        
+        # Custody chain showing full journey of items
+        custody_chain = [
+            # Stage 1: In passenger custody
+            BaggageCustodyRecord(
+                record_id=f"CUST-{uuid.uuid4().hex[:6]}",
+                item_id="ALL",
+                item_title="All essential baggage",
+                custodian="Passenger",
+                custodian_role=ActorRole.PASSENGER,
+                custody_location="In passenger custody",
+                timestamp=timestamp,
+                status=BaggageItemStatus.IN_PASSENGER_CUSTODY,
+                action="Passenger declares essential baggage and authorises handling scope"
+            ),
+            # Stage 2: Origin support custody
+            BaggageCustodyRecord(
+                record_id=f"CUST-{uuid.uuid4().hex[:6]}",
+                item_id="ALL",
+                item_title="All essential baggage",
+                custodian="Euston Origin Support",
+                custodian_role=ActorRole.STATION_STAFF,
+                custody_location="Accepted into origin support custody",
+                timestamp=timestamp,
+                status=BaggageItemStatus.ORIGIN_SUPPORT_CUSTODY,
+                action="Origin support accepts custody for governed handoff"
+            ),
+            # Stage 3: Handler custody
+            BaggageCustodyRecord(
+                record_id=f"CUST-{uuid.uuid4().hex[:6]}",
+                item_id="ALL",
+                item_title="All essential baggage",
+                custodian="Rail Handling Partner",
+                custodian_role=ActorRole.TRAIN_OPERATOR,
+                custody_location="Transferred to handling partner",
+                timestamp=timestamp,
+                status=BaggageItemStatus.HANDLER_CUSTODY,
+                action="Items transferred to handling partner for transit"
+            ),
+            # Stage 4: Delay - Medication rerouted
+            BaggageCustodyRecord(
+                record_id=f"CUST-{uuid.uuid4().hex[:6]}",
+                item_id=baggage_items[0].item_id,
+                item_title="Medication Pack",
+                custodian="Temperature-Controlled Handling",
+                custodian_role=ActorRole.TRAIN_OPERATOR,
+                custody_location="Rerouted for temperature-controlled handling",
+                timestamp=timestamp,
+                status=BaggageItemStatus.DELAYED,
+                action="Medication pack rerouted to maintain temperature requirements"
+            ),
+            # Stage 5: Destination ready
+            BaggageCustodyRecord(
+                record_id=f"CUST-{uuid.uuid4().hex[:6]}",
+                item_id="ALL",
+                item_title="All essential baggage",
+                custodian="Birmingham Destination Support",
+                custodian_role=ActorRole.STATION_STAFF,
+                custody_location="Ready with destination support",
+                timestamp=timestamp,
+                status=BaggageItemStatus.DESTINATION_READY,
+                action="All items received at destination, ready for reunification"
+            )
+        ]
+        
+        # Baggage receipts - 6 governed events
+        baggage_receipts = [
+            BaggageReceiptEntry(
+                action="Baggage Declared and Handling Authorised",
+                actor="Passenger",
+                actor_role=ActorRole.PASSENGER,
+                timestamp=timestamp,
+                baggage_episode_ref=self._generate_baggage_episode_ref("DECL"),
+                items_involved=["Medication Pack", "Powered Wheelchair", "Mobility Aids Bag"],
+                data_withheld=["Medical specifics", "Personal health details"],
+                purpose="Passenger declares essential baggage and authorises handling scope for each item",
+                outcome="3 items declared with handling scope authorised",
+                receipt_id=self._generate_receipt_id("BAG")
+            ),
+            BaggageReceiptEntry(
+                action="Origin Handoff Complete",
+                actor="Euston Origin Support",
+                actor_role=ActorRole.STATION_STAFF,
+                timestamp=timestamp,
+                baggage_episode_ref=self._generate_baggage_episode_ref("ORIG"),
+                items_involved=["Medication Pack (temp-controlled)", "Powered Wheelchair (fragile)", "Mobility Aids Bag"],
+                data_withheld=["Passenger contact details", "Medical specifics"],
+                purpose="Origin support accepts custody within passenger-authorised handling scope",
+                outcome="All items accepted into origin support custody",
+                receipt_id=self._generate_receipt_id("BAG")
+            ),
+            BaggageReceiptEntry(
+                action="Transit Custody Accepted",
+                actor="Rail Handling Partner",
+                actor_role=ActorRole.TRAIN_OPERATOR,
+                timestamp=timestamp,
+                baggage_episode_ref=self._generate_baggage_episode_ref("TRNS"),
+                items_involved=["Medication Pack", "Powered Wheelchair", "Mobility Aids Bag"],
+                data_withheld=["Passenger identity", "Medical specifics", "Destination contact"],
+                purpose="Handling partner accepts custody for governed transit",
+                outcome="Items transferred to handling partner",
+                receipt_id=self._generate_receipt_id("BAG")
+            ),
+            BaggageReceiptEntry(
+                action="Handling Delay Logged",
+                actor="Rail Handling Partner",
+                actor_role=ActorRole.TRAIN_OPERATOR,
+                timestamp=timestamp,
+                baggage_episode_ref=self._generate_baggage_episode_ref("DLAY"),
+                items_involved=["Medication Pack"],
+                data_withheld=["Internal routing decision", "Other shipments"],
+                purpose="Temperature-controlled item requires rerouting",
+                outcome="Medication pack rerouted, revised ETA 12:15",
+                receipt_id=self._generate_receipt_id("BAG")
+            ),
+            BaggageReceiptEntry(
+                action="Destination Ready Confirmed",
+                actor="Birmingham Destination Support",
+                actor_role=ActorRole.STATION_STAFF,
+                timestamp=timestamp,
+                baggage_episode_ref=self._generate_baggage_episode_ref("DEST"),
+                items_involved=["All 3 items received"],
+                data_withheld=["Handler route details", "Internal logistics"],
+                purpose="Destination support confirms receipt and readiness for reunification",
+                outcome="All items ready at Assistance Point B",
+                receipt_id=self._generate_receipt_id("BAG")
+            ),
+            BaggageReceiptEntry(
+                action="Reunification Complete",
+                actor="Birmingham Destination Support",
+                actor_role=ActorRole.STATION_STAFF,
+                timestamp=timestamp,
+                baggage_episode_ref=self._generate_baggage_episode_ref("REUN"),
+                items_involved=["Medication Pack", "Powered Wheelchair", "Mobility Aids Bag"],
+                data_withheld=["Internal handling records"],
+                purpose="Final handoff returning items to passenger custody",
+                outcome="All essential baggage reunited with passenger",
+                receipt_id=self._generate_receipt_id("BAG")
+            )
+        ]
+        
+        # Actor access grants for baggage
+        baggage_actor_access = [
+            BaggageActorAccess(
+                actor_name="Passenger",
+                actor_role=ActorRole.PASSENGER,
+                items_visible=["Medication Pack", "Powered Wheelchair", "Mobility Aids Bag"],
+                details_visible=["All status updates", "All custody locations", "All receipts", "Full handling history"],
+                details_excluded=["Internal handler routes"],
+                purpose="Full visibility of own essential baggage",
+                authority_basis="Baggage owner"
+            ),
+            BaggageActorAccess(
+                actor_name="Euston Origin Support",
+                actor_role=ActorRole.STATION_STAFF,
+                items_visible=["Medication Pack", "Powered Wheelchair", "Mobility Aids Bag"],
+                details_visible=["Handling requirements", "Criticality", "Handoff instructions"],
+                details_excluded=["Medical specifics", "Passenger health details", "Destination contact"],
+                purpose="Accept and hand off essential baggage",
+                authority_basis="Passenger-authorised handling scope"
+            ),
+            BaggageActorAccess(
+                actor_name="Rail Handling Partner",
+                actor_role=ActorRole.TRAIN_OPERATOR,
+                items_visible=["Medication Pack", "Powered Wheelchair", "Mobility Aids Bag"],
+                details_visible=["Handling requirements", "Route assignment", "Criticality level"],
+                details_excluded=["Passenger identity", "Medical specifics", "Destination contact", "Health details"],
+                purpose="Transit custody within handling scope",
+                authority_basis="Operational handling authority"
+            ),
+            BaggageActorAccess(
+                actor_name="Birmingham Destination Support",
+                actor_role=ActorRole.STATION_STAFF,
+                items_visible=["Medication Pack", "Powered Wheelchair", "Mobility Aids Bag"],
+                details_visible=["Expected arrival", "Criticality", "Reunification handoff requirement"],
+                details_excluded=["Full handling route", "Handler details", "Medical specifics"],
+                purpose="Receive and reunify baggage with passenger",
+                authority_basis="Passenger-authorised destination handoff"
+            ),
+            BaggageActorAccess(
+                actor_name="Margaret (Carer)",
+                actor_role=ActorRole.REVIEWER,
+                items_visible=[],
+                details_visible=["Delayed status", "Arrived status", "Reunited status", "Revised ETA", "Meeting point"],
+                details_excluded=["Item details", "Handling requirements", "Internal routes", "Medical sensitivity", "Criticality levels"],
+                purpose="Status updates for meeting passenger",
+                authority_basis="Passenger-authorised limited status sharing"
+            )
+        ]
+        
+        # Delay notice
+        delay_notice = BaggageDelayNotice(
+            notice_id=f"DELAY-{uuid.uuid4().hex[:6]}",
+            affected_items=["Medication Pack"],
+            delay_type="Temperature-Controlled Rerouting",
+            description="Your medication pack has been rerouted to maintain temperature requirements. Your wheelchair and mobility aids continue on the standard path.",
+            original_eta="11:45",
+            revised_eta="12:15",
+            issued_by="Rail Handling Partner",
+            issued_by_role=ActorRole.TRAIN_OPERATOR,
+            reroute_reason="Temperature-controlled handling required for medical supplies"
+        )
+        
+        # Baggage-specific messages showing governed adaptation
+        baggage_messages = [
+            UserMessage(
+                message_id=f"MSG-{uuid.uuid4().hex[:6]}",
+                timestamp=timestamp,
+                sender="You",
+                sender_role=ActorRole.PASSENGER,
+                content="I need to send my medication pack, wheelchair, and mobility aids bag as separated baggage. The medication needs to stay temperature-controlled.",
+                is_user=True,
+                governance_note="You declared essential baggage and authorised handling scope"
+            ),
+            UserMessage(
+                message_id=f"MSG-{uuid.uuid4().hex[:6]}",
+                timestamp=timestamp,
+                sender="Euston Origin Support",
+                sender_role=ActorRole.STATION_STAFF,
+                content="We've accepted your essential baggage into origin support custody. All three items will be handled according to the scope you authorised.",
+                is_user=False,
+                governance_note="Origin support accepted custody within authorised scope"
+            ),
+            UserMessage(
+                message_id=f"MSG-{uuid.uuid4().hex[:6]}",
+                timestamp=timestamp,
+                sender="You",
+                sender_role=ActorRole.PASSENGER,
+                content="Can I check on my baggage status? I'm particularly concerned about the medication.",
+                is_user=True,
+                governance_note="Passenger status enquiry"
+            ),
+            UserMessage(
+                message_id=f"MSG-{uuid.uuid4().hex[:6]}",
+                timestamp=timestamp,
+                sender="Rail Handling Partner",
+                sender_role=ActorRole.TRAIN_OPERATOR,
+                content="⚠️ Your medication pack has been rerouted to temperature-controlled handling. Revised arrival: 12:15. Your wheelchair and mobility aids are continuing on the standard path and will arrive at 11:45 as planned.",
+                is_user=False,
+                governance_note="Handler notified delay within operational scope"
+            ),
+            UserMessage(
+                message_id=f"MSG-{uuid.uuid4().hex[:6]}",
+                timestamp=timestamp,
+                sender="You",
+                sender_role=ActorRole.PASSENGER,
+                content="Please let Margaret know there's a short delay but everything is on track.",
+                is_user=True,
+                governance_note="You authorised limited status update to carer"
+            ),
+            UserMessage(
+                message_id=f"MSG-{uuid.uuid4().hex[:6]}",
+                timestamp=timestamp,
+                sender="System",
+                sender_role=ActorRole.SYSTEM,
+                content="Margaret has been notified: 'Short delay - revised arrival 12:15, meeting at Assistance Point B.' Item details and handling requirements were not shared.",
+                is_user=False,
+                is_system=True,
+                governance_note="Carer received status and ETA only - no item details"
+            ),
+            UserMessage(
+                message_id=f"MSG-{uuid.uuid4().hex[:6]}",
+                timestamp=timestamp,
+                sender="Birmingham Destination Support",
+                sender_role=ActorRole.STATION_STAFF,
+                content="All your essential baggage has arrived and is ready at Assistance Point B. We'll reunify your items when you arrive.",
+                is_user=False,
+                governance_note="Destination confirmed readiness for reunification"
+            )
+        ]
+        
+        return {
+            'items': baggage_items,
+            'custody_chain': custody_chain,
+            'receipts': baggage_receipts,
+            'actor_access': baggage_actor_access,
+            'delay_notice': delay_notice,
+            'messages': baggage_messages
+        }
 
 
 class PatientDemoService:

@@ -297,6 +297,93 @@ class AssistanceRequest(BaseModel):
     confirmed_at: Optional[str] = None
 
 
+# Essential Baggage models (Travel workflow branch)
+
+class BaggageItemCriticality(str, Enum):
+    """Criticality level for essential baggage items."""
+    HIGH = "high"
+    MEDIUM = "medium"
+    LOW = "low"
+
+
+class BaggageItemStatus(str, Enum):
+    """Custody status for essential baggage items."""
+    IN_PASSENGER_CUSTODY = "in_passenger_custody"
+    ORIGIN_SUPPORT_CUSTODY = "origin_support_custody"
+    HANDLER_CUSTODY = "handler_custody"
+    DESTINATION_READY = "destination_ready"
+    REUNITED = "reunited"
+    DELAYED = "delayed"
+
+
+class EssentialBaggageItem(BaseModel):
+    """An essential baggage item requiring governed handoff."""
+    item_id: str
+    item_type: str
+    title: str
+    criticality: BaggageItemCriticality
+    handling_requirements: List[str]
+    authorised_handling_scope: str
+    current_custodian: str
+    current_custodian_role: ActorRole
+    custody_location: str
+    status: BaggageItemStatus
+    route_path: str  # "standard" or "rerouted"
+    next_handoff: Optional[str] = None
+    passenger_notes: Optional[str] = None
+
+
+class BaggageCustodyRecord(BaseModel):
+    """Record of custody transfer for baggage item."""
+    record_id: str
+    item_id: str
+    item_title: str
+    custodian: str
+    custodian_role: ActorRole
+    custody_location: str
+    timestamp: str
+    status: BaggageItemStatus
+    action: str
+
+
+class BaggageReceiptEntry(BaseModel):
+    """Receipt entry for baggage workflow."""
+    action: str
+    actor: str
+    actor_role: ActorRole
+    timestamp: str
+    baggage_episode_ref: str
+    items_involved: List[str]
+    data_withheld: List[str]
+    purpose: str
+    outcome: str
+    receipt_id: str
+
+
+class BaggageActorAccess(BaseModel):
+    """Records what each actor can see for baggage."""
+    actor_name: str
+    actor_role: ActorRole
+    items_visible: List[str]
+    details_visible: List[str]
+    details_excluded: List[str]
+    purpose: str
+    authority_basis: str
+
+
+class BaggageDelayNotice(BaseModel):
+    """Notice of baggage delay or exception."""
+    notice_id: str
+    affected_items: List[str]
+    delay_type: str
+    description: str
+    original_eta: str
+    revised_eta: str
+    issued_by: str
+    issued_by_role: ActorRole
+    reroute_reason: Optional[str] = None
+
+
 # Patient-specific models
 
 class ProvenanceLevel(str, Enum):
@@ -399,6 +486,13 @@ class TravelDemoState(BaseModel):
     assistance_requests: List[AssistanceRequest]
     messages: List[UserMessage]
     documents: List[DocumentRecord]
+    # Essential Baggage branch
+    baggage_items: List[EssentialBaggageItem] = []
+    baggage_custody_chain: List[BaggageCustodyRecord] = []
+    baggage_receipts: List[BaggageReceiptEntry] = []
+    baggage_actor_access: List[BaggageActorAccess] = []
+    baggage_delay_notice: Optional[BaggageDelayNotice] = None
+    baggage_messages: List[UserMessage] = []
 
 
 class PatientDemoState(BaseModel):
