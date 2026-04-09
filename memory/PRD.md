@@ -460,16 +460,38 @@ Integrate KATLASNET as the external CAR layer (Custody, Authority, Receipts) int
   - `index.js` (24 lines) - Barrel exports
 - All ScenarioLab features working, tested via UI
 
-### governance/service.py Refactor (2026-04-09) ✅ IN PROGRESS
-- **TravelGovernanceService**: Extracted helper methods from `create_demo_scenario`:
+### governance/service.py Refactor (2026-04-09) ✅ COMPLETE
+- **TravelGovernanceService `create_demo_scenario`**: Reduced from ~650 to ~70 lines (89% reduction)
   - `_create_journey_details()` - Journey configuration
   - `_create_wallet_credentials()` - 6 passenger credentials
   - `_create_actor_access_grants()` - 4 bounded disclosure grants
+  - `_create_disruption_notice()` - Platform change scenario
+  - `_create_receipt_pack()` - 7 receipt entries
+  - `_create_custody_records()` - 5 custody records
+  - `_create_authority_grants()` - 4 authority grants
+  - `_create_governance_steps()` - 7 governance steps
+  - `_create_handoffs()` - 3 governed handoffs
+  - `_create_messages()` - 7 messages
+  - `_create_documents()` - 3 document records
+  - `_create_assistance_requests()` - 2 assistance requests
   - `_create_baggage_scenario()` - Essential baggage data (already existed)
-- Main method reduced by ~120 lines, improving readability
+- Main method now cleanly orchestrates by calling helpers
+
+### AssistedTravelDemo.jsx Split (2026-04-09) ✅ COMPLETE
+- **Main component reduced from 555 → 195 lines (65% reduction)**
+- Created sub-components in `/components/PassengerDecision/AssistedTravelDemo/`:
+  - `ui.jsx` (108 lines) - DisruptionCard, ValuePropositionBanner, OutcomeCards
+  - `results.jsx` (271 lines) - RecommendationCard, UnsafeAdviceCard, PassengerContextCards, DisruptionsCard, AdvisoriesCard, CryptoReceiptCard, PassengerCommunication
+  - `index.js` (16 lines) - Barrel exports
+- All Assisted Travel Demo features working, tested via UI
+
+### API Contract Documentation ✅ NEW
+- Created `/app/memory/API_CONTRACT.md` documenting:
+  - Canonical field names (`can_see`, `cannot_see`)
+  - Deprecated field names (`data_accessible`, `data_excluded`, `details_visible`, `details_excluded`)
+  - Migration plan (Phase 1: backward compat, Phase 2: deprecation warnings, Phase 3: remove)
 
 ### Remaining Priority 2 Tasks
-- Split AssistedTravelDemo.jsx 
 - Split CARProof.js (395 lines)
 - Continue governance/service.py refactoring (PatientGovernanceService, CPSGovernanceService)
 
@@ -479,7 +501,11 @@ Integrate KATLASNET as the external CAR layer (Custody, Authority, Receipts) int
 - No unnecessary suppressions - properly structured
 
 ## Next Tasks
-1. Split remaining oversized React components (P2) - AssistedTravelDemo.jsx, CARProof.js
-2. Continue governance/service.py refactoring (P2)
-3. Real multi-node Katlas deployment (P2)
-4. Fix `random` vs `secrets` in mock adapter (user requested)
+1. Split remaining oversized React components (P2) - CARProof.js
+2. Continue governance/service.py refactoring (P2) - PatientGovernanceService, CPSGovernanceService
+3. Stabilize service and demo component structure before multi-node deployment (P3)
+
+## API Contract
+- **Canonical field names**: `can_see`, `cannot_see` (frontend-facing)
+- **Internal model names**: `data_accessible`, `data_excluded` (backend Pydantic)
+- **Migration**: Phase 1 (backward compat) complete. See `/app/memory/API_CONTRACT.md` for full details.

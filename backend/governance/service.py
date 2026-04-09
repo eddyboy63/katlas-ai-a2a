@@ -312,27 +312,9 @@ class TravelDemoService:
             )
         ]
     
-    def create_demo_scenario(self) -> TravelDemoState:
-        """
-        Create a wallet-centric travel demo scenario.
-        
-        Story: Passenger requests wheelchair assistance. Operator issues
-        ticket and confirmation to wallet. Passenger authorises origin
-        and destination access. A platform change disruption occurs.
-        Passenger authorises revised info to carer. Journey completes
-        with governed handoffs and receipts throughout.
-        """
-        
-        workflow_id = f"TRV-{uuid.uuid4().hex[:8].upper()}"
-        timestamp = datetime.now(timezone.utc).isoformat()
-        
-        # Create core scenario data using helper methods
-        journey = self._create_journey_details()
-        wallet_credentials = self._create_wallet_credentials(timestamp)
-        actor_access_grants = self._create_actor_access_grants()
-        
-        # Disruption notice
-        disruption_notice = DisruptionNotice(
+    def _create_disruption_notice(self, timestamp: str) -> DisruptionNotice:
+        """Create the disruption notice for platform change scenario."""
+        return DisruptionNotice(
             notice_id=f"DISRUPT-{uuid.uuid4().hex[:6]}",
             disruption_type="Platform Change",
             description="Your departure platform has changed. The new platform has step-free access via a different route. Your boarding support has been reconfirmed.",
@@ -343,9 +325,10 @@ class TravelDemoService:
             issued_at=timestamp,
             requires_reauthorisation=True
         )
-        
-        # Receipt pack - human-readable audit trail
-        receipt_pack = [
+    
+    def _create_receipt_pack(self, timestamp: str) -> List[JourneyReceiptEntry]:
+        """Create the human-readable receipt pack audit trail."""
+        return [
             JourneyReceiptEntry(
                 action="Assistance Requested",
                 actor="You",
@@ -431,9 +414,10 @@ class TravelDemoService:
                 receipt_id=self._generate_receipt_id("RCP")
             )
         ]
-        
-        # Custody records - wallet-centric view
-        custody_records = [
+    
+    def _create_custody_records(self) -> List[CustodyRecord]:
+        """Create custody records showing wallet-centric data custody."""
+        return [
             CustodyRecord(
                 data_type="Assistance Request",
                 custodian_role=ActorRole.PASSENGER,
@@ -480,9 +464,10 @@ class TravelDemoService:
                 disclosed_to="Birmingham Team, Margaret"
             )
         ]
-        
-        # Authority grants
-        authority_grants = [
+    
+    def _create_authority_grants(self) -> List[AuthorityGrant]:
+        """Create authority grants defining who may do what."""
+        return [
             AuthorityGrant(
                 action="Request journey assistance",
                 granted_to_role=ActorRole.PASSENGER,
@@ -512,8 +497,9 @@ class TravelDemoService:
                 scope_constraint="ETA and meeting point only"
             )
         ]
-        
-        # Governance steps - wallet-centric flow
+    
+    def _create_governance_steps(self, workflow_id: str) -> List[GovernanceStep]:
+        """Create the governance steps for the wallet-centric flow."""
         steps = []
         
         # Step 1: Passenger Requests Assistance
@@ -628,7 +614,10 @@ class TravelDemoService:
             outcome="Birmingham assistance ready for 11:45 arrival"
         ))
         
-        # Handoffs
+        return steps
+    
+    def _create_handoffs(self) -> List[GovernedHandoff]:
+        """Create the governed handoffs between actors."""
         handoffs = [
             self.engine.create_handoff(
                 from_actor="Your Wallet",
@@ -663,28 +652,11 @@ class TravelDemoService:
         ]
         for i in range(len(handoffs)):
             handoffs[i] = self.engine.acknowledge_handoff(handoffs[i])
-        
-        # Workflow state
-        workflow = WorkflowState(
-            workflow_id=workflow_id,
-            domain=WorkflowDomain.ASSISTED_TRAVEL,
-            created_at=timestamp,
-            updated_at=timestamp,
-            user_role=ActorRole.PASSENGER,
-            user_reference="Passenger",
-            current_step="Journey support active",
-            status="Assistance reconfirmed after disruption",
-            next_expected_action="Boarding assistance at Platform 12 in 20 minutes",
-            custody_records=custody_records,
-            authority_grants=authority_grants,
-            governance_steps=steps,
-            handoffs=handoffs,
-            user_visible_summary="Your wheelchair assistance is reconfirmed after the platform change. Euston staff will meet you at Platform 12. Margaret has your revised arrival time.",
-            shared_with_summary="You shared boarding needs with Euston staff. You authorised revised ETA to Birmingham team and Margaret. Your full mobility profile remains private."
-        )
-        
-        # Messages - governed adaptation flow
-        messages = [
+        return handoffs
+    
+    def _create_messages(self, timestamp: str) -> List[UserMessage]:
+        """Create the governed message thread."""
+        return [
             UserMessage(
                 message_id=f"MSG-{uuid.uuid4().hex[:6]}",
                 timestamp=timestamp,
@@ -750,9 +722,10 @@ class TravelDemoService:
                 governance_note="Your carer may view ETA and meeting point only"
             )
         ]
-        
-        # Documents
-        documents = [
+    
+    def _create_documents(self, timestamp: str) -> List[DocumentRecord]:
+        """Create the document records."""
+        return [
             DocumentRecord(
                 document_id=f"DOC-{uuid.uuid4().hex[:6]}",
                 document_type="Ticket",
@@ -787,9 +760,10 @@ class TravelDemoService:
                 summary="Wheelchair user, ramp required"
             )
         ]
-        
-        # Assistance requests
-        assistance_requests = [
+    
+    def _create_assistance_requests(self, timestamp: str) -> List[AssistanceRequest]:
+        """Create the assistance request records."""
+        return [
             AssistanceRequest(
                 request_id=f"AST-{uuid.uuid4().hex[:6]}",
                 request_type="Boarding Assistance",
@@ -811,6 +785,53 @@ class TravelDemoService:
                 confirmed_at=timestamp
             )
         ]
+
+    def create_demo_scenario(self) -> TravelDemoState:
+        """
+        Create a wallet-centric travel demo scenario.
+        
+        Story: Passenger requests wheelchair assistance. Operator issues
+        ticket and confirmation to wallet. Passenger authorises origin
+        and destination access. A platform change disruption occurs.
+        Passenger authorises revised info to carer. Journey completes
+        with governed handoffs and receipts throughout.
+        """
+        
+        workflow_id = f"TRV-{uuid.uuid4().hex[:8].upper()}"
+        timestamp = datetime.now(timezone.utc).isoformat()
+        
+        # Create all scenario components using helper methods
+        journey = self._create_journey_details()
+        wallet_credentials = self._create_wallet_credentials(timestamp)
+        actor_access_grants = self._create_actor_access_grants()
+        disruption_notice = self._create_disruption_notice(timestamp)
+        receipt_pack = self._create_receipt_pack(timestamp)
+        custody_records = self._create_custody_records()
+        authority_grants = self._create_authority_grants()
+        steps = self._create_governance_steps(workflow_id)
+        handoffs = self._create_handoffs()
+        messages = self._create_messages(timestamp)
+        documents = self._create_documents(timestamp)
+        assistance_requests = self._create_assistance_requests(timestamp)
+        
+        # Build workflow state
+        workflow = WorkflowState(
+            workflow_id=workflow_id,
+            domain=WorkflowDomain.ASSISTED_TRAVEL,
+            created_at=timestamp,
+            updated_at=timestamp,
+            user_role=ActorRole.PASSENGER,
+            user_reference="Passenger",
+            current_step="Journey support active",
+            status="Assistance reconfirmed after disruption",
+            next_expected_action="Boarding assistance at Platform 12 in 20 minutes",
+            custody_records=custody_records,
+            authority_grants=authority_grants,
+            governance_steps=steps,
+            handoffs=handoffs,
+            user_visible_summary="Your wheelchair assistance is reconfirmed after the platform change. Euston staff will meet you at Platform 12. Margaret has your revised arrival time.",
+            shared_with_summary="You shared boarding needs with Euston staff. You authorised revised ETA to Birmingham team and Margaret. Your full mobility profile remains private."
+        )
         
         # Create Essential Baggage scenario
         baggage_data = self._create_baggage_scenario(workflow_id, timestamp)
