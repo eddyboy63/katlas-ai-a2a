@@ -436,12 +436,24 @@ Integrate KATLASNET as the external CAR layer (Custody, Authority, Receipts) int
 - **PatientDemo.jsx**: Added `getRequestCardStyle()`, `getRequestStatusLabel()` (earlier)
 - **FederationAdmin.js**: Added `getNodeCardBorderStyle()` (earlier)
 
+### P0 Bug Fix - "Who Sees What" Tab Crash (2026-04-09) ✅ FIXED
+- **Root cause**: `ActorAccessCard` in `shared.jsx` called `.map()` on `grant.can_see` and `grant.cannot_see` without null checks
+- **Error**: TypeError: Cannot read properties of undefined (reading 'map')
+- **Fix applied**: Added optional chaining - `grant.can_see?.map()` and `grant.cannot_see?.map()` (lines 109, 121)
+- **Testing**: 100% pass rate (16 frontend tests passed)
+
 ### Remaining Priority 2 Tasks
 - Split ScenarioLab.jsx (626 lines)
 - Split AssistedTravelDemo.jsx 
 - Split CARProof.js (395 lines)
 
+### React Hook Dependencies Status
+- All eslint-disable-next-line comments reviewed and justified
+- All are legitimate load-once-on-mount patterns where API_URL is a module constant
+- No unnecessary suppressions - properly structured
+
 ## Next Tasks
-1. Split remaining oversized React components (P2) - ScenarioLab.jsx, AssistedTravelDemo.jsx
-2. Refactor governance/service.py (P2) - large create_demo_scenario functions
-3. Real multi-node Katlas deployment (P2)
+1. Fix React hook dependencies properly (P1) - review any remaining items from code quality report
+2. Split remaining oversized React components (P2) - ScenarioLab.jsx, AssistedTravelDemo.jsx
+3. Refactor governance/service.py (P2) - large create_demo_scenario functions
+4. Real multi-node Katlas deployment (P2)
