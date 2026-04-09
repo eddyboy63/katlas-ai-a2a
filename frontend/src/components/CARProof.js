@@ -140,78 +140,17 @@ export default function CARProof() {
     <div className="min-h-screen bg-zinc-950 text-zinc-100 p-6">
       <div className="max-w-4xl mx-auto space-y-6">
         
-        {/* NEW: Unified Governance Demos - Primary CTA */}
-        <div className="bg-gradient-to-r from-cyan-500/10 via-rose-500/10 to-indigo-500/10 border-2 border-cyan-500/40 rounded-2xl p-6 shadow-lg shadow-cyan-500/10">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2 mb-2">
-                <span className="px-2 py-0.5 bg-cyan-500/20 text-cyan-400 text-xs font-bold rounded-full">DEMOS</span>
-                <h2 className="text-xl font-bold text-white">Three Workflows, One Governance Substrate</h2>
-              </div>
-              <p className="text-slate-400 text-sm">
-                See how KATLAS governs <span className="text-cyan-400">Travel</span>, <span className="text-rose-400">Healthcare</span>, and <span className="text-indigo-400">Legal (CPS)</span> workflows with the same operational governance pattern.
-              </p>
-            </div>
-            <button
-              data-testid="open-unified-demos-btn"
-              onClick={() => navigate('/demos')}
-              className="px-6 py-3 bg-gradient-to-r from-cyan-600 via-rose-600 to-indigo-600 hover:from-cyan-500 hover:via-rose-500 hover:to-indigo-500 text-white font-semibold rounded-xl shadow-lg transition-all hover:scale-105 flex items-center gap-3 whitespace-nowrap"
-            >
-              <span>View All Demos</span>
-              <span>→</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Hero Section - Assisted Travel Demo CTA */}
-        <div className="bg-gradient-to-r from-cyan-500/20 via-purple-500/20 to-cyan-500/20 rounded-2xl p-8 border border-cyan-500/30 shadow-lg shadow-cyan-500/10">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-            <div className="flex-1">
-              <div className="flex items-center gap-2 mb-2">
-                <span className="text-3xl">♿</span>
-                <h2 className="text-2xl font-bold text-white">Assisted Travel Advisor</h2>
-              </div>
-              <p className="text-slate-300 mb-4">
-                See how Katlas-governed decisions protect vulnerable passengers during service disruptions. 
-                Unsafe advice is blocked. Trusted sources are preserved. Every decision is attributable.
-              </p>
-              <div className="flex flex-wrap gap-3 text-sm">
-                <span className="px-3 py-1 bg-emerald-500/20 border border-emerald-500/30 rounded-full text-emerald-400">
-                  ✓ Better Decision
-                </span>
-                <span className="px-3 py-1 bg-amber-500/20 border border-amber-500/30 rounded-full text-amber-400">
-                  ✓ Reduced Risk
-                </span>
-                <span className="px-3 py-1 bg-cyan-500/20 border border-cyan-500/30 rounded-full text-cyan-400">
-                  ✓ Attributable Evidence
-                </span>
-              </div>
-            </div>
-            <div className="flex-shrink-0 flex flex-col gap-3">
-              <button
-                data-testid="open-assisted-travel-btn"
-                onClick={() => navigate('/passenger/assisted')}
-                className="px-8 py-4 bg-cyan-600 hover:bg-cyan-700 text-white font-semibold rounded-xl shadow-lg shadow-cyan-500/30 transition-all hover:scale-105 flex items-center gap-3"
-              >
-                <span className="text-xl">🚂</span>
-                <span>Open Assisted Travel Demo</span>
-                <span className="text-xl">→</span>
-              </button>
-              <button
-                onClick={() => navigate('/governance')}
-                className="px-4 py-2 border border-slate-600 hover:border-slate-500 text-slate-400 hover:text-white rounded-lg transition-all text-sm flex items-center justify-center gap-2"
-              >
-                How KATLAS governs this →
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Divider */}
-        <div className="flex items-center gap-4 py-2">
-          <div className="flex-1 border-t border-zinc-800"></div>
-          <span className="text-zinc-600 text-sm">Technical Dashboard</span>
-          <div className="flex-1 border-t border-zinc-800"></div>
+        {/* Navigation back to demos */}
+        <div className="flex items-center justify-between">
+          <button
+            onClick={() => navigate('/')}
+            className="text-zinc-500 hover:text-zinc-300 text-sm flex items-center gap-2"
+          >
+            ← Back to Demos
+          </button>
+          <span className="px-3 py-1 bg-zinc-800 text-zinc-500 text-xs rounded-full">
+            Technical Dashboard
+          </span>
         </div>
 
         {/* Header */}

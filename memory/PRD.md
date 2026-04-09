@@ -40,6 +40,10 @@ Build demonstrators illustrating the KATLAS runtime governance model based on th
 
 Per user directive: "Treat the current sandbox as stable. Do not proceed with additional refactoring, code-quality clean-up, or new features unless a user-facing bug is identified or a real partner requirement justifies the change."
 
+### Latest Fix (Dec 2024)
+- Fixed front-page routing: Public landing now demos-first, CAR Proof Dashboard isolated to `/technical`
+- KATLASNET connection verified working (status: OK)
+
 ## Prioritized Backlog
 
 ### P0 - Critical (None)

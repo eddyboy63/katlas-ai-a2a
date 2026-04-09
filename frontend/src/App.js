@@ -11,16 +11,20 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<CARProof />} />
+        {/* Public demos-first landing page */}
+        <Route path="/" element={<DemoLanding />} />
+        <Route path="/demos" element={<DemoLanding />} />
+        <Route path="/demos/travel" element={<TravelDemo />} />
+        <Route path="/demos/patient" element={<PatientDemo />} />
+        <Route path="/demos/cps" element={<CPSDemo />} />
+        
+        {/* Technical/Admin routes - not shown on public landing */}
+        <Route path="/technical" element={<CARProof />} />
         <Route path="/admin/redteam" element={<RedTeamAdmin />} />
         <Route path="/admin/federation" element={<FederationAdmin />} />
         <Route path="/passenger" element={<PassengerDecisionDemo />} />
         <Route path="/passenger/assisted" element={<AssistedTravelDemo />} />
         <Route path="/governance" element={<KatlasGovernance />} />
-        <Route path="/demos" element={<DemoLanding />} />
-        <Route path="/demos/travel" element={<TravelDemo />} />
-        <Route path="/demos/patient" element={<PatientDemo />} />
-        <Route path="/demos/cps" element={<CPSDemo />} />
       </Routes>
     </BrowserRouter>
   );
