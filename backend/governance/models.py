@@ -619,3 +619,81 @@ class CPSDemoState(BaseModel):
     receipt_pack: List[CPSReceiptEntry]
     messages: List[UserMessage]
     workflow: WorkflowState
+
+
+
+# ==================== SHARE EVIDENCE PACK MODELS ====================
+
+class ShareAudienceType(str, Enum):
+    """Audience types for shared evidence packs with bounded disclosure."""
+    PASSENGER = "passenger"  # Full visibility of own baggage
+    INSURER_SUPPORT = "insurer_support"  # Claim-relevant info only
+    OPERATIONS = "operations"  # Handling/logistics info only
+
+
+class BaggageShareLink(BaseModel):
+    """A time-limited share link for baggage evidence."""
+    share_id: str
+    created_at: str
+    expires_at: str
+    audience_type: ShareAudienceType
+    is_expired: bool = False
+    access_count: int = 0
+    max_accesses: int = 10
+
+
+class SharedBaggageItem(BaseModel):
+    """Baggage item view for sharing - bounded by audience."""
+    item_id: str
+    title: str
+    item_type: str
+    status: str
+    status_label: str
+    was_rerouted: bool = False
+    # Only included for passenger/insurer
+    criticality: Optional[str] = None
+    # Only included for operations
+    handling_requirements: Optional[List[str]] = None
+
+
+class SharedCustodyRecord(BaseModel):
+    """Custody record for sharing - simplified."""
+    step: int
+    location: str
+    custodian: str
+    action: str
+    timestamp: Optional[str] = None
+
+
+class SharedEvidenceSummary(BaseModel):
+    """Summary of evidence for sharing."""
+    total_items: int
+    items_delivered: int
+    items_rerouted: int
+    custody_transfers: int
+    journey_reference: str
+    evidence_generated: str
+
+
+class SharedBaggageEvidencePack(BaseModel):
+    """Audience-specific baggage evidence pack for sharing."""
+    share_id: Optional[str] = None
+    audience_type: ShareAudienceType
+    audience_label: str
+    generated_at: str
+    expires_at: Optional[str] = None
+    
+    # Summary (always included)
+    summary: SharedEvidenceSummary
+    
+    # Items (bounded by audience)
+    items: List[SharedBaggageItem]
+    
+    # Custody chain (simplified)
+    custody_chain: List[SharedCustodyRecord]
+    
+    # Disclosure notice
+    disclosure_notice: str
+    
+    # What this audience can/cannot see
+    visibility_note: str

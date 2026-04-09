@@ -24,7 +24,9 @@ from .models import (
     CPSReceiptEntry, CPSDemoState,
     BaggageItemCriticality, BaggageItemStatus, EssentialBaggageItem,
     BaggageCustodyRecord, BaggageReceiptEntry, BaggageActorAccess,
-    BaggageDelayNotice
+    BaggageDelayNotice,
+    ShareAudienceType, BaggageShareLink, SharedBaggageItem,
+    SharedCustodyRecord, SharedEvidenceSummary, SharedBaggageEvidencePack
 )
 
 
@@ -1167,6 +1169,203 @@ class TravelDemoService:
             'actor_access': baggage_actor_access,
             'delay_notice': delay_notice,
             'messages': baggage_messages
+        }
+
+    # ==================== SHARE EVIDENCE PACK METHODS ====================
+    
+    def create_baggage_share_link(
+        self, 
+        audience_type: ShareAudienceType,
+        expiry_hours: int = 48
+    ) -> BaggageShareLink:
+        """
+        Create a time-limited share link for baggage evidence.
+        
+        Different audiences receive different bounded views:
+        - passenger: Full visibility of own baggage
+        - insurer_support: Claim-relevant info (status, delays, ETA changes)
+        - operations: Handling/logistics info only
+        """
+        from datetime import timedelta
+        
+        share_id = f"SHR-{uuid.uuid4().hex[:12].upper()}"
+        now = datetime.now(timezone.utc)
+        expires = now + timedelta(hours=expiry_hours)
+        
+        return BaggageShareLink(
+            share_id=share_id,
+            created_at=now.isoformat(),
+            expires_at=expires.isoformat(),
+            audience_type=audience_type,
+            is_expired=False,
+            access_count=0,
+            max_accesses=10
+        )
+    
+    def get_shared_evidence_pack(
+        self,
+        audience_type: ShareAudienceType,
+        share_id: Optional[str] = None,
+        expires_at: Optional[str] = None
+    ) -> SharedBaggageEvidencePack:
+        """
+        Generate an audience-specific evidence pack with bounded disclosure.
+        
+        Each audience sees only what they need:
+        - Passenger: Full item details, criticality, full custody chain
+        - Insurer/Support: Status, delays, ETA changes (for claims)
+        - Operations: Handling requirements, logistics (no personal data)
+        """
+        # Get the current demo state
+        demo_state = self.create_demo_scenario()
+        baggage_items = demo_state.baggage_items
+        custody_chain = demo_state.baggage_custody_chain
+        
+        # Audience labels and visibility notes
+        audience_config = {
+            ShareAudienceType.PASSENGER: {
+                "label": "Passenger View",
+                "visibility": "You have full visibility of your essential baggage, including all status updates, custody locations, and handling history.",
+                "disclosure": "This is your personal evidence pack. You may share specific views with insurers or support contacts."
+            },
+            ShareAudienceType.INSURER_SUPPORT: {
+                "label": "Insurer / Support Contact View",
+                "visibility": "This view shows claim-relevant information: item status, delays, and ETA changes. Personal details and handling specifics are not included.",
+                "disclosure": "Shared under passenger authorisation for insurance/support purposes. Handling details and medical specifics excluded."
+            },
+            ShareAudienceType.OPERATIONS: {
+                "label": "Operations View",
+                "visibility": "This view shows handling requirements and logistics information. Passenger identity and item sensitivity details are not included.",
+                "disclosure": "Shared under passenger authorisation for operational handoff purposes. Personal and medical details excluded."
+            }
+        }
+        
+        config = audience_config[audience_type]
+        timestamp = datetime.now(timezone.utc).isoformat()
+        
+        # Build audience-specific item list
+        shared_items = []
+        for item in baggage_items:
+            status_labels = {
+                "in_passenger_custody": "In Your Custody",
+                "origin_support_custody": "With Origin Support",
+                "handler_custody": "In Transit",
+                "destination_ready": "Ready for Collection",
+                "reunited": "Reunited",
+                "delayed": "Delayed - Rerouted"
+            }
+            
+            shared_item = SharedBaggageItem(
+                item_id=item.item_id,
+                title=item.title,
+                item_type=item.item_type,
+                status=item.status,
+                status_label=status_labels.get(item.status, item.status),
+                was_rerouted=(item.route_path == "rerouted")
+            )
+            
+            # Passenger sees criticality
+            if audience_type == ShareAudienceType.PASSENGER:
+                shared_item.criticality = item.criticality
+                shared_item.handling_requirements = item.handling_requirements
+            
+            # Insurer sees criticality but not handling details
+            elif audience_type == ShareAudienceType.INSURER_SUPPORT:
+                shared_item.criticality = item.criticality
+            
+            # Operations sees handling requirements but not criticality
+            elif audience_type == ShareAudienceType.OPERATIONS:
+                shared_item.handling_requirements = item.handling_requirements
+            
+            shared_items.append(shared_item)
+        
+        # Build simplified custody chain
+        shared_custody = []
+        for i, record in enumerate(custody_chain):
+            shared_record = SharedCustodyRecord(
+                step=i + 1,
+                location=record.custody_location,
+                custodian=record.custodian,
+                action=record.action
+            )
+            
+            # Only passenger sees timestamps
+            if audience_type == ShareAudienceType.PASSENGER:
+                shared_record.timestamp = record.timestamp if hasattr(record, 'timestamp') else None
+            
+            shared_custody.append(shared_record)
+        
+        # Build summary
+        items_delivered = sum(1 for item in baggage_items if item.status in ["destination_ready", "reunited"])
+        items_rerouted = sum(1 for item in baggage_items if item.route_path == "rerouted")
+        
+        summary = SharedEvidenceSummary(
+            total_items=len(baggage_items),
+            items_delivered=items_delivered,
+            items_rerouted=items_rerouted,
+            custody_transfers=len(custody_chain),
+            journey_reference=demo_state.journey.ticket_reference,
+            evidence_generated=timestamp
+        )
+        
+        return SharedBaggageEvidencePack(
+            share_id=share_id,
+            audience_type=audience_type,
+            audience_label=config["label"],
+            generated_at=timestamp,
+            expires_at=expires_at,
+            summary=summary,
+            items=shared_items,
+            custody_chain=shared_custody,
+            disclosure_notice=config["disclosure"],
+            visibility_note=config["visibility"]
+        )
+    
+    def generate_evidence_pdf_content(
+        self,
+        audience_type: ShareAudienceType
+    ) -> Dict[str, Any]:
+        """
+        Generate content for PDF evidence pack.
+        Returns structured data that can be rendered as PDF.
+        """
+        evidence_pack = self.get_shared_evidence_pack(audience_type)
+        
+        # Build PDF-friendly content structure
+        return {
+            "title": "Essential Baggage Evidence Pack",
+            "subtitle": evidence_pack.audience_label,
+            "generated": evidence_pack.generated_at,
+            "journey_ref": evidence_pack.summary.journey_reference,
+            "summary": {
+                "total_items": evidence_pack.summary.total_items,
+                "delivered": evidence_pack.summary.items_delivered,
+                "rerouted": evidence_pack.summary.items_rerouted,
+                "custody_transfers": evidence_pack.summary.custody_transfers
+            },
+            "items": [
+                {
+                    "title": item.title,
+                    "type": item.item_type,
+                    "status": item.status_label,
+                    "rerouted": item.was_rerouted,
+                    "criticality": item.criticality,
+                    "handling": item.handling_requirements
+                }
+                for item in evidence_pack.items
+            ],
+            "custody_chain": [
+                {
+                    "step": record.step,
+                    "location": record.location,
+                    "custodian": record.custodian,
+                    "action": record.action
+                }
+                for record in evidence_pack.custody_chain
+            ],
+            "disclosure_notice": evidence_pack.disclosure_notice,
+            "visibility_note": evidence_pack.visibility_note,
+            "footer": "This evidence pack was generated under KATLAS governance with bounded disclosure."
         }
 
 

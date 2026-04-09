@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Button } from '../ui/button';
@@ -30,7 +30,12 @@ import {
   Package,
   Pill,
   Accessibility,
-  ArrowRight
+  ArrowRight,
+  Download,
+  Link as LinkIcon,
+  Copy,
+  ExternalLink,
+  Building2
 } from 'lucide-react';
 import { ReviewerPanel } from './GovernanceViewer';
 
@@ -619,6 +624,354 @@ const BaggageReceiptModal = ({ isOpen, onClose, receipts }) => {
   );
 };
 
+// Share Evidence Pack Modal
+const ShareEvidencePackModal = ({ isOpen, onClose }) => {
+  const [selectedAudience, setSelectedAudience] = useState('passenger');
+  const [shareLink, setShareLink] = useState(null);
+  const [evidencePack, setEvidencePack] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [activeTab, setActiveTab] = useState('preview');
+
+  const audiences = [
+    { 
+      id: 'passenger', 
+      label: 'Passenger (Full View)', 
+      icon: User,
+      description: 'Full visibility of your baggage, custody chain, and handling details'
+    },
+    { 
+      id: 'insurer_support', 
+      label: 'Insurer / Support', 
+      icon: Building2,
+      description: 'Claim-relevant info: status, delays, ETA changes. No handling specifics.'
+    },
+    { 
+      id: 'operations', 
+      label: 'Operations', 
+      icon: Package,
+      description: 'Handling requirements and logistics. No personal data.'
+    }
+  ];
+
+  const loadPreview = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_URL}/api/governance/travel/baggage/evidence-pack?audience=${selectedAudience}`);
+      if (res.ok) {
+        const data = await res.json();
+        setEvidencePack(data);
+      }
+    } catch (err) {
+      console.error('Failed to load evidence pack:', err);
+    } finally {
+      setLoading(false);
+    }
+  }, [selectedAudience]);
+
+  useEffect(() => {
+    if (isOpen) {
+      loadPreview();
+    }
+  }, [isOpen, selectedAudience, loadPreview]);
+
+  const createShareLink = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_URL}/api/governance/travel/baggage/share?audience=${selectedAudience}&expiry_hours=48`, {
+        method: 'POST'
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setShareLink(data);
+      }
+    } catch (err) {
+      console.error('Failed to create share link:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const copyLink = () => {
+    if (shareLink) {
+      navigator.clipboard.writeText(`${window.location.origin}${shareLink.share_url_hint}?audience=${selectedAudience}`);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
+  };
+
+  const downloadPDF = async () => {
+    // In production, this would generate a real PDF
+    // For demo, we'll create a text-based summary
+    try {
+      const res = await fetch(`${API_URL}/api/governance/travel/baggage/evidence-pack/pdf-content?audience=${selectedAudience}`);
+      if (res.ok) {
+        const data = await res.json();
+        const content = `
+ESSENTIAL BAGGAGE EVIDENCE PACK
+===============================
+${data.subtitle}
+Generated: ${new Date(data.generated).toLocaleString()}
+Journey Reference: ${data.journey_ref}
+
+SUMMARY
+-------
+Total Items: ${data.summary.total_items}
+Delivered: ${data.summary.delivered}
+Rerouted: ${data.summary.rerouted}
+Custody Transfers: ${data.summary.custody_transfers}
+
+ITEMS
+-----
+${data.items.map(item => `• ${item.title} (${item.type})
+  Status: ${item.status}${item.rerouted ? ' [REROUTED]' : ''}
+  ${item.criticality ? `Criticality: ${item.criticality}` : ''}
+  ${item.handling ? `Handling: ${item.handling.join(', ')}` : ''}`).join('\n\n')}
+
+CUSTODY CHAIN
+-------------
+${data.custody_chain.map(c => `${c.step}. ${c.location} - ${c.custodian}
+   ${c.action}`).join('\n\n')}
+
+DISCLOSURE NOTICE
+-----------------
+${data.disclosure_notice}
+
+${data.visibility_note}
+
+---
+${data.footer}
+        `;
+        
+        const blob = new Blob([content], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `baggage-evidence-${selectedAudience}-${Date.now()}.txt`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+    } catch (err) {
+      console.error('Failed to download evidence pack:', err);
+    }
+  };
+
+  if (!isOpen) return null;
+
+  const selectedAudienceInfo = audiences.find(a => a.id === selectedAudience);
+
+  return (
+    <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
+      <div className="bg-slate-900 border border-slate-700 rounded-xl max-w-3xl w-full max-h-[85vh] overflow-hidden">
+        {/* Header */}
+        <div className="p-4 border-b border-slate-700 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Share2 className="w-5 h-5 text-cyan-400" />
+            <span className="font-semibold text-white">Share Evidence Pack</span>
+          </div>
+          <Button variant="ghost" size="sm" onClick={onClose} className="text-slate-400 hover:text-white">
+            ✕
+          </Button>
+        </div>
+
+        {/* Audience Selection */}
+        <div className="p-4 border-b border-slate-700 bg-slate-800/30">
+          <div className="text-sm text-slate-400 mb-3">Select audience (bounded disclosure applies):</div>
+          <div className="grid grid-cols-3 gap-2">
+            {audiences.map(aud => (
+              <button
+                key={aud.id}
+                onClick={() => { setSelectedAudience(aud.id); setShareLink(null); }}
+                className={`p-3 rounded-lg border text-left transition-colors ${
+                  selectedAudience === aud.id
+                    ? 'bg-cyan-500/20 border-cyan-500/50 text-white'
+                    : 'bg-slate-800/50 border-slate-700 text-slate-400 hover:border-slate-600'
+                }`}
+                data-testid={`audience-${aud.id}`}
+              >
+                <div className="flex items-center gap-2 mb-1">
+                  <aud.icon className="w-4 h-4" />
+                  <span className="font-medium text-sm">{aud.label}</span>
+                </div>
+                <div className="text-xs text-slate-500">{aud.description}</div>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Tabs */}
+        <div className="flex border-b border-slate-700">
+          <button
+            onClick={() => setActiveTab('preview')}
+            className={`flex-1 py-2 px-4 text-sm font-medium transition-colors ${
+              activeTab === 'preview' ? 'text-cyan-400 border-b-2 border-cyan-400' : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            Preview
+          </button>
+          <button
+            onClick={() => setActiveTab('share')}
+            className={`flex-1 py-2 px-4 text-sm font-medium transition-colors ${
+              activeTab === 'share' ? 'text-cyan-400 border-b-2 border-cyan-400' : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            Share Link
+          </button>
+        </div>
+
+        {/* Content */}
+        <div className="p-4 overflow-y-auto max-h-[calc(85vh-280px)]">
+          {loading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="w-8 h-8 animate-spin text-cyan-400" />
+            </div>
+          ) : activeTab === 'preview' && evidencePack ? (
+            <div className="space-y-4">
+              {/* Visibility Notice */}
+              <div className="p-3 bg-slate-800/50 rounded-lg border border-slate-700">
+                <div className="flex items-start gap-2">
+                  <Eye className="w-4 h-4 text-cyan-400 mt-0.5" />
+                  <div>
+                    <div className="text-sm font-medium text-white mb-1">{evidencePack.audience_label}</div>
+                    <div className="text-xs text-slate-400">{evidencePack.visibility_note}</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Summary */}
+              <div className="grid grid-cols-4 gap-2">
+                <div className="text-center p-3 bg-slate-800/50 rounded-lg">
+                  <div className="text-lg font-bold text-white">{evidencePack.summary.total_items}</div>
+                  <div className="text-xs text-slate-500">Items</div>
+                </div>
+                <div className="text-center p-3 bg-emerald-500/10 rounded-lg">
+                  <div className="text-lg font-bold text-emerald-400">{evidencePack.summary.items_delivered}</div>
+                  <div className="text-xs text-slate-500">Delivered</div>
+                </div>
+                <div className="text-center p-3 bg-amber-500/10 rounded-lg">
+                  <div className="text-lg font-bold text-amber-400">{evidencePack.summary.items_rerouted}</div>
+                  <div className="text-xs text-slate-500">Rerouted</div>
+                </div>
+                <div className="text-center p-3 bg-cyan-500/10 rounded-lg">
+                  <div className="text-lg font-bold text-cyan-400">{evidencePack.summary.custody_transfers}</div>
+                  <div className="text-xs text-slate-500">Transfers</div>
+                </div>
+              </div>
+
+              {/* Items */}
+              <div>
+                <div className="text-sm font-medium text-white mb-2">Items</div>
+                <div className="space-y-2">
+                  {evidencePack.items.map(item => (
+                    <div key={item.item_id} className="p-3 bg-slate-800/50 rounded-lg border border-slate-700">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="font-medium text-white">{item.title}</span>
+                        <Badge className={item.was_rerouted ? 'bg-amber-500' : 'bg-emerald-500'}>
+                          {item.status_label}
+                        </Badge>
+                      </div>
+                      <div className="text-xs text-slate-500">{item.item_type}</div>
+                      {item.criticality && (
+                        <div className="text-xs text-slate-400 mt-1">Criticality: {item.criticality}</div>
+                      )}
+                      {item.handling_requirements && (
+                        <div className="flex flex-wrap gap-1 mt-2">
+                          {item.handling_requirements.map((req, i) => (
+                            <Badge key={i} variant="outline" className="text-xs border-slate-600 text-slate-400">
+                              {req}
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Custody Chain */}
+              <div>
+                <div className="text-sm font-medium text-white mb-2">Custody Chain</div>
+                <div className="space-y-2">
+                  {evidencePack.custody_chain.map(record => (
+                    <div key={record.step} className="flex gap-3 items-start">
+                      <div className="w-6 h-6 rounded-full bg-cyan-500/20 flex items-center justify-center text-cyan-400 text-xs font-medium flex-shrink-0">
+                        {record.step}
+                      </div>
+                      <div className="flex-1">
+                        <div className="text-sm text-white">{record.location}</div>
+                        <div className="text-xs text-slate-500">{record.custodian} — {record.action}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Disclosure Notice */}
+              <div className="p-3 bg-slate-800/30 rounded-lg border border-slate-700/50">
+                <div className="text-xs text-slate-400">{evidencePack.disclosure_notice}</div>
+              </div>
+            </div>
+          ) : activeTab === 'share' ? (
+            <div className="space-y-4">
+              {/* Share Link Section */}
+              <div className="p-4 bg-slate-800/50 rounded-lg border border-slate-700">
+                <div className="text-sm font-medium text-white mb-2">Create Expiring Share Link</div>
+                <div className="text-xs text-slate-400 mb-4">
+                  Generate a time-limited link for {selectedAudienceInfo?.label}. Link expires in 48 hours and allows up to 10 accesses.
+                </div>
+                
+                {shareLink ? (
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2 p-2 bg-slate-900 rounded border border-slate-700">
+                      <LinkIcon className="w-4 h-4 text-cyan-400" />
+                      <code className="flex-1 text-xs text-cyan-400 truncate">
+                        {window.location.origin}{shareLink.share_url_hint}
+                      </code>
+                      <Button size="sm" variant="ghost" onClick={copyLink} className="text-slate-400 hover:text-white">
+                        {copied ? <CheckCircle2 className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                      </Button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div className="text-slate-500">Share ID: <span className="text-slate-300">{shareLink.share_id}</span></div>
+                      <div className="text-slate-500">Expires: <span className="text-amber-400">{new Date(shareLink.expires_at).toLocaleString()}</span></div>
+                    </div>
+                  </div>
+                ) : (
+                  <Button onClick={createShareLink} className="bg-cyan-600 hover:bg-cyan-700" data-testid="create-share-link-btn">
+                    <LinkIcon className="w-4 h-4 mr-2" />
+                    Create Share Link
+                  </Button>
+                )}
+              </div>
+
+              {/* Download Section */}
+              <div className="p-4 bg-slate-800/50 rounded-lg border border-slate-700">
+                <div className="text-sm font-medium text-white mb-2">Download Evidence Pack</div>
+                <div className="text-xs text-slate-400 mb-4">
+                  Download a copy of the evidence pack for {selectedAudienceInfo?.label}. Bounded disclosure is preserved.
+                </div>
+                <Button onClick={downloadPDF} variant="outline" className="border-slate-600 text-slate-300 hover:text-white" data-testid="download-evidence-btn">
+                  <Download className="w-4 h-4 mr-2" />
+                  Download Evidence Pack
+                </Button>
+              </div>
+            </div>
+          ) : null}
+        </div>
+
+        {/* Footer */}
+        <div className="p-4 border-t border-slate-700 bg-slate-800/30">
+          <div className="text-xs text-slate-500 text-center">
+            Shared under KATLAS governance with bounded disclosure. Each audience sees only what you authorised.
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // Baggage message bubble
 const BaggageMessageBubble = ({ message }) => {
   const isUser = message.is_user;
@@ -703,6 +1056,7 @@ const AssistedTravelDemo = () => {
   const [showReviewer, setShowReviewer] = useState(false);
   const [showReceiptPack, setShowReceiptPack] = useState(false);
   const [showBaggageReceiptPack, setShowBaggageReceiptPack] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
   const [activeTab, setActiveTab] = useState('wallet');
   const [baggageSubTab, setBaggageSubTab] = useState('items');
 
@@ -939,16 +1293,25 @@ const AssistedTravelDemo = () => {
                             <BaggageItemCard key={item.item_id} item={item} />
                           ))}
                         </div>
-                        <div className="mt-4 pt-4 border-t border-slate-700">
+                        <div className="mt-4 pt-4 border-t border-slate-700 flex gap-2">
                           <Button
                             variant="outline"
                             size="sm"
                             onClick={() => setShowBaggageReceiptPack(true)}
-                            className="w-full justify-center border-slate-600 text-slate-300 hover:text-white"
+                            className="flex-1 justify-center border-slate-600 text-slate-300 hover:text-white"
                             data-testid="view-baggage-receipts-btn"
                           >
                             <Receipt className="w-4 h-4 mr-2" />
-                            View Baggage Evidence Pack
+                            View Evidence
+                          </Button>
+                          <Button
+                            size="sm"
+                            onClick={() => setShowShareModal(true)}
+                            className="flex-1 justify-center bg-cyan-600 hover:bg-cyan-700"
+                            data-testid="share-evidence-btn"
+                          >
+                            <Share2 className="w-4 h-4 mr-2" />
+                            Share
                           </Button>
                         </div>
                       </CardContent>
@@ -1164,6 +1527,12 @@ const AssistedTravelDemo = () => {
         isOpen={showBaggageReceiptPack} 
         onClose={() => setShowBaggageReceiptPack(false)} 
         receipts={baggage_receipts}
+      />
+
+      {/* Share Evidence Pack Modal */}
+      <ShareEvidencePackModal
+        isOpen={showShareModal}
+        onClose={() => setShowShareModal(false)}
       />
     </div>
   );

@@ -5,8 +5,11 @@ Provides endpoints for both Assisted Travel and Assisted Patient demos,
 demonstrating the same governance substrate across different domains.
 """
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
+from fastapi.responses import JSONResponse
+from typing import Optional
 from .service import get_travel_service, get_patient_service, get_cps_service
+from .models import ShareAudienceType
 
 
 router = APIRouter(prefix="/governance", tags=["governance"])
@@ -50,6 +53,96 @@ async def get_travel_demo():
         "baggage_delay_notice": state.baggage_delay_notice.model_dump() if state.baggage_delay_notice else None,
         "baggage_messages": [m.model_dump() for m in state.baggage_messages]
     }
+
+
+# ============== BAGGAGE SHARE EVIDENCE PACK ENDPOINTS ==============
+
+@router.post("/travel/baggage/share")
+async def create_baggage_share_link(
+    audience: ShareAudienceType = Query(..., description="Target audience for the share link"),
+    expiry_hours: int = Query(48, ge=1, le=168, description="Link expiry in hours (1-168)")
+):
+    """
+    Create a time-limited share link for baggage evidence.
+    
+    Different audiences receive bounded views:
+    - passenger: Full visibility of own baggage
+    - insurer_support: Claim-relevant info (status, delays, ETA changes)
+    - operations: Handling/logistics info only
+    """
+    service = get_travel_service()
+    share_link = service.create_baggage_share_link(audience, expiry_hours)
+    
+    return {
+        "share_id": share_link.share_id,
+        "audience_type": share_link.audience_type.value,
+        "created_at": share_link.created_at,
+        "expires_at": share_link.expires_at,
+        "expiry_hours": expiry_hours,
+        "max_accesses": share_link.max_accesses,
+        "share_url_hint": f"/api/governance/travel/baggage/share/{share_link.share_id}"
+    }
+
+
+@router.get("/travel/baggage/share/{share_id}")
+async def get_shared_baggage_evidence(
+    share_id: str,
+    audience: ShareAudienceType = Query(..., description="Audience type for bounded view")
+):
+    """
+    Get a shared baggage evidence pack with bounded disclosure.
+    
+    In production, the share_id would be validated against stored links.
+    For the demo, we generate the appropriate bounded view.
+    """
+    service = get_travel_service()
+    
+    # In a real system, we'd look up the share link and validate:
+    # - Not expired
+    # - Access count not exceeded
+    # - Audience matches the link's audience type
+    
+    # For demo, generate the appropriate bounded view
+    evidence_pack = service.get_shared_evidence_pack(
+        audience_type=audience,
+        share_id=share_id
+    )
+    
+    return evidence_pack.model_dump()
+
+
+@router.get("/travel/baggage/evidence-pack")
+async def get_baggage_evidence_pack(
+    audience: ShareAudienceType = Query(ShareAudienceType.PASSENGER, description="Audience type for bounded view")
+):
+    """
+    Get a baggage evidence pack for the specified audience.
+    
+    Returns a bounded view based on audience:
+    - passenger: Full visibility
+    - insurer_support: Claim-relevant info only
+    - operations: Handling/logistics only
+    """
+    service = get_travel_service()
+    evidence_pack = service.get_shared_evidence_pack(audience_type=audience)
+    
+    return evidence_pack.model_dump()
+
+
+@router.get("/travel/baggage/evidence-pack/pdf-content")
+async def get_baggage_evidence_pdf_content(
+    audience: ShareAudienceType = Query(ShareAudienceType.PASSENGER, description="Audience type for bounded view")
+):
+    """
+    Get PDF-ready content for baggage evidence pack.
+    
+    Returns structured content that can be rendered as a PDF.
+    The frontend can use this to generate a downloadable PDF.
+    """
+    service = get_travel_service()
+    pdf_content = service.generate_evidence_pdf_content(audience_type=audience)
+    
+    return pdf_content
 
 
 # ============== PATIENT DEMO ENDPOINTS ==============
