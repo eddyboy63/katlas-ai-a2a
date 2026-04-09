@@ -183,6 +183,74 @@ class DocumentRecord(BaseModel):
 
 # Travel-specific models
 
+class SharingStatus(str, Enum):
+    """Status of a data sharing request."""
+    PENDING = "pending"
+    SHARED = "shared"
+    WITHHELD = "withheld"
+    EXPIRED = "expired"
+
+
+class JourneyProvenanceLevel(str, Enum):
+    """Data provenance levels in journey wallet."""
+    PASSENGER_PROVIDED = "passenger_provided"     # Passenger's own request, preferences
+    OPERATOR_ISSUED = "operator_issued"           # Ticket, confirmation from operator
+    STATION_CONFIRMED = "station_confirmed"       # Staff readiness, platform assignment
+    CARER_LINKED = "carer_linked"                 # Trusted contact authorisation
+
+
+class JourneyCredential(BaseModel):
+    """A credential held in the passenger's journey wallet."""
+    credential_id: str
+    credential_type: str
+    title: str
+    issued_by: str
+    issued_by_role: ActorRole
+    issued_at: str
+    provenance_level: JourneyProvenanceLevel
+    custody_note: str  # "held in your wallet", "issued to your wallet", "source-linked"
+    summary: str
+    sharing_status: SharingStatus = SharingStatus.WITHHELD
+    shared_with: List[str] = []
+
+
+class ActorAccessGrant(BaseModel):
+    """Records what a specific actor can and cannot see."""
+    actor_name: str
+    actor_role: ActorRole
+    data_accessible: List[str]
+    data_excluded: List[str]
+    purpose: str
+    granted_by: str  # "You" or specific authority
+
+
+class DisruptionNotice(BaseModel):
+    """Operational disruption requiring re-authorisation."""
+    notice_id: str
+    disruption_type: str
+    description: str
+    original_value: str
+    revised_value: str
+    issued_by: str
+    issued_by_role: ActorRole
+    issued_at: str
+    requires_reauthorisation: bool = True
+
+
+class JourneyReceiptEntry(BaseModel):
+    """Entry in the journey receipt pack - human-readable."""
+    action: str
+    actor: str
+    actor_role: ActorRole
+    timestamp: str
+    journey_episode_ref: str  # Human-readable episode reference
+    data_involved: List[str]
+    data_withheld: List[str]
+    purpose: str
+    outcome: str
+    receipt_id: str  # Human-readable receipt ID
+
+
 class JourneyDetails(BaseModel):
     """Journey details for travel workflow."""
     journey_id: str
@@ -190,6 +258,9 @@ class JourneyDetails(BaseModel):
     destination: str
     departure_time: str
     arrival_time: str
+    revised_arrival_time: Optional[str] = None
+    original_platform: str
+    revised_platform: Optional[str] = None
     service_type: str
     ticket_reference: str
     assistance_required: List[str]
@@ -216,14 +287,6 @@ class ProvenanceLevel(str, Enum):
     CLINICIAN_ISSUED = "clinician_issued"         # GP referral, prescriptions
     DIAGNOSTIC_SOURCE = "diagnostic_source"       # ECG, lab results
     SPECIALIST_REVIEWED = "specialist_reviewed"   # Post-consultation notes
-
-
-class SharingStatus(str, Enum):
-    """Status of a data sharing request."""
-    PENDING = "pending"
-    SHARED = "shared"
-    WITHHELD = "withheld"
-    EXPIRED = "expired"
 
 
 class WalletCredential(BaseModel):
@@ -308,9 +371,13 @@ class ReferralRecord(BaseModel):
 # Response models for API
 
 class TravelDemoState(BaseModel):
-    """Complete state for travel demo."""
+    """Complete state for travel demo - wallet-centric."""
     workflow: WorkflowState
     journey: JourneyDetails
+    wallet_credentials: List[JourneyCredential]
+    actor_access_grants: List[ActorAccessGrant]
+    disruption_notice: Optional[DisruptionNotice] = None
+    receipt_pack: List[JourneyReceiptEntry]
     assistance_requests: List[AssistanceRequest]
     messages: List[UserMessage]
     documents: List[DocumentRecord]

@@ -1,0 +1,63 @@
+{
+  "summary": "Completed comprehensive testing of Wallet-Centric Assisted Travel Demo. All backend API tests (21/21) passed. All frontend UI tests passed. The travel demo correctly implements wallet-centric governance with passenger authority, bounded disclosure, human-readable receipt IDs, and no 'System' as actor.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "passed_tests": [
+    "GET /api/governance/travel/demo returns 200 OK",
+    "Response has all required fields (domain, workflow, journey, wallet_credentials, actor_access_grants, disruption_notice, receipt_pack, assistance_requests, messages, documents)",
+    "wallet_credentials array has exactly 6 items",
+    "All credentials have custody_note with wallet-centric wording (Held in your wallet, Issued to your wallet, Received in your wallet)",
+    "All credentials have valid provenance_level (passenger_provided, operator_issued, station_confirmed, carer_linked)",
+    "actor_access_grants array has exactly 4 items",
+    "All grants show bounded disclosure (data_accessible vs data_excluded)",
+    "Margaret (carer) only sees ETA and meeting point in actor_access_grants",
+    "disruption_notice exists with disruption_type='Platform Change'",
+    "Disruption issued_by is 'Euston Station Operations' (not 'System')",
+    "Disruption shows platform change from 8 to 12",
+    "receipt_pack array has exactly 7 entries",
+    "Receipts use human-readable receipt_id (RCP-xxx) and journey_episode_ref (JRN-EP-xxx)",
+    "First receipt action is 'Assistance Requested' by passenger (not operator)",
+    "All receipts have required fields (action, actor, actor_role, timestamp, journey_episode_ref, data_involved, purpose, outcome, receipt_id)",
+    "Messages use role-based actors (not generic 'System')",
+    "Workflow has custody records with passenger as custodian",
+    "Workflow has 7+ governance steps with receipts",
+    "Workflow has governed handoffs with minimum_disclosure and excluded_from_disclosure",
+    "Frontend: My Wallet tab displays 6 credentials with custody notes",
+    "Frontend: Who Sees What tab shows 4 actors with bounded access (May see / Cannot see)",
+    "Frontend: Disruption banner shows platform change from 8 to 12",
+    "Frontend: Messages tab shows governed conversation thread",
+    "Frontend: Receipt Pack modal opens and shows human-readable receipt IDs",
+    "Frontend: Show Governance button toggles reviewer panel with DATA CUSTODY and GOVERNANCE STEPS sections",
+    "Frontend: Tab navigation works (My Wallet, Who Sees What, Messages)"
+  ],
+  "test_report_links": [
+    "/app/backend/tests/test_travel_demo.py",
+    "/app/test_reports/pytest/pytest_travel_demo.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [],
+  "updated_files": [
+    "/app/backend/tests/test_travel_demo.py"
+  ],
+  "success_rate": {
+    "backend": "100% (21/21 tests passed)",
+    "frontend": "100% (all UI tests passed)"
+  },
+  "test_credentials": "No credentials required - demo scenario is generated dynamically",
+  "seed_data_creation": "None - all data is generated dynamically by TravelDemoService.create_demo_scenario()",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Wallet-Centric Travel Demo fully tested. Backend endpoint at /api/governance/travel/demo returns complete demo state with: wallet_credentials (6 items with custody_note and provenance_level), actor_access_grants (4 items showing bounded disclosure), disruption_notice (Platform Change from 8 to 12, issued by Euston Station Operations), receipt_pack (7 entries with human-readable receipt_id and journey_episode_ref). Key proof points verified: (1) Passenger requests assistance first (2) Disruption triggers governed re-authorisation (3) Bounded disclosure to carer Margaret (4) Human-readable receipt IDs (5) No 'System' as actor. Frontend TravelDemo.jsx renders correctly with tab navigation, custody notes, bounded access indicators, receipt pack modal, and governance panel toggle. All data-testid selectors working: tab-wallet, tab-access, tab-messages, view-receipt-pack-btn, toggle-governance-btn, wallet-credentials, actor-access-grants, messages-list.",
+  "mocked_apis": {
+    "has_mocked_apis": false,
+    "mocked_apis_list": [],
+    "note": "No external APIs mocked - this is a demo scenario generator that creates synthetic data"
+  }
+}

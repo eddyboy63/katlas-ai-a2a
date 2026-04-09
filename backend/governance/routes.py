@@ -19,11 +19,13 @@ async def get_travel_demo():
     """
     Get the Assisted Travel Advisor demo state.
     
-    Returns a complete scenario showing:
-    - User-facing journey and assistance details
-    - Governance steps with authority checks and disclosures
-    - Custody records showing who holds what data
-    - Handoffs between actors with minimum disclosure
+    Wallet-Centric Model: The passenger's journey wallet is the center
+    of custody and authority. Returns scenario showing:
+    - Wallet credentials with custody notes and sharing status
+    - Actor access grants showing bounded disclosure
+    - Disruption notice requiring re-authorisation
+    - Receipt pack documenting all governance actions
+    - Governed message thread with passenger-authorised sharing
     """
     service = get_travel_service()
     state = service.create_demo_scenario()
@@ -32,6 +34,10 @@ async def get_travel_demo():
         "domain": "assisted_travel",
         "workflow": state.workflow.model_dump(),
         "journey": state.journey.model_dump(),
+        "wallet_credentials": [c.model_dump() for c in state.wallet_credentials],
+        "actor_access_grants": [g.model_dump() for g in state.actor_access_grants],
+        "disruption_notice": state.disruption_notice.model_dump() if state.disruption_notice else None,
+        "receipt_pack": [r.model_dump() for r in state.receipt_pack],
         "assistance_requests": [r.model_dump() for r in state.assistance_requests],
         "messages": [m.model_dump() for m in state.messages],
         "documents": [d.model_dump() for d in state.documents]

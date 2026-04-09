@@ -15,8 +15,10 @@ from .models import (
     CustodyRecord, AuthorityGrant, GovernedHandoff, GovernanceStep,
     WorkflowState, UserMessage, DocumentRecord,
     JourneyDetails, AssistanceRequest, TravelDemoState,
+    JourneyProvenanceLevel, JourneyCredential, ActorAccessGrant,
+    DisruptionNotice, JourneyReceiptEntry, SharingStatus,
     CarePathway, Appointment, ReferralRecord, PatientDemoState,
-    ProvenanceLevel, SharingStatus, WalletCredential, DataRequest, ReceiptPackEntry
+    ProvenanceLevel, WalletCredential, DataRequest, ReceiptPackEntry
 )
 
 
@@ -146,151 +148,507 @@ class GovernanceEngine:
 class TravelDemoService:
     """
     Service for the Assisted Travel Advisor demonstrator.
-    Uses the shared governance engine with travel-specific workflow gates.
+    
+    WALLET-CENTRIC MODEL: The passenger's journey wallet is the center of
+    custody and authority. The passenger requests assistance, receives
+    credentials, and authorises bounded sharing to different actors.
+    A disruption triggers governed re-authorisation and handoff updates.
     """
     
     def __init__(self, engine: GovernanceEngine):
         self.engine = engine
         self.demo_states: Dict[str, TravelDemoState] = {}
     
+    def _generate_receipt_id(self, prefix: str = "RCP") -> str:
+        """Generate a human-readable receipt ID."""
+        return f"{prefix}-{uuid.uuid4().hex[:8].upper()}"
+    
+    def _generate_episode_ref(self, episode: str) -> str:
+        """Generate a journey episode reference."""
+        return f"JRN-EP-{episode.upper()[:6]}-{uuid.uuid4().hex[:4].upper()}"
+    
     def create_demo_scenario(self) -> TravelDemoState:
-        """Create a complete travel demo scenario."""
+        """
+        Create a wallet-centric travel demo scenario.
+        
+        Story: Passenger requests wheelchair assistance. Operator issues
+        ticket and confirmation to wallet. Passenger authorises origin
+        and destination access. A platform change disruption occurs.
+        Passenger authorises revised info to carer. Journey completes
+        with governed handoffs and receipts throughout.
+        """
         
         workflow_id = f"TRV-{uuid.uuid4().hex[:8].upper()}"
         timestamp = datetime.now(timezone.utc).isoformat()
         
-        # Create journey
+        # Journey with disruption details
         journey = JourneyDetails(
             journey_id=f"JRN-{uuid.uuid4().hex[:6].upper()}",
             origin="London Euston",
             destination="Birmingham New Street",
             departure_time="2026-04-08T10:15:00Z",
             arrival_time="2026-04-08T11:30:00Z",
+            revised_arrival_time="2026-04-08T11:45:00Z",
+            original_platform="Platform 8",
+            revised_platform="Platform 12",
             service_type="Avanti West Coast",
             ticket_reference="AWC-7842931",
-            assistance_required=["Wheelchair assistance", "Help with luggage", "Meet and assist"],
-            accessibility_needs=["Wheelchair user", "Requires level boarding", "Priority seating"]
+            assistance_required=["Wheelchair boarding", "Platform assistance", "Meet and assist at arrival"],
+            accessibility_needs=["Wheelchair user", "Requires ramp boarding", "Step-free route required"]
         )
         
-        # Create initial custody records
+        # Wallet credentials - what the passenger holds and controls
+        wallet_credentials = [
+            JourneyCredential(
+                credential_id=f"CRED-{uuid.uuid4().hex[:6]}",
+                credential_type="Assistance Request",
+                title="Wheelchair Assistance Request",
+                issued_by="You",
+                issued_by_role=ActorRole.PASSENGER,
+                issued_at=timestamp,
+                provenance_level=JourneyProvenanceLevel.PASSENGER_PROVIDED,
+                custody_note="Held in your wallet",
+                summary="Request for wheelchair boarding assistance at origin and destination",
+                sharing_status=SharingStatus.SHARED,
+                shared_with=["Euston Station Staff", "Birmingham Assistance Team"]
+            ),
+            JourneyCredential(
+                credential_id=f"CRED-{uuid.uuid4().hex[:6]}",
+                credential_type="Ticket",
+                title="E-Ticket AWC-7842931",
+                issued_by="Avanti West Coast",
+                issued_by_role=ActorRole.TRAIN_OPERATOR,
+                issued_at=timestamp,
+                provenance_level=JourneyProvenanceLevel.OPERATOR_ISSUED,
+                custody_note="Issued to your wallet",
+                summary="London Euston to Birmingham New Street, 10:15 service",
+                sharing_status=SharingStatus.SHARED,
+                shared_with=["Avanti West Coast", "Station Staff"]
+            ),
+            JourneyCredential(
+                credential_id=f"CRED-{uuid.uuid4().hex[:6]}",
+                credential_type="Assistance Confirmation",
+                title="Assistance Booking Confirmed",
+                issued_by="Avanti West Coast",
+                issued_by_role=ActorRole.TRAIN_OPERATOR,
+                issued_at=timestamp,
+                provenance_level=JourneyProvenanceLevel.OPERATOR_ISSUED,
+                custody_note="Issued to your wallet",
+                summary="Wheelchair assistance confirmed at both stations",
+                sharing_status=SharingStatus.SHARED,
+                shared_with=["Euston Station Staff", "Birmingham Assistance Team"]
+            ),
+            JourneyCredential(
+                credential_id=f"CRED-{uuid.uuid4().hex[:6]}",
+                credential_type="Mobility Profile",
+                title="Mobility Support Profile",
+                issued_by="You",
+                issued_by_role=ActorRole.PASSENGER,
+                issued_at=timestamp,
+                provenance_level=JourneyProvenanceLevel.PASSENGER_PROVIDED,
+                custody_note="Held in your wallet",
+                summary="Wheelchair user, requires ramp, step-free routes only",
+                sharing_status=SharingStatus.SHARED,
+                shared_with=["Euston Station Staff (boarding needs only)"]
+            ),
+            JourneyCredential(
+                credential_id=f"CRED-{uuid.uuid4().hex[:6]}",
+                credential_type="Carer Authorisation",
+                title="Trusted Carer: Margaret (Sister)",
+                issued_by="You",
+                issued_by_role=ActorRole.PASSENGER,
+                issued_at=timestamp,
+                provenance_level=JourneyProvenanceLevel.CARER_LINKED,
+                custody_note="Held in your wallet",
+                summary="May receive arrival time and meeting point updates only",
+                sharing_status=SharingStatus.SHARED,
+                shared_with=["Margaret (ETA and meeting point only)"]
+            ),
+            JourneyCredential(
+                credential_id=f"CRED-{uuid.uuid4().hex[:6]}",
+                credential_type="Disruption Notice",
+                title="Platform Change Notice",
+                issued_by="Euston Station Operations",
+                issued_by_role=ActorRole.STATION_STAFF,
+                issued_at=timestamp,
+                provenance_level=JourneyProvenanceLevel.STATION_CONFIRMED,
+                custody_note="Received in your wallet",
+                summary="Platform changed from 8 to 12 — step-free route updated",
+                sharing_status=SharingStatus.SHARED,
+                shared_with=["Birmingham Assistance Team", "Margaret (revised ETA only)"]
+            )
+        ]
+        
+        # Actor access grants - who can see what
+        actor_access_grants = [
+            ActorAccessGrant(
+                actor_name="Euston Station Staff",
+                actor_role=ActorRole.STATION_STAFF,
+                data_accessible=["Wheelchair boarding need", "Revised platform (12)", "Departure time", "Ramp required"],
+                data_excluded=["Full mobility history", "Medical conditions", "Carer contact details", "Journey purpose"],
+                purpose="Platform boarding assistance",
+                granted_by="You"
+            ),
+            ActorAccessGrant(
+                actor_name="Birmingham Assistance Team",
+                actor_role=ActorRole.STATION_STAFF,
+                data_accessible=["Revised arrival time (11:45)", "Wheelchair assistance need", "Meeting point", "Handoff required"],
+                data_excluded=["Full mobility profile", "Medical conditions", "Origin boarding details"],
+                purpose="Arrival assistance and handoff",
+                granted_by="You"
+            ),
+            ActorAccessGrant(
+                actor_name="Margaret (Your Carer)",
+                actor_role=ActorRole.REVIEWER,
+                data_accessible=["Revised ETA (11:45)", "Meeting point (Assistance Point B)"],
+                data_excluded=["Mobility profile", "Medical needs", "Boarding details", "Full journey record"],
+                purpose="Meeting you at arrival",
+                granted_by="You"
+            ),
+            ActorAccessGrant(
+                actor_name="Avanti West Coast",
+                actor_role=ActorRole.TRAIN_OPERATOR,
+                data_accessible=["Ticket validity", "Assistance booking reference"],
+                data_excluded=["Personal mobility details", "Carer information", "Medical history"],
+                purpose="Journey and assistance validation",
+                granted_by="Booking authority"
+            )
+        ]
+        
+        # Disruption notice
+        disruption_notice = DisruptionNotice(
+            notice_id=f"DISRUPT-{uuid.uuid4().hex[:6]}",
+            disruption_type="Platform Change",
+            description="Your departure platform has changed. The new platform has step-free access via a different route. Your boarding support has been reconfirmed.",
+            original_value="Platform 8",
+            revised_value="Platform 12 (step-free via main concourse lift)",
+            issued_by="Euston Station Operations",
+            issued_by_role=ActorRole.STATION_STAFF,
+            issued_at=timestamp,
+            requires_reauthorisation=True
+        )
+        
+        # Receipt pack - human-readable audit trail
+        receipt_pack = [
+            JourneyReceiptEntry(
+                action="Assistance Requested",
+                actor="You",
+                actor_role=ActorRole.PASSENGER,
+                timestamp=timestamp,
+                journey_episode_ref=self._generate_episode_ref("REQUEST"),
+                data_involved=["Wheelchair assistance request", "Journey details"],
+                data_withheld=["Medical history", "Personal identification"],
+                purpose="Request boarding and arrival support",
+                outcome="Assistance request submitted to operator",
+                receipt_id=self._generate_receipt_id("RCP")
+            ),
+            JourneyReceiptEntry(
+                action="Journey Credentials Issued",
+                actor="Avanti West Coast",
+                actor_role=ActorRole.TRAIN_OPERATOR,
+                timestamp=timestamp,
+                journey_episode_ref=self._generate_episode_ref("ISSUED"),
+                data_involved=["E-Ticket", "Assistance confirmation"],
+                data_withheld=[],
+                purpose="Issue journey and assistance credentials to your wallet",
+                outcome="Credentials issued to your wallet",
+                receipt_id=self._generate_receipt_id("RCP")
+            ),
+            JourneyReceiptEntry(
+                action="Origin Access Authorised",
+                actor="You",
+                actor_role=ActorRole.PASSENGER,
+                timestamp=timestamp,
+                journey_episode_ref=self._generate_episode_ref("ORIGIN"),
+                data_involved=["Boarding support needs", "Platform", "Departure time"],
+                data_withheld=["Full mobility profile", "Medical conditions", "Carer details"],
+                purpose="You authorised Euston staff to access boarding support details",
+                outcome="Euston station staff may view boarding needs only",
+                receipt_id=self._generate_receipt_id("RCP")
+            ),
+            JourneyReceiptEntry(
+                action="Origin Readiness Confirmed",
+                actor="Euston Station Staff",
+                actor_role=ActorRole.STATION_STAFF,
+                timestamp=timestamp,
+                journey_episode_ref=self._generate_episode_ref("READY"),
+                data_involved=["Staff assigned", "Ramp confirmed", "Platform 8 ready"],
+                data_withheld=[],
+                purpose="Confirm boarding assistance arranged",
+                outcome="Platform team ready at original platform",
+                receipt_id=self._generate_receipt_id("RCP")
+            ),
+            JourneyReceiptEntry(
+                action="Disruption Notice Issued",
+                actor="Euston Station Operations",
+                actor_role=ActorRole.STATION_STAFF,
+                timestamp=timestamp,
+                journey_episode_ref=self._generate_episode_ref("DISRUPT"),
+                data_involved=["Platform change 8→12", "Step-free route update", "Revised boarding point"],
+                data_withheld=[],
+                purpose="Operational platform change requiring re-confirmation",
+                outcome="Disruption notice received in your wallet",
+                receipt_id=self._generate_receipt_id("RCP")
+            ),
+            JourneyReceiptEntry(
+                action="Destination Handoff Reconfirmed",
+                actor="You",
+                actor_role=ActorRole.PASSENGER,
+                timestamp=timestamp,
+                journey_episode_ref=self._generate_episode_ref("RECONF"),
+                data_involved=["Revised arrival (11:45)", "Meeting point update", "Assistance handoff"],
+                data_withheld=["Full mobility profile", "Medical conditions"],
+                purpose="You authorised revised arrival details to Birmingham team",
+                outcome="Birmingham assistance team reconfirmed for 11:45 arrival",
+                receipt_id=self._generate_receipt_id("RCP")
+            ),
+            JourneyReceiptEntry(
+                action="Carer Update Authorised",
+                actor="You",
+                actor_role=ActorRole.PASSENGER,
+                timestamp=timestamp,
+                journey_episode_ref=self._generate_episode_ref("CARER"),
+                data_involved=["Revised ETA (11:45)", "Meeting point (Assistance Point B)"],
+                data_withheld=["Mobility profile", "Medical needs", "Boarding details"],
+                purpose="You authorised Margaret to receive revised arrival information",
+                outcome="Your carer may view ETA and meeting point only",
+                receipt_id=self._generate_receipt_id("RCP")
+            )
+        ]
+        
+        # Custody records - wallet-centric view
         custody_records = [
             CustodyRecord(
-                data_type="Personal identification",
+                data_type="Assistance Request",
                 custodian_role=ActorRole.PASSENGER,
-                custodian_id="passenger",
-                purpose="Journey verification",
-                retained_locally=True
-            ),
-            CustodyRecord(
-                data_type="Accessibility requirements",
-                custodian_role=ActorRole.PASSENGER,
-                custodian_id="passenger",
-                purpose="Assistance coordination",
+                custodian_id="passenger_wallet",
+                purpose="Your assistance request",
                 retained_locally=True,
-                disclosure_reason="Minimum necessary for assistance",
-                disclosed_to="Assistance Coordinator"
+                disclosure_reason="You shared boarding needs with Euston staff",
+                disclosed_to="Euston Station Staff"
             ),
             CustodyRecord(
-                data_type="Ticket details",
-                custodian_role=ActorRole.TRAIN_OPERATOR,
-                custodian_id="avanti",
-                purpose="Journey validation",
-                retained_locally=True
+                data_type="E-Ticket",
+                custodian_role=ActorRole.PASSENGER,
+                custodian_id="passenger_wallet",
+                purpose="Journey credential",
+                retained_locally=True,
+                disclosure_reason="Shared for journey validation",
+                disclosed_to="Avanti West Coast"
+            ),
+            CustodyRecord(
+                data_type="Mobility Support Profile",
+                custodian_role=ActorRole.PASSENGER,
+                custodian_id="passenger_wallet",
+                purpose="Personal accessibility information",
+                retained_locally=True,
+                disclosure_reason="Partial share - boarding needs only",
+                disclosed_to="Station Staff (limited)"
+            ),
+            CustodyRecord(
+                data_type="Carer Authorisation",
+                custodian_role=ActorRole.PASSENGER,
+                custodian_id="passenger_wallet",
+                purpose="Trusted contact permissions",
+                retained_locally=True,
+                disclosure_reason="You authorised ETA sharing only",
+                disclosed_to="Margaret (ETA, meeting point)"
+            ),
+            CustodyRecord(
+                data_type="Disruption Notice",
+                custodian_role=ActorRole.PASSENGER,
+                custodian_id="passenger_wallet",
+                purpose="Source-linked operational update",
+                retained_locally=True,
+                disclosure_reason="You authorised revised details to be shared",
+                disclosed_to="Birmingham Team, Margaret"
             )
         ]
         
-        # Create authority grants
+        # Authority grants
         authority_grants = [
             AuthorityGrant(
-                action="Request assistance",
+                action="Request journey assistance",
                 granted_to_role=ActorRole.PASSENGER,
-                granted_by="System",
-                purpose_constraint="Personal journey assistance",
-                scope_constraint="Own journey only"
+                granted_by="Your booking",
+                purpose_constraint="Assistance for your journey",
+                scope_constraint="Your booked journey only"
             ),
             AuthorityGrant(
-                action="View accessibility requirements",
+                action="Authorise access to journey credentials",
+                granted_to_role=ActorRole.PASSENGER,
+                granted_by="Wallet custody",
+                purpose_constraint="Bounded sharing for support",
+                scope_constraint="You control what is shared"
+            ),
+            AuthorityGrant(
+                action="View boarding support needs",
                 granted_to_role=ActorRole.STATION_STAFF,
-                granted_by="Assistance Coordinator",
-                purpose_constraint="Provide physical assistance",
-                scope_constraint="Station area only"
+                granted_by="You",
+                purpose_constraint="Platform assistance only",
+                scope_constraint="Boarding needs, not full profile"
             ),
             AuthorityGrant(
-                action="Confirm readiness",
-                granted_to_role=ActorRole.ASSISTANCE_COORDINATOR,
-                granted_by="Operator",
-                purpose_constraint="Coordination",
-                scope_constraint="Assigned journey"
+                action="View revised arrival and meeting point",
+                granted_to_role=ActorRole.REVIEWER,
+                granted_by="You",
+                purpose_constraint="Meeting you at arrival",
+                scope_constraint="ETA and meeting point only"
             )
         ]
         
-        # Create governance steps showing the workflow
+        # Governance steps - wallet-centric flow
         steps = []
         
-        # Step 1: Assistance Request
+        # Step 1: Passenger Requests Assistance
         steps.append(self.engine.create_governance_step(
             workflow_id=workflow_id,
             gate_type=GovernanceGateType.ASSISTANCE_REQUEST,
             actor_role=ActorRole.PASSENGER,
             actor_id="passenger",
-            authority_checked="Passenger may request assistance for own journey",
-            scope_verified="Request within booked journey scope",
-            information_requested=["Accessibility needs", "Journey details"],
-            information_disclosed=["Wheelchair requirement", "Station pair", "Time window"],
-            information_withheld=["Full name", "Contact details", "Medical history"],
-            disclosure_reason="Minimum necessary for assistance coordination",
+            authority_checked="You may request assistance for your booked journey",
+            scope_verified="Request within your journey scope",
+            information_requested=["Assistance type", "Journey details"],
+            information_disclosed=["Wheelchair boarding request", "Station pair", "Times"],
+            information_withheld=["Medical history", "Personal identification"],
+            disclosure_reason="You submitted an assistance request",
             gate_passed=True,
-            outcome="Assistance request registered"
+            outcome="Assistance request submitted"
         ))
         
-        # Step 2: Journey Validation
+        # Step 2: Operator Issues Credentials
         steps.append(self.engine.create_governance_step(
             workflow_id=workflow_id,
-            gate_type=GovernanceGateType.JOURNEY_VALIDATION,
+            gate_type=GovernanceGateType.OPERATOR_CONFIRMATION,
             actor_role=ActorRole.TRAIN_OPERATOR,
             actor_id="avanti",
-            authority_checked="Operator may validate ticket for booked service",
-            scope_verified="Ticket valid for requested journey",
-            information_requested=["Ticket reference"],
-            information_disclosed=["Booking confirmed", "Service details"],
-            information_withheld=["Payment details", "Booking history"],
-            disclosure_reason="Confirm valid booking for assistance allocation",
+            authority_checked="Operator may issue journey credentials to passenger wallet",
+            scope_verified="Valid booking for requested service",
+            information_requested=[],
+            information_disclosed=["E-Ticket issued to wallet", "Assistance confirmation issued"],
+            information_withheld=["Internal booking system details"],
+            disclosure_reason="Credentials issued to your wallet",
             gate_passed=True,
-            outcome="Journey validated, assistance confirmed"
+            outcome="Journey credentials issued to your wallet"
         ))
         
-        # Step 3: Station Readiness
+        # Step 3: Passenger Authorises Origin Access
+        steps.append(self.engine.create_governance_step(
+            workflow_id=workflow_id,
+            gate_type=GovernanceGateType.DISCLOSURE_GATE,
+            actor_role=ActorRole.PASSENGER,
+            actor_id="passenger",
+            authority_checked="You may authorise bounded access from your wallet",
+            scope_verified="Sharing limited to boarding support needs",
+            information_requested=["Your authorisation for origin staff"],
+            information_disclosed=["Wheelchair need", "Platform", "Departure time", "Ramp required"],
+            information_withheld=["Full mobility profile", "Medical conditions", "Carer details"],
+            disclosure_reason="You shared boarding support needs with Euston staff",
+            gate_passed=True,
+            outcome="Euston staff may view boarding needs only"
+        ))
+        
+        # Step 4: Origin Readiness Confirmed
         steps.append(self.engine.create_governance_step(
             workflow_id=workflow_id,
             gate_type=GovernanceGateType.STATION_READINESS,
             actor_role=ActorRole.STATION_STAFF,
             actor_id="euston_staff",
-            authority_checked="Station staff may access assistance requirements for assigned tasks",
-            scope_verified="Staff assigned to departure platform",
-            information_requested=["Mobility aid type", "Platform number", "Departure time"],
-            information_disclosed=["Wheelchair user", "Platform 8", "10:15 departure"],
-            information_withheld=["Passenger name", "Destination purpose", "Full booking"],
-            disclosure_reason="Enable physical assistance at platform",
+            authority_checked="Station staff may confirm readiness for authorised assistance",
+            scope_verified="Staff assigned within your authorised scope",
+            information_requested=["Boarding support details"],
+            information_disclosed=["Staff assigned", "Ramp ready", "Platform team confirmed"],
+            information_withheld=["Internal rosters", "Other passenger details"],
+            disclosure_reason="Readiness confirmed for your boarding",
             gate_passed=True,
-            outcome="Station staff confirmed ready"
+            outcome="Origin station confirmed ready"
         ))
         
-        # Create handoff
+        # Step 5: Disruption Notice Issued
+        steps.append(self.engine.create_governance_step(
+            workflow_id=workflow_id,
+            gate_type=GovernanceGateType.EXCEPTION_ESCALATION,
+            actor_role=ActorRole.STATION_STAFF,
+            actor_id="euston_operations",
+            authority_checked="Station operations may issue disruption notices to affected passengers",
+            scope_verified="You are affected by this platform change",
+            information_requested=[],
+            information_disclosed=["Platform change 8→12", "Step-free route update"],
+            information_withheld=["Operational reasons", "Other passenger impacts"],
+            disclosure_reason="Disruption notice received in your wallet",
+            gate_passed=True,
+            outcome="Platform change notice received"
+        ))
+        
+        # Step 6: Passenger Authorises Revised Sharing
+        steps.append(self.engine.create_governance_step(
+            workflow_id=workflow_id,
+            gate_type=GovernanceGateType.DISCLOSURE_GATE,
+            actor_role=ActorRole.PASSENGER,
+            actor_id="passenger",
+            authority_checked="You may authorise revised details to destination and carer",
+            scope_verified="Sharing bounded to arrival information",
+            information_requested=["Your authorisation for revised sharing"],
+            information_disclosed=["Revised ETA (11:45)", "Meeting point update"],
+            information_withheld=["Full mobility profile", "Medical conditions", "Boarding details"],
+            disclosure_reason="You authorised revised arrival details",
+            gate_passed=True,
+            outcome="Destination team and carer may view revised arrival"
+        ))
+        
+        # Step 7: Destination Handoff Reconfirmed
+        steps.append(self.engine.create_governance_step(
+            workflow_id=workflow_id,
+            gate_type=GovernanceGateType.HANDOFF_CONFIRMATION,
+            actor_role=ActorRole.STATION_STAFF,
+            actor_id="birmingham_team",
+            authority_checked="Destination team may confirm handoff within authorised scope",
+            scope_verified="Team has access to arrival support details you authorised",
+            information_requested=["Revised arrival details"],
+            information_disclosed=["Handoff confirmed", "Assistance Point B ready"],
+            information_withheld=["Full mobility profile", "Origin boarding details"],
+            disclosure_reason="Handoff reconfirmed for your revised arrival",
+            gate_passed=True,
+            outcome="Birmingham assistance ready for 11:45 arrival"
+        ))
+        
+        # Handoffs
         handoffs = [
             self.engine.create_handoff(
-                from_actor="Assistance Coordinator",
-                from_role=ActorRole.ASSISTANCE_COORDINATOR,
-                to_actor="Platform Staff",
+                from_actor="Your Wallet",
+                from_role=ActorRole.PASSENGER,
+                to_actor="Euston Station Staff",
                 to_role=ActorRole.STATION_STAFF,
-                purpose="Platform assistance for wheelchair boarding",
-                minimum_disclosure=["Wheelchair user", "Platform 8", "10:15 service", "Ramp required"],
-                excluded_from_disclosure=["Passenger name", "Contact details", "Medical conditions", "Journey purpose"],
+                purpose="Platform boarding assistance",
+                minimum_disclosure=["Wheelchair need", "Platform 12", "10:15 departure", "Ramp required"],
+                excluded_from_disclosure=["Full mobility profile", "Medical conditions", "Carer details", "Journey purpose"],
                 acknowledgment_required=True
+            ),
+            self.engine.create_handoff(
+                from_actor="Your Wallet",
+                from_role=ActorRole.PASSENGER,
+                to_actor="Birmingham Assistance Team",
+                to_role=ActorRole.STATION_STAFF,
+                purpose="Arrival assistance and handoff",
+                minimum_disclosure=["Revised arrival 11:45", "Wheelchair assistance", "Meeting point"],
+                excluded_from_disclosure=["Full mobility profile", "Medical conditions", "Origin details"],
+                acknowledgment_required=True
+            ),
+            self.engine.create_handoff(
+                from_actor="Your Wallet",
+                from_role=ActorRole.PASSENGER,
+                to_actor="Margaret (Your Carer)",
+                to_role=ActorRole.REVIEWER,
+                purpose="Meeting you at arrival",
+                minimum_disclosure=["Revised ETA 11:45", "Assistance Point B"],
+                excluded_from_disclosure=["Mobility profile", "Medical needs", "Boarding details", "Full journey"],
+                acknowledgment_required=False
             )
         ]
-        handoffs[0] = self.engine.acknowledge_handoff(handoffs[0])
+        for i in range(len(handoffs)):
+            handoffs[i] = self.engine.acknowledge_handoff(handoffs[i])
         
-        # Create workflow state
+        # Workflow state
         workflow = WorkflowState(
             workflow_id=workflow_id,
             domain=WorkflowDomain.ASSISTED_TRAVEL,
@@ -298,102 +656,153 @@ class TravelDemoService:
             updated_at=timestamp,
             user_role=ActorRole.PASSENGER,
             user_reference="Passenger",
-            current_step="Awaiting departure",
-            status="Assistance confirmed",
-            next_expected_action="Staff will meet you at the assistance point 20 minutes before departure",
+            current_step="Journey support active",
+            status="Assistance reconfirmed after disruption",
+            next_expected_action="Boarding assistance at Platform 12 in 20 minutes",
             custody_records=custody_records,
             authority_grants=authority_grants,
             governance_steps=steps,
             handoffs=handoffs,
-            user_visible_summary="Your wheelchair assistance is confirmed for the 10:15 to Birmingham. Staff will meet you at the assistance point.",
-            shared_with_summary="Your accessibility needs have been shared with station staff (mobility aid type only). Personal details remain with you."
+            user_visible_summary="Your wheelchair assistance is reconfirmed after the platform change. Euston staff will meet you at Platform 12. Margaret has your revised arrival time.",
+            shared_with_summary="You shared boarding needs with Euston staff. You authorised revised ETA to Birmingham team and Margaret. Your full mobility profile remains private."
         )
         
-        # Create messages
+        # Messages - governed adaptation flow
         messages = [
             UserMessage(
                 message_id=f"MSG-{uuid.uuid4().hex[:6]}",
                 timestamp=timestamp,
                 sender="You",
                 sender_role=ActorRole.PASSENGER,
-                content="I need wheelchair assistance for my journey to Birmingham on the 10:15 service.",
+                content="I need wheelchair assistance for my 10:15 journey to Birmingham please.",
                 is_user=True,
-                governance_note="Request registered within your journey scope"
+                governance_note="You submitted an assistance request"
             ),
             UserMessage(
                 message_id=f"MSG-{uuid.uuid4().hex[:6]}",
                 timestamp=timestamp,
-                sender="Assistance Coordinator",
-                sender_role=ActorRole.ASSISTANCE_COORDINATOR,
-                content="I've received your request. Your booking is confirmed and I'm arranging platform assistance now. Only your mobility requirements have been shared with station staff.",
+                sender="Avanti West Coast",
+                sender_role=ActorRole.TRAIN_OPERATOR,
+                content="Your ticket and assistance confirmation have been issued to your wallet. Wheelchair support is arranged at both stations.",
                 is_user=False,
-                governance_note="Authority verified: Coordinator may access minimum necessary accessibility info"
+                governance_note="Credentials issued to your wallet"
             ),
             UserMessage(
                 message_id=f"MSG-{uuid.uuid4().hex[:6]}",
                 timestamp=timestamp,
-                sender="System",
-                sender_role=ActorRole.SYSTEM,
-                content="Assistance confirmed. Staff at Euston have acknowledged your support needs for Platform 8.",
+                sender="Euston Station Staff",
+                sender_role=ActorRole.STATION_STAFF,
+                content="We're ready for your boarding at Platform 8. Ramp and staff confirmed.",
                 is_user=False,
-                is_system=True,
-                governance_note="Handoff complete: Station staff confirmed, receipt generated"
+                governance_note="Staff may view boarding needs you authorised"
+            ),
+            UserMessage(
+                message_id=f"MSG-{uuid.uuid4().hex[:6]}",
+                timestamp=timestamp,
+                sender="Euston Station Operations",
+                sender_role=ActorRole.STATION_STAFF,
+                content="⚠️ Platform change: Your service now departs from Platform 12. The step-free route is via the main concourse lift. Your boarding support has been updated.",
+                is_user=False,
+                is_system=False,
+                governance_note="Disruption notice received in your wallet"
+            ),
+            UserMessage(
+                message_id=f"MSG-{uuid.uuid4().hex[:6]}",
+                timestamp=timestamp,
+                sender="You",
+                sender_role=ActorRole.PASSENGER,
+                content="Please share my revised arrival time with Birmingham and with Margaret.",
+                is_user=True,
+                governance_note="You authorised revised sharing"
+            ),
+            UserMessage(
+                message_id=f"MSG-{uuid.uuid4().hex[:6]}",
+                timestamp=timestamp,
+                sender="Birmingham Assistance Team",
+                sender_role=ActorRole.STATION_STAFF,
+                content="Reconfirmed: we'll meet you at 11:45 at Assistance Point B. Your carer Margaret has been notified of the revised time.",
+                is_user=False,
+                governance_note="Handoff reconfirmed within your authorised scope"
+            ),
+            UserMessage(
+                message_id=f"MSG-{uuid.uuid4().hex[:6]}",
+                timestamp=timestamp,
+                sender="Margaret",
+                sender_role=ActorRole.REVIEWER,
+                content="Got it — I'll be at Assistance Point B for 11:45. See you soon!",
+                is_user=False,
+                governance_note="Your carer may view ETA and meeting point only"
             )
         ]
         
-        # Create documents
+        # Documents
         documents = [
             DocumentRecord(
                 document_id=f"DOC-{uuid.uuid4().hex[:6]}",
                 document_type="Ticket",
                 title="E-Ticket AWC-7842931",
-                uploaded_by=ActorRole.PASSENGER,
+                uploaded_by=ActorRole.TRAIN_OPERATOR,
                 uploaded_at=timestamp,
                 custody_holder=ActorRole.PASSENGER,
-                shared_with=[ActorRole.TRAIN_OPERATOR],
-                purpose="Journey validation",
-                summary="Valid for Euston to Birmingham, 10:15 service"
+                shared_with=[ActorRole.TRAIN_OPERATOR, ActorRole.STATION_STAFF],
+                purpose="Issued to your wallet",
+                summary="Euston to Birmingham, 10:15 service"
             ),
             DocumentRecord(
                 document_id=f"DOC-{uuid.uuid4().hex[:6]}",
-                document_type="Accessibility Card",
-                title="Blue Badge / Rail Card",
+                document_type="Assistance Confirmation",
+                title="Wheelchair Assistance Confirmed",
+                uploaded_by=ActorRole.TRAIN_OPERATOR,
+                uploaded_at=timestamp,
+                custody_holder=ActorRole.PASSENGER,
+                shared_with=[ActorRole.STATION_STAFF],
+                purpose="Issued to your wallet",
+                summary="Boarding and arrival assistance confirmed"
+            ),
+            DocumentRecord(
+                document_id=f"DOC-{uuid.uuid4().hex[:6]}",
+                document_type="Mobility Profile",
+                title="Mobility Support Profile",
                 uploaded_by=ActorRole.PASSENGER,
                 uploaded_at=timestamp,
                 custody_holder=ActorRole.PASSENGER,
                 shared_with=[],
-                purpose="Not shared - retained by passenger",
-                summary="Personal identification retained locally"
+                purpose="Held in your wallet — partial share only",
+                summary="Wheelchair user, ramp required"
             )
         ]
         
-        # Create assistance requests
+        # Assistance requests
         assistance_requests = [
             AssistanceRequest(
                 request_id=f"AST-{uuid.uuid4().hex[:6]}",
-                request_type="Wheelchair assistance",
-                description="Ramp boarding and platform assistance",
+                request_type="Boarding Assistance",
+                description="Wheelchair ramp boarding at Platform 12",
                 station="London Euston",
                 requested_at=timestamp,
-                status="Confirmed",
-                assigned_to="Platform 8 Team",
+                status="Reconfirmed",
+                assigned_to="Platform 12 Team",
                 confirmed_at=timestamp
             ),
             AssistanceRequest(
                 request_id=f"AST-{uuid.uuid4().hex[:6]}",
-                request_type="Arrival assistance",
-                description="Meet at Birmingham New Street",
+                request_type="Arrival Assistance",
+                description="Meet and assist at Assistance Point B",
                 station="Birmingham New Street",
                 requested_at=timestamp,
-                status="Pending confirmation",
-                assigned_to=None,
-                confirmed_at=None
+                status="Reconfirmed",
+                assigned_to="Assistance Team",
+                confirmed_at=timestamp
             )
         ]
         
         state = TravelDemoState(
             workflow=workflow,
             journey=journey,
+            wallet_credentials=wallet_credentials,
+            actor_access_grants=actor_access_grants,
+            disruption_notice=disruption_notice,
+            receipt_pack=receipt_pack,
             assistance_requests=assistance_requests,
             messages=messages,
             documents=documents
