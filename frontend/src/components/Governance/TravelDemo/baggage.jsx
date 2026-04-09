@@ -624,8 +624,8 @@ ${data.footer}
                       )}
                       {item.handling_requirements && (
                         <div className="flex flex-wrap gap-1 mt-2">
-                          {item.handling_requirements.map((req, i) => (
-                            <Badge key={i} variant="outline" className="text-xs border-slate-600 text-slate-400">
+                          {item.handling_requirements.map((req) => (
+                            <Badge key={`${item.item_id}-${req}`} variant="outline" className="text-xs border-slate-600 text-slate-400">
                               {req}
                             </Badge>
                           ))}

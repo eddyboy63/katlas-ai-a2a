@@ -26,6 +26,31 @@ import {
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
+// Style helpers for recommendation-based styling
+const getRecommendationCardStyle = (recommendation) => {
+  const styles = {
+    reroute: 'bg-amber-500/10 border-amber-500/50',
+    proceed: 'bg-emerald-500/10 border-emerald-500/50',
+    delay: 'bg-blue-500/10 border-blue-500/50',
+    cancel: 'bg-red-500/10 border-red-500/50'
+  };
+  return styles[recommendation] || 'bg-cyan-500/10 border-cyan-500/50';
+};
+
+const getBooleanBadgeStyle = (value) => 
+  value ? 'border-emerald-500 text-emerald-400' : 'border-slate-600';
+
+const getBooleanLabel = (value) => value ? 'Required' : 'Not Required';
+
+const getSignedStyle = (isSigned) => 
+  isSigned ? 'bg-emerald-500/10 border-emerald-500/30' : 'bg-slate-800/50 border-slate-700';
+
+const getSignedIconStyle = (isSigned) => 
+  isSigned ? 'text-emerald-400' : 'text-slate-400';
+
+const getSignedBadgeStyle = (isSigned) => 
+  isSigned ? 'bg-emerald-500' : 'bg-slate-600';
+
 // Recommendation badge with appropriate color
 const RecommendationBadge = ({ recommendation }) => {
   const colors = {
@@ -156,11 +181,7 @@ const ReceiptDetail = ({ runId, onBack }) => {
       </div>
 
       {/* Decision Summary Card */}
-      <Card className={`border-2 ${
-        receipt.decision?.recommendation === 'reroute' ? 'bg-amber-500/10 border-amber-500/50' :
-        receipt.decision?.recommendation === 'proceed' ? 'bg-emerald-500/10 border-emerald-500/50' :
-        'bg-slate-800/50 border-slate-700'
-      }`}>
+      <Card className={`border-2 ${getRecommendationCardStyle(receipt.decision?.recommendation)}`}>
         <CardHeader className="pb-2">
           <CardTitle className="text-white flex items-center gap-2">
             <Train className="w-5 h-5" />
@@ -204,14 +225,14 @@ const ReceiptDetail = ({ runId, onBack }) => {
             </div>
             <div>
               <div className="text-xs text-slate-500 mb-1">Lift Access</div>
-              <Badge variant="outline" className={receipt.parameters?.requires_lift_access ? 'border-emerald-500 text-emerald-400' : 'border-slate-600'}>
-                {receipt.parameters?.requires_lift_access ? 'Required' : 'Not Required'}
+              <Badge variant="outline" className={getBooleanBadgeStyle(receipt.parameters?.requires_lift_access)}>
+                {getBooleanLabel(receipt.parameters?.requires_lift_access)}
               </Badge>
             </div>
             <div>
               <div className="text-xs text-slate-500 mb-1">Staff Assistance</div>
-              <Badge variant="outline" className={receipt.parameters?.requires_staff_assistance ? 'border-emerald-500 text-emerald-400' : 'border-slate-600'}>
-                {receipt.parameters?.requires_staff_assistance ? 'Required' : 'Not Required'}
+              <Badge variant="outline" className={getBooleanBadgeStyle(receipt.parameters?.requires_staff_assistance)}>
+                {getBooleanLabel(receipt.parameters?.requires_staff_assistance)}
               </Badge>
             </div>
             <div>
@@ -298,10 +319,10 @@ const ReceiptDetail = ({ runId, onBack }) => {
       </Card>
 
       {/* Provenance Card */}
-      <Card className={`border ${receipt.provenance?.katlas_signed ? 'bg-emerald-500/10 border-emerald-500/30' : 'bg-slate-800/50 border-slate-700'}`}>
+      <Card className={`border ${getSignedStyle(receipt.provenance?.katlas_signed)}`}>
         <CardHeader className="pb-2">
           <CardTitle className="text-white text-base flex items-center gap-2">
-            <Shield className={`w-4 h-4 ${receipt.provenance?.katlas_signed ? 'text-emerald-400' : 'text-slate-400'}`} />
+            <Shield className={`w-4 h-4 ${getSignedIconStyle(receipt.provenance?.katlas_signed)}`} />
             Receipt Metadata
           </CardTitle>
         </CardHeader>
@@ -309,7 +330,7 @@ const ReceiptDetail = ({ runId, onBack }) => {
           <div className="grid grid-cols-2 gap-4 text-sm">
             <div>
               <div className="text-xs text-slate-500 mb-1">Katlas Signed</div>
-              <Badge className={receipt.provenance?.katlas_signed ? 'bg-emerald-500' : 'bg-slate-600'}>
+              <Badge className={getSignedBadgeStyle(receipt.provenance?.katlas_signed)}>
                 {receipt.provenance?.katlas_signed ? 'Yes' : 'No'}
               </Badge>
             </div>

@@ -406,18 +406,16 @@ Integrate KATLASNET as the external CAR layer (Custody, Authority, Receipts) int
 
 ### Priority 1: Python Backend - federation/runner.py ✅ COMPLETE
 - **`_calculate_coordination_decision()`** refactored from 138 lines, complexity 59 → 15 lines + 8 focused helper functions
-- New dataclasses: `CategorizedDecisions`, `DecisionMetrics`, `DecisionFlags`
-- New helper functions:
-  - `_categorize_node_decisions()` - Categorize by decision type
-  - `_compute_decision_metrics()` - Calculate numerical metrics
-  - `_detect_anchor_conflict()` - Check F-8 anchor conflicts
-  - `_detect_arbitration_abstain()` - Check F-10 abstentions
-  - `_detect_conflicts()` - Find evidence disagreements
-  - `_detect_marginal_evidence()` - Check uncertain evidence
-  - `_detect_malicious_nodes()` - Find malicious exclusions
-  - `_compute_decision_flags()` - Evaluate all condition flags
-  - `_check_malicious_recovery()` - Verify post-exclusion quorum
-  - `_determine_final_decision()` - Apply decision rules
+- **`process_node_contribution()`** refactored from 127 lines, complexity 24 → 55 lines + 4 helper functions:
+  - `_apply_trust_revision()` - Handle trust state changes
+  - `_analyze_contribution_content()` - Content analysis
+  - `_determine_node_decision()` - Decision logic
+  - New dataclasses: `TrustRevisionResult`, `ContentAnalysis`
+- **`generate_coordination_receipt()`** refactored from 126 lines → 45 lines + 4 helper functions:
+  - `_build_accepted_node_receipts()` - Build accepted receipts
+  - `_build_excluded_reasons()` - Build exclusion details
+  - `_build_contributing_evidence()` - Build evidence list
+  - `_determine_confidence_reason()` - Human-readable confidence
 - All federation scenarios tested and passing
 
 ### Priority 2: React Frontend - TravelDemo.jsx ✅ COMPLETE
@@ -429,6 +427,14 @@ Integrate KATLASNET as the external CAR layer (Custody, Authority, Receipts) int
   - `journey.jsx` (50 lines) - Journey progress display
   - `index.js` - Barrel exports
 - All Travel Demo features working, tested via UI
+
+### React Frontend - Nested Ternary Cleanup ✅ IN PROGRESS
+- **TravelDemo/baggage.jsx**: Fixed array index as key (line 628)
+- **ReceiptViewer.jsx**: Added style helpers for recommendation/boolean/signed styling
+- **RedTeamAdmin.js**: Added `getDecisionStyle()`, `getIngestStyle()`, `getProvenanceStyle()` (earlier)
+- **CompareRuns.jsx**: Added `getConfidenceBadgeStyle()` (earlier)
+- **PatientDemo.jsx**: Added `getRequestCardStyle()`, `getRequestStatusLabel()` (earlier)
+- **FederationAdmin.js**: Added `getNodeCardBorderStyle()` (earlier)
 
 ### Remaining Priority 2 Tasks
 - Split ScenarioLab.jsx (626 lines)
