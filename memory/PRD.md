@@ -262,6 +262,50 @@ Integrate KATLASNET as the external CAR layer (Custody, Authority, Receipts) int
    - All custody records show "Retained locally" by Patient
 6. **Testing:** 100% pass rate (19 backend tests, all frontend tests passed)
 
+### Phase 9 - CPS Brief & Advocate Allocation Demo (2026-04-09)
+1. **Separate lightweight demonstrator** for CPS challenge:
+   - `/demos/cps` route
+   - Same KATLAS governance substrate
+   - Narrow scope: advocate validation, brief sharing, allocation
+2. **Three governed episodes:**
+   - Episode 1: Advocate Validation (credentials submitted → eligibility verified → scope approved)
+   - Episode 2: Governed Brief Sharing (brief prepared → shared under scoped access → exclusions visible)
+   - Episode 3: Allocation Update (assignment updated → conflict flagged → acknowledged)
+3. **Actor model (no "System" as authority):**
+   - Sarah Chen (CPS Case Officer)
+   - James Wright (CPS Reviewing Manager)
+   - CPS Credentials Reviewer
+   - Marcus Thompson (Allocation Officer)
+   - Helena Okonkwo (Qualified Advocate)
+4. **Bundle model (scoped, not monolithic):**
+   - Advocate Credentials Bundle (CPS Internal Review)
+   - Brief Bundle (Shared under scoped access)
+   - Case Instruction Bundle (Held by CPS)
+   - Allocation Update Bundle (Held by CPS)
+   - Update Receipts Bundle (Shared view)
+5. **Custody wording:**
+   - "held by CPS"
+   - "held by advocate"
+   - "shared under scoped access"
+   - "restricted to CPS internal review"
+6. **Receipt pack (7 entries):**
+   - Human-readable receipt IDs (RCP-xxx)
+   - Case episode references (CPS-2026-MIT-0042-xxx)
+   - All receipts show role-based actors (not "System")
+7. **Bounded disclosure proof:**
+   - Advocate sees Brief Bundle (scoped) only
+   - Case Officer sees Brief + Case Instruction + Allocation
+   - Reviewing Manager sees all bundles
+   - Allocation Officer sees Allocation + Advocate summary
+8. **Frontend UI** (`CPSDemo.jsx`):
+   - Tabbed interface: Overview | Validation | Brief Sharing | Allocation | Who Sees What | Updates
+   - Bundle cards with custody badges and exclusions
+   - Advocate profile with validation status badge
+   - Allocation card with conflict flags
+   - Evidence Pack modal with human-readable IDs
+   - Governance panel showing custody and steps
+9. **Testing:** 100% pass rate (31 backend tests, all frontend tests passed)
+
 ## Federation Policy References
 - F-1: All federated decisions require at least one Katlas trust anchor
 - F-2: Malicious contributions must be excluded before coordination
