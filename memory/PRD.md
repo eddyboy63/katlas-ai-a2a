@@ -347,6 +347,40 @@ Integrate KATLASNET as the external CAR layer (Custody, Authority, Receipts) int
    - Governance panel showing custody and steps
 9. **Testing:** 100% pass rate (31 backend tests, all frontend tests passed)
 
+### Phase 11 - Share Evidence Pack Feature (2026-04-09)
+1. **Lightweight share feature for Essential Baggage:**
+   - "Share" button in Essential Baggage tab
+   - ShareEvidencePackModal component with audience selection
+   - Preview tab and Share Link tab
+2. **Three audience-specific bounded views:**
+   - **Passenger (Full View)**: criticality AND handling requirements, timestamps, full visibility
+   - **Insurer/Support**: criticality only (for claims), NO handling specifics or timestamps
+   - **Operations**: handling requirements only (for logistics), NO criticality or personal data
+3. **Expiring share links:**
+   - POST `/api/governance/travel/baggage/share` creates time-limited link
+   - Share ID format: `SHR-XXXXXXXXXXXX` (12 hex chars)
+   - Default expiry: 48 hours (configurable 1-168 hours)
+   - Max 10 accesses per link
+4. **PDF/Download support:**
+   - GET `/api/governance/travel/baggage/evidence-pack/pdf-content` returns PDF-ready content
+   - Text file download with bounded disclosure preserved
+   - Includes summary, items, custody chain, disclosure notice
+5. **Backend implementation:**
+   - New models: ShareAudienceType, BaggageShareLink, SharedBaggageItem, SharedCustodyRecord, SharedEvidenceSummary, SharedBaggageEvidencePack
+   - TravelDemoService.create_baggage_share_link(), get_shared_evidence_pack(), generate_evidence_pdf_content()
+   - API endpoints: /share (POST), /evidence-pack (GET), /evidence-pack/pdf-content (GET)
+6. **Frontend implementation:**
+   - ShareEvidencePackModal component
+   - Audience selection cards with descriptions
+   - Preview/Share Link tabs
+   - Copy link button, Download Evidence Pack button
+7. **Key proof points:**
+   - Bounded disclosure preserved across all audiences
+   - Passenger sees all, Insurer sees criticality, Operations sees handling
+   - Business-facing, readable interface
+   - No raw receipts or unnecessary personal data exposed
+8. **Testing:** 100% pass rate (18 backend tests, all frontend tests passed)
+
 ## Federation Policy References
 - F-1: All federated decisions require at least one Katlas trust anchor
 - F-2: Malicious contributions must be excluded before coordination
