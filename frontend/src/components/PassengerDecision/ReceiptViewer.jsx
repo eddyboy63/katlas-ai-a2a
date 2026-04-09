@@ -122,7 +122,8 @@ const ReceiptDetail = ({ runId, onBack }) => {
       }
     };
     loadReceipt();
-  }, [runId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [runId]); // API_URL is a module constant
 
   if (loading) {
     return (

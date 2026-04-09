@@ -297,7 +297,7 @@ class TestWorkflowStructure:
             assert record.get('custodian_role') == 'passenger', \
                 f"Custodian should be passenger, got {record.get('custodian_role')}"
             assert record.get('custodian_id') == 'passenger_wallet', \
-                f"Custodian ID should be passenger_wallet"
+                "Custodian ID should be passenger_wallet"
         
         print("✓ Workflow has custody records with passenger as custodian")
     
@@ -314,7 +314,7 @@ class TestWorkflowStructure:
         for step in steps:
             assert step.get('receipt_generated', False), \
                 f"Step should have receipt_generated=True: {step.get('step_id')}"
-            assert 'receipt_hash' in step, f"Step should have receipt_hash"
+            assert 'receipt_hash' in step, "Step should have receipt_hash"
         
         print("✓ Workflow has governance steps with receipts")
     
