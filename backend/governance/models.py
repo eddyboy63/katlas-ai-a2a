@@ -1,0 +1,269 @@
+"""
+Unified Governance Models for KATLAS Demonstrators
+
+These models support both Assisted Travel and Assisted Patient workflows
+using the same underlying governance pattern: Custody, Authority, Receipts.
+"""
+
+from pydantic import BaseModel, Field
+from typing import List, Optional, Dict, Any
+from enum import Enum
+from datetime import datetime
+
+
+class WorkflowDomain(str, Enum):
+    """Domain identifier for governance workflows."""
+    ASSISTED_TRAVEL = "assisted_travel"
+    ASSISTED_PATIENT = "assisted_patient"
+
+
+class ActorRole(str, Enum):
+    """Roles that can participate in governed workflows."""
+    # Travel roles
+    PASSENGER = "passenger"
+    STATION_STAFF = "station_staff"
+    TRAIN_OPERATOR = "train_operator"
+    ASSISTANCE_COORDINATOR = "assistance_coordinator"
+    
+    # Patient roles
+    PATIENT = "patient"
+    GP = "general_practitioner"
+    SPECIALIST = "specialist"
+    CARE_COORDINATOR = "care_coordinator"
+    NURSE = "nurse"
+    
+    # Common roles
+    SYSTEM = "system"
+    REVIEWER = "reviewer"
+
+
+class GovernanceGateType(str, Enum):
+    """Types of governance gates in workflows."""
+    # Common gates
+    IDENTITY_VERIFICATION = "identity_verification"
+    AUTHORITY_CHECK = "authority_check"
+    CONSENT_CHECK = "consent_check"
+    DISCLOSURE_GATE = "disclosure_gate"
+    HANDOFF_CONFIRMATION = "handoff_confirmation"
+    EXCEPTION_ESCALATION = "exception_escalation"
+    
+    # Travel-specific
+    JOURNEY_VALIDATION = "journey_validation"
+    ASSISTANCE_REQUEST = "assistance_request"
+    STATION_READINESS = "station_readiness"
+    OPERATOR_CONFIRMATION = "operator_confirmation"
+    
+    # Patient-specific
+    REFERRAL_ENTRY = "referral_entry"
+    PATHWAY_ASSIGNMENT = "pathway_assignment"
+    CLINICAL_REVIEW = "clinical_review"
+    APPOINTMENT_READINESS = "appointment_readiness"
+    DISCHARGE_HANDOFF = "discharge_handoff"
+
+
+class CustodyRecord(BaseModel):
+    """Records who holds custody of specific data."""
+    data_type: str
+    custodian_role: ActorRole
+    custodian_id: str
+    purpose: str
+    retained_locally: bool = True
+    disclosure_reason: Optional[str] = None
+    disclosed_to: Optional[str] = None
+
+
+class AuthorityGrant(BaseModel):
+    """Records authority to perform specific actions."""
+    action: str
+    granted_to_role: ActorRole
+    granted_by: str
+    purpose_constraint: str
+    scope_constraint: str
+    expires_at: Optional[str] = None
+    revoked: bool = False
+
+
+class GovernedHandoff(BaseModel):
+    """Records a governed handoff between actors."""
+    handoff_id: str
+    from_actor: str
+    from_role: ActorRole
+    to_actor: str
+    to_role: ActorRole
+    purpose: str
+    minimum_disclosure: List[str]
+    excluded_from_disclosure: List[str]
+    acknowledgment_required: bool
+    acknowledged: bool = False
+    acknowledged_at: Optional[str] = None
+    receipt_hash: Optional[str] = None
+
+
+class GovernanceStep(BaseModel):
+    """A single step in the governance workflow."""
+    step_id: str
+    step_number: int
+    gate_type: GovernanceGateType
+    timestamp: str
+    actor_role: ActorRole
+    actor_id: str
+    
+    # What was checked
+    authority_checked: str
+    scope_verified: str
+    
+    # What was disclosed
+    information_requested: List[str]
+    information_disclosed: List[str]
+    information_withheld: List[str]
+    disclosure_reason: str
+    
+    # Outcome
+    gate_passed: bool
+    outcome: str
+    exception_raised: bool = False
+    exception_reason: Optional[str] = None
+    
+    # Receipt
+    receipt_generated: bool
+    receipt_hash: Optional[str] = None
+
+
+class WorkflowState(BaseModel):
+    """Current state of a governed workflow."""
+    workflow_id: str
+    domain: WorkflowDomain
+    created_at: str
+    updated_at: str
+    
+    # User identity (minimal)
+    user_role: ActorRole
+    user_reference: str  # Non-identifying reference
+    
+    # Current state
+    current_step: str
+    status: str
+    next_expected_action: str
+    
+    # Governance trail
+    custody_records: List[CustodyRecord]
+    authority_grants: List[AuthorityGrant]
+    governance_steps: List[GovernanceStep]
+    handoffs: List[GovernedHandoff]
+    
+    # Summary for user
+    user_visible_summary: str
+    shared_with_summary: str
+
+
+class UserMessage(BaseModel):
+    """A message in the user chat interface."""
+    message_id: str
+    timestamp: str
+    sender: str
+    sender_role: ActorRole
+    content: str
+    is_user: bool
+    is_system: bool = False
+    governance_note: Optional[str] = None
+
+
+class DocumentRecord(BaseModel):
+    """Record of a document in the workflow."""
+    document_id: str
+    document_type: str
+    title: str
+    uploaded_by: ActorRole
+    uploaded_at: str
+    custody_holder: ActorRole
+    shared_with: List[ActorRole]
+    purpose: str
+    summary: Optional[str] = None
+
+
+# Travel-specific models
+
+class JourneyDetails(BaseModel):
+    """Journey details for travel workflow."""
+    journey_id: str
+    origin: str
+    destination: str
+    departure_time: str
+    arrival_time: str
+    service_type: str
+    ticket_reference: str
+    assistance_required: List[str]
+    accessibility_needs: List[str]
+
+
+class AssistanceRequest(BaseModel):
+    """Assistance request for travel workflow."""
+    request_id: str
+    request_type: str
+    description: str
+    station: str
+    requested_at: str
+    status: str
+    assigned_to: Optional[str] = None
+    confirmed_at: Optional[str] = None
+
+
+# Patient-specific models
+
+class CarePathway(BaseModel):
+    """Care pathway for patient workflow."""
+    pathway_id: str
+    pathway_type: str
+    primary_condition: str
+    referring_clinician: str
+    referred_at: str
+    current_stage: str
+    expected_milestones: List[str]
+    completed_milestones: List[str]
+
+
+class Appointment(BaseModel):
+    """Appointment record for patient workflow."""
+    appointment_id: str
+    appointment_type: str
+    with_role: ActorRole
+    scheduled_for: str
+    location: str
+    status: str
+    purpose: str
+    preparation_notes: Optional[str] = None
+
+
+class ReferralRecord(BaseModel):
+    """Referral record for patient workflow."""
+    referral_id: str
+    from_clinician: str
+    from_role: ActorRole
+    to_clinician: str
+    to_role: ActorRole
+    reason: str
+    urgency: str
+    sent_at: str
+    acknowledged_at: Optional[str] = None
+    minimum_disclosure: List[str]
+
+
+# Response models for API
+
+class TravelDemoState(BaseModel):
+    """Complete state for travel demo."""
+    workflow: WorkflowState
+    journey: JourneyDetails
+    assistance_requests: List[AssistanceRequest]
+    messages: List[UserMessage]
+    documents: List[DocumentRecord]
+
+
+class PatientDemoState(BaseModel):
+    """Complete state for patient demo."""
+    workflow: WorkflowState
+    pathway: CarePathway
+    appointments: List[Appointment]
+    referrals: List[ReferralRecord]
+    messages: List[UserMessage]
+    documents: List[DocumentRecord]

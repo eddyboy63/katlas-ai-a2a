@@ -1,0 +1,104 @@
+"""
+API Routes for Unified Governance Demonstrators
+
+Provides endpoints for both Assisted Travel and Assisted Patient demos,
+demonstrating the same governance substrate across different domains.
+"""
+
+from fastapi import APIRouter, HTTPException
+from .service import get_travel_service, get_patient_service
+
+
+router = APIRouter(prefix="/governance", tags=["governance"])
+
+
+# ============== TRAVEL DEMO ENDPOINTS ==============
+
+@router.get("/travel/demo")
+async def get_travel_demo():
+    """
+    Get the Assisted Travel Advisor demo state.
+    
+    Returns a complete scenario showing:
+    - User-facing journey and assistance details
+    - Governance steps with authority checks and disclosures
+    - Custody records showing who holds what data
+    - Handoffs between actors with minimum disclosure
+    """
+    service = get_travel_service()
+    state = service.create_demo_scenario()
+    
+    return {
+        "domain": "assisted_travel",
+        "workflow": state.workflow.model_dump(),
+        "journey": state.journey.model_dump(),
+        "assistance_requests": [r.model_dump() for r in state.assistance_requests],
+        "messages": [m.model_dump() for m in state.messages],
+        "documents": [d.model_dump() for d in state.documents]
+    }
+
+
+# ============== PATIENT DEMO ENDPOINTS ==============
+
+@router.get("/patient/demo")
+async def get_patient_demo():
+    """
+    Get the Assisted Patient Advisor demo state.
+    
+    Returns a complete scenario showing:
+    - User-facing care pathway and appointments
+    - Governance steps with authority checks and disclosures
+    - Custody records showing who holds what data
+    - Handoffs between clinicians with minimum disclosure
+    """
+    service = get_patient_service()
+    state = service.create_demo_scenario()
+    
+    return {
+        "domain": "assisted_patient",
+        "workflow": state.workflow.model_dump(),
+        "pathway": state.pathway.model_dump(),
+        "appointments": [a.model_dump() for a in state.appointments],
+        "referrals": [r.model_dump() for r in state.referrals],
+        "messages": [m.model_dump() for m in state.messages],
+        "documents": [d.model_dump() for d in state.documents]
+    }
+
+
+# ============== SHARED INFO ENDPOINT ==============
+
+@router.get("/info")
+async def get_governance_info():
+    """
+    Get information about the governance substrate.
+    
+    Explains how the same CAR model supports both workflows.
+    """
+    return {
+        "substrate": "KATLAS Governance Substrate",
+        "model": "Custody, Authority, Receipts (CAR)",
+        "description": "Run-time operational governance for multi-actor workflows",
+        "domains": [
+            {
+                "id": "assisted_travel",
+                "name": "Assisted Travel Advisor",
+                "description": "Governs assistance requests, operator coordination, and station handoffs",
+                "actors": ["Passenger", "Station Staff", "Train Operator", "Assistance Coordinator"],
+                "gates": ["Assistance Request", "Journey Validation", "Station Readiness", "Operator Confirmation"]
+            },
+            {
+                "id": "assisted_patient",
+                "name": "Assisted Patient Advisor",
+                "description": "Governs referrals, clinical handoffs, and care pathway coordination",
+                "actors": ["Patient", "GP", "Specialist", "Care Coordinator", "Nurse"],
+                "gates": ["Referral Entry", "Consent Check", "Clinical Review", "Appointment Readiness", "Discharge Handoff"]
+            }
+        ],
+        "shared_principles": [
+            "Data remains with the responsible custodian unless governed disclosure is necessary",
+            "Authority is checked at run time before action, not reconstructed afterwards",
+            "Minimum necessary information is disclosed for each handoff",
+            "Each material step produces an attributable receipt",
+            "The same governance pattern applies across different workflow domains"
+        ]
+    }

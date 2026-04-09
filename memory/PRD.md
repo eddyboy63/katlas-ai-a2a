@@ -184,6 +184,44 @@ Integrate KATLASNET as the external CAR layer (Custody, Authority, Receipts) int
    - `GET /api/passenger/receipts/filters/options` - Get available filter values
 9. Testing: All backend and frontend tests passed
 
+### Phase 7 - Unified Governance Demonstrators (2026-04-07)
+1. **Two parallel demos on same KATLAS substrate:**
+   - Assisted Travel Advisor (`/demos/travel`)
+   - Assisted Patient Advisor (`/demos/patient`)
+2. **Shared governance models** in `/backend/governance/`:
+   - `models.py`: Unified models for WorkflowState, GovernanceStep, GovernedHandoff, CustodyRecord
+   - `service.py`: GovernanceEngine with CAR model implementation
+   - `routes.py`: API endpoints for both demos
+3. **User-facing interfaces:**
+   - Chat/prompt box with governance notes
+   - Journey/Pathway summary with progress tracking
+   - Documents with sharing indicators
+   - Assistance requests / Appointments
+   - "What's been shared" transparency panel
+4. **Reviewer/Operator view** (toggle "Show Governance"):
+   - Data Custody records (who holds what)
+   - Governance Steps with authority checks
+   - Disclosed vs Withheld information
+   - Governed Handoffs with minimum disclosure
+   - Receipt hashes for each step
+5. **Travel-specific workflow gates:**
+   - Assistance Request, Journey Validation, Station Readiness, Operator Confirmation
+6. **Patient-specific workflow gates:**
+   - Referral Entry, Consent Check, Clinical Review, Appointment Readiness
+7. **Demo Landing Page** (`/demos`):
+   - "Two Workflows, One Governance Substrate"
+   - Shared Governance Pattern explanation
+   - Links to both demos
+8. **API Endpoints:**
+   - `GET /api/governance/info` - Substrate info and domain descriptions
+   - `GET /api/governance/travel/demo` - Travel demo state
+   - `GET /api/governance/patient/demo` - Patient demo state
+9. **Design principles:**
+   - Calm, humane user interfaces
+   - KATLAS language: custody, authority, receipts
+   - No blockchain/ledger language
+   - Same substrate, different role maps
+
 ## Federation Policy References
 - F-1: All federated decisions require at least one Katlas trust anchor
 - F-2: Malicious contributions must be excluded before coordination
