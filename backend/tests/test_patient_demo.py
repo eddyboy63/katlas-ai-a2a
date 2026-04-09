@@ -239,7 +239,7 @@ class TestWorkflowState:
         assert len(steps) >= 6, f"Expected at least 6 governance steps, got {len(steps)}"
         
         for step in steps:
-            assert step.get('receipt_generated') == True, "Step should have receipt_generated=True"
+            assert step.get('receipt_generated') is True, "Step should have receipt_generated=True"
             assert 'receipt_hash' in step, "Step missing receipt_hash"
         
         print(f"✓ Workflow has {len(steps)} governance steps with receipts")

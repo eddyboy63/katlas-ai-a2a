@@ -189,7 +189,8 @@ export default function FederationAdmin() {
       }
     };
     fetchData();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Intentionally empty - load once on mount
 
   const runScenario = async () => {
     if (!selectedScenario) return;

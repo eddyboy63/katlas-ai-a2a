@@ -332,7 +332,8 @@ export default function RedTeamAdmin() {
       }
     };
     fetchData();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Intentionally empty - load once on mount
 
   const toggleCase = (caseId) => {
     setSelectedCases(prev => 

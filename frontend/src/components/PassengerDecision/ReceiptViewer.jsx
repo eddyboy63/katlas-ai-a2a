@@ -369,7 +369,8 @@ const ReceiptViewer = () => {
       }
     };
     loadOptions();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Intentionally empty - load once on mount
 
   // Search receipts
   const searchReceipts = useCallback(async () => {

@@ -127,7 +127,8 @@ const ScenarioLab = () => {
       }
     };
     loadData();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Intentionally empty - load once on mount
   
   const runScenario = useCallback(async () => {
     setLoading(true);

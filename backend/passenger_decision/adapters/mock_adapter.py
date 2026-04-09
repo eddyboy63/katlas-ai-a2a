@@ -3,6 +3,11 @@ Mock UK Rail Adapter
 
 Provides simulated train data for the demonstrator.
 Data is realistic and based on typical UK intercity rail patterns.
+
+SECURITY NOTE: This adapter uses Python's `random` module for generating
+mock/demo data only. This is NOT cryptographically secure random.
+Do NOT use this adapter or its patterns for any security-sensitive
+operations. For production security needs, use `secrets.SystemRandom()`.
 """
 
 import random
@@ -14,6 +19,9 @@ from .base_adapter import BaseRailAdapter
 class MockUKRailAdapter(BaseRailAdapter):
     """
     Mock adapter providing simulated UK rail data.
+    
+    NOTE: Uses `random` module for demo data generation only.
+    Not suitable for security-sensitive operations.
     
     Simulates three operators on the London-Manchester route:
     - Avanti West Coast: Premium service, generally reliable

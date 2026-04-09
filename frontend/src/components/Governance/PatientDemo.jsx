@@ -353,7 +353,8 @@ const AssistedPatientDemo = () => {
       }
     };
     loadDemo();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Intentionally empty - load once on mount, API_URL is a module constant
 
   if (loading) {
     return (
