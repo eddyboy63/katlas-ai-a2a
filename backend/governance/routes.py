@@ -6,7 +6,7 @@ demonstrating the same governance substrate across different domains.
 """
 
 from fastapi import APIRouter, HTTPException
-from .service import get_travel_service, get_patient_service
+from .service import get_travel_service, get_patient_service, get_cps_service
 
 
 router = APIRouter(prefix="/governance", tags=["governance"])
@@ -102,6 +102,13 @@ async def get_governance_info():
                 "description": "Governs referrals, clinical handoffs, and care pathway coordination",
                 "actors": ["Patient", "GP", "Specialist", "Care Coordinator", "Nurse"],
                 "gates": ["Referral Entry", "Consent Check", "Clinical Review", "Appointment Readiness", "Discharge Handoff"]
+            },
+            {
+                "id": "cps_brief_allocation",
+                "name": "CPS Brief & Advocate Allocation",
+                "description": "Governs advocate validation, brief sharing, and allocation decisions",
+                "actors": ["CPS Case Officer", "Reviewing Manager", "Credentials Reviewer", "Allocation Officer", "Qualified Advocate"],
+                "gates": ["Credential Submission", "Eligibility Verification", "Scope Approval", "Brief Preparation", "Brief Sharing", "Allocation Update", "Conflict Review"]
             }
         ],
         "shared_principles": [
@@ -111,4 +118,40 @@ async def get_governance_info():
             "Each material step produces an attributable receipt",
             "The same governance pattern applies across different workflow domains"
         ]
+    }
+
+
+# ============== CPS DEMO ENDPOINTS ==============
+
+@router.get("/cps/demo")
+async def get_cps_demo():
+    """
+    Get the CPS Brief & Advocate Allocation demo state.
+    
+    Proves governed custody, authority, and receipts for:
+    - Advocate validation (credentials reviewed, scope approved)
+    - Scoped brief sharing (exclusions visible)
+    - Attributable allocation updates (conflicts flagged)
+    
+    Returns scenario for R v Mitchell showing:
+    - Scoped document bundles with custody locations
+    - Actor access grants showing bounded disclosure
+    - Allocation record with conflict flags
+    - Receipt pack documenting all governed actions
+    - Governed message thread showing update flow
+    """
+    service = get_cps_service()
+    state = service.create_demo_scenario()
+    
+    return {
+        "domain": "cps_brief_allocation",
+        "case_reference": state.case_reference,
+        "case_title": state.case_title,
+        "advocate_profile": state.advocate_profile.model_dump(),
+        "bundles": [b.model_dump() for b in state.bundles],
+        "actor_access_grants": [g.model_dump() for g in state.actor_access_grants],
+        "allocation_record": state.allocation_record.model_dump(),
+        "receipt_pack": [r.model_dump() for r in state.receipt_pack],
+        "messages": [m.model_dump() for m in state.messages],
+        "workflow": state.workflow.model_dump()
     }

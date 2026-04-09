@@ -18,7 +18,10 @@ from .models import (
     JourneyProvenanceLevel, JourneyCredential, ActorAccessGrant,
     DisruptionNotice, JourneyReceiptEntry, SharingStatus,
     CarePathway, Appointment, ReferralRecord, PatientDemoState,
-    ProvenanceLevel, WalletCredential, DataRequest, ReceiptPackEntry
+    ProvenanceLevel, WalletCredential, DataRequest, ReceiptPackEntry,
+    BundleType, CustodyLocation, ValidationStatus, CaseBundle,
+    AdvocateProfile, CPSActorAccessGrant, AllocationRecord,
+    CPSReceiptEntry, CPSDemoState
 )
 
 
@@ -1380,6 +1383,7 @@ class PatientDemoService:
 _governance_engine: Optional[GovernanceEngine] = None
 _travel_service: Optional[TravelDemoService] = None
 _patient_service: Optional[PatientDemoService] = None
+_cps_service: Optional['CPSDemoService'] = None
 
 
 def get_governance_engine() -> GovernanceEngine:
@@ -1401,3 +1405,584 @@ def get_patient_service() -> PatientDemoService:
     if _patient_service is None:
         _patient_service = PatientDemoService(get_governance_engine())
     return _patient_service
+
+
+def get_cps_service() -> 'CPSDemoService':
+    global _cps_service
+    if _cps_service is None:
+        _cps_service = CPSDemoService(get_governance_engine())
+    return _cps_service
+
+
+class CPSDemoService:
+    """
+    Service for the CPS Brief & Advocate Allocation demonstrator.
+    
+    Proves governed custody, authority, and receipts for:
+    - Advocate validation
+    - Scoped brief sharing
+    - Attributable allocation updates
+    """
+    
+    def __init__(self, engine: GovernanceEngine):
+        self.engine = engine
+        self.demo_states: Dict[str, CPSDemoState] = {}
+    
+    def _generate_receipt_id(self, prefix: str = "RCP") -> str:
+        """Generate a human-readable receipt ID."""
+        return f"{prefix}-{uuid.uuid4().hex[:8].upper()}"
+    
+    def _generate_episode_ref(self, case_ref: str, episode: str) -> str:
+        """Generate a case episode reference."""
+        return f"{case_ref}-{episode.upper()[:4]}-{uuid.uuid4().hex[:4].upper()}"
+    
+    def create_demo_scenario(self) -> CPSDemoState:
+        """
+        Create the CPS Brief & Allocation demo scenario.
+        
+        Three governed episodes:
+        1. Advocate Validation - credentials reviewed, scope approved
+        2. Governed Brief Sharing - scoped bundle shared, exclusions visible
+        3. Allocation Update - assignment attributed, conflict flagged
+        """
+        
+        case_reference = "CPS-2026-MIT-0042"
+        case_title = "R v Mitchell"
+        workflow_id = f"CPS-{uuid.uuid4().hex[:8].upper()}"
+        timestamp = datetime.now(timezone.utc).isoformat()
+        
+        # Advocate profile
+        advocate_profile = AdvocateProfile(
+            advocate_id=f"ADV-{uuid.uuid4().hex[:6]}",
+            name="Helena Okonkwo",
+            role="Barrister",
+            bar_registration="BAR-2018-7842",
+            chambers="Crown Chambers, London",
+            practice_areas=["Criminal Law", "Crown Court Advocacy", "Serious Crime"],
+            validation_status=ValidationStatus.SCOPE_APPROVED,
+            scope_restrictions=[],
+            last_validated=timestamp,
+            validated_by="James Wright",
+            validated_by_role=ActorRole.CPS_REVIEWING_MANAGER
+        )
+        
+        # Document bundles - scoped, not monolithic
+        bundles = [
+            CaseBundle(
+                bundle_id=f"BDL-{uuid.uuid4().hex[:6]}",
+                bundle_type=BundleType.ADVOCATE_CREDENTIALS,
+                title="Advocate Credentials Bundle",
+                issuer="Helena Okonkwo",
+                issuer_role=ActorRole.QUALIFIED_ADVOCATE,
+                custody_location=CustodyLocation.CPS_INTERNAL_REVIEW,
+                custody_holder="CPS Credentials Review",
+                authority_scope="Validation of eligibility for Crown Court prosecution work",
+                current_access=["CPS Credentials Reviewer", "Panel Validation Officer", "Reviewing Manager"],
+                excluded_materials=["Personal financial records", "Unrelated case history"],
+                purpose="Advocate validation for CPS panel",
+                case_reference=case_reference,
+                issued_at=timestamp
+            ),
+            CaseBundle(
+                bundle_id=f"BDL-{uuid.uuid4().hex[:6]}",
+                bundle_type=BundleType.BRIEF,
+                title=f"Brief Bundle: {case_title}",
+                issuer="Sarah Chen",
+                issuer_role=ActorRole.CPS_CASE_OFFICER,
+                custody_location=CustodyLocation.SHARED_SCOPED_ACCESS,
+                custody_holder="CPS Case Management",
+                authority_scope="Prosecution preparation for Crown Court hearing",
+                current_access=["Helena Okonkwo (Qualified Advocate)", "Sarah Chen (Case Officer)"],
+                excluded_materials=["Witness protection details", "Parallel investigation notes", "Internal CPS strategy"],
+                purpose="Prosecution preparation for R v Mitchell",
+                case_reference=case_reference,
+                issued_at=timestamp
+            ),
+            CaseBundle(
+                bundle_id=f"BDL-{uuid.uuid4().hex[:6]}",
+                bundle_type=BundleType.CASE_INSTRUCTION,
+                title="Case Instruction Bundle",
+                issuer="CPS Legal Team",
+                issuer_role=ActorRole.CPS_CASE_OFFICER,
+                custody_location=CustodyLocation.HELD_BY_CPS,
+                custody_holder="CPS Case Management",
+                authority_scope="Internal case management and strategy",
+                current_access=["Sarah Chen (Case Officer)", "James Wright (Reviewing Manager)"],
+                excluded_materials=[],
+                purpose="CPS internal case coordination",
+                case_reference=case_reference,
+                issued_at=timestamp
+            ),
+            CaseBundle(
+                bundle_id=f"BDL-{uuid.uuid4().hex[:6]}",
+                bundle_type=BundleType.ALLOCATION_UPDATE,
+                title="Allocation Update Bundle",
+                issuer="Marcus Thompson",
+                issuer_role=ActorRole.ALLOCATION_OFFICER,
+                custody_location=CustodyLocation.HELD_BY_CPS,
+                custody_holder="CPS Operations",
+                authority_scope="Court session scheduling and advocate assignment",
+                current_access=["Marcus Thompson (Allocation Officer)", "James Wright (Reviewing Manager)"],
+                excluded_materials=["Other advocate availability", "Unrelated case assignments"],
+                purpose="Court allocation for R v Mitchell",
+                case_reference=case_reference,
+                issued_at=timestamp
+            ),
+            CaseBundle(
+                bundle_id=f"BDL-{uuid.uuid4().hex[:6]}",
+                bundle_type=BundleType.RECEIPTS,
+                title="Update Receipts Bundle",
+                issuer="CPS Governance",
+                issuer_role=ActorRole.CPS_REVIEWING_MANAGER,
+                custody_location=CustodyLocation.SHARED_SCOPED_ACCESS,
+                custody_holder="CPS Governance",
+                authority_scope="Audit trail for case actions",
+                current_access=["All authorised case participants"],
+                excluded_materials=[],
+                purpose="Attributable evidence of all governed actions",
+                case_reference=case_reference,
+                issued_at=timestamp
+            )
+        ]
+        
+        # Actor access grants - who sees what
+        actor_access_grants = [
+            CPSActorAccessGrant(
+                actor_name="Sarah Chen",
+                actor_role=ActorRole.CPS_CASE_OFFICER,
+                bundles_accessible=["Brief Bundle", "Case Instruction Bundle", "Allocation Update Bundle", "Update Receipts Bundle"],
+                bundles_excluded=["Advocate personal credentials"],
+                purpose="Case preparation and coordination",
+                authority_basis="CPS Case Officer for R v Mitchell"
+            ),
+            CPSActorAccessGrant(
+                actor_name="James Wright",
+                actor_role=ActorRole.CPS_REVIEWING_MANAGER,
+                bundles_accessible=["Advocate Credentials Bundle", "Brief Bundle", "Case Instruction Bundle", "Allocation Update Bundle", "Update Receipts Bundle"],
+                bundles_excluded=[],
+                purpose="Review and approval authority",
+                authority_basis="CPS Reviewing Manager with oversight responsibility"
+            ),
+            CPSActorAccessGrant(
+                actor_name="Helena Okonkwo",
+                actor_role=ActorRole.QUALIFIED_ADVOCATE,
+                bundles_accessible=["Brief Bundle (scoped)", "Update Receipts Bundle (own actions)"],
+                bundles_excluded=["Case Instruction Bundle", "Allocation Update Bundle", "Witness protection details", "Internal CPS strategy"],
+                purpose="Prosecution preparation",
+                authority_basis="Qualified advocate assigned to R v Mitchell"
+            ),
+            CPSActorAccessGrant(
+                actor_name="Marcus Thompson",
+                actor_role=ActorRole.ALLOCATION_OFFICER,
+                bundles_accessible=["Allocation Update Bundle", "Advocate availability summary"],
+                bundles_excluded=["Brief Bundle contents", "Case Instruction Bundle", "Detailed advocate credentials"],
+                purpose="Court allocation and scheduling",
+                authority_basis="Allocation Officer for Crown Court listings"
+            )
+        ]
+        
+        # Allocation record
+        allocation_record = AllocationRecord(
+            allocation_id=f"ALLOC-{uuid.uuid4().hex[:6]}",
+            case_reference=case_reference,
+            court_session="Crown Court, Court 4, 15 April 2026, 10:00",
+            assigned_advocate="Helena Okonkwo",
+            assigned_at=timestamp,
+            assigned_by="Marcus Thompson",
+            assigned_by_role=ActorRole.ALLOCATION_OFFICER,
+            status="Confirmed with conflict noted",
+            conflict_flags=["Scheduling conflict: Advocate has 14:00 commitment same day"],
+            notes="Conflict acknowledged by Reviewing Manager. Morning session expected to conclude by 13:00."
+        )
+        
+        # Receipt pack - 7 governed actions
+        receipt_pack = [
+            CPSReceiptEntry(
+                action="Credentials Submitted",
+                actor="Helena Okonkwo",
+                actor_role=ActorRole.QUALIFIED_ADVOCATE,
+                timestamp=timestamp,
+                case_reference=case_reference,
+                case_episode_ref=self._generate_episode_ref(case_reference, "CRED"),
+                data_involved=["Bar registration", "Practice certificates", "Professional indemnity"],
+                data_withheld=["Personal financial records", "Unrelated case history"],
+                purpose="Submit credentials for CPS panel validation",
+                outcome="Credentials received for review",
+                receipt_id=self._generate_receipt_id("RCP")
+            ),
+            CPSReceiptEntry(
+                action="Eligibility Verified",
+                actor="CPS Credentials Reviewer",
+                actor_role=ActorRole.CPS_CREDENTIALS_REVIEWER,
+                timestamp=timestamp,
+                case_reference=case_reference,
+                case_episode_ref=self._generate_episode_ref(case_reference, "ELIG"),
+                data_involved=["Bar registration confirmed", "Insurance valid", "No disciplinary flags"],
+                data_withheld=["Internal review criteria", "Other applicant details"],
+                purpose="Verify advocate eligibility for Crown Court work",
+                outcome="Eligibility confirmed",
+                receipt_id=self._generate_receipt_id("RCP")
+            ),
+            CPSReceiptEntry(
+                action="Scope Approved",
+                actor="James Wright",
+                actor_role=ActorRole.CPS_REVIEWING_MANAGER,
+                timestamp=timestamp,
+                case_reference=case_reference,
+                case_episode_ref=self._generate_episode_ref(case_reference, "APPR"),
+                data_involved=["Advocate approved for Crown Court matters", "No scope restrictions"],
+                data_withheld=["Internal approval rationale"],
+                purpose="Approve advocate scope for CPS prosecution work",
+                outcome="Advocate approved for Crown Court prosecution",
+                receipt_id=self._generate_receipt_id("RCP")
+            ),
+            CPSReceiptEntry(
+                action="Brief Bundle Prepared",
+                actor="Sarah Chen",
+                actor_role=ActorRole.CPS_CASE_OFFICER,
+                timestamp=timestamp,
+                case_reference=case_reference,
+                case_episode_ref=self._generate_episode_ref(case_reference, "PREP"),
+                data_involved=["Charge summary", "Evidence schedule", "Witness statements (redacted)"],
+                data_withheld=["Witness protection details", "Parallel investigation notes"],
+                purpose="Prepare prosecution brief for R v Mitchell",
+                outcome="Brief bundle prepared for sharing",
+                receipt_id=self._generate_receipt_id("RCP")
+            ),
+            CPSReceiptEntry(
+                action="Brief Shared",
+                actor="Sarah Chen",
+                actor_role=ActorRole.CPS_CASE_OFFICER,
+                timestamp=timestamp,
+                case_reference=case_reference,
+                case_episode_ref=self._generate_episode_ref(case_reference, "SHRD"),
+                data_involved=["Brief bundle shared with Helena Okonkwo", "Scoped access for prosecution preparation"],
+                data_withheld=["Witness protection details", "Internal CPS strategy", "Parallel investigation notes"],
+                purpose="Share brief with qualified advocate for prosecution preparation",
+                outcome="Advocate received brief under scoped access",
+                receipt_id=self._generate_receipt_id("RCP")
+            ),
+            CPSReceiptEntry(
+                action="Allocation Updated",
+                actor="Marcus Thompson",
+                actor_role=ActorRole.ALLOCATION_OFFICER,
+                timestamp=timestamp,
+                case_reference=case_reference,
+                case_episode_ref=self._generate_episode_ref(case_reference, "ALOC"),
+                data_involved=["Court session: Crown Court, Court 4, 15 April", "Advocate: Helena Okonkwo"],
+                data_withheld=["Other advocate availability", "Unrelated case assignments"],
+                purpose="Assign advocate to court session",
+                outcome="Allocation confirmed with conflict flag",
+                receipt_id=self._generate_receipt_id("RCP")
+            ),
+            CPSReceiptEntry(
+                action="Conflict Acknowledged",
+                actor="James Wright",
+                actor_role=ActorRole.CPS_REVIEWING_MANAGER,
+                timestamp=timestamp,
+                case_reference=case_reference,
+                case_episode_ref=self._generate_episode_ref(case_reference, "CONF"),
+                data_involved=["Scheduling conflict noted", "Morning session confirmed"],
+                data_withheld=["Advocate personal schedule details"],
+                purpose="Review and acknowledge allocation conflict",
+                outcome="Conflict acknowledged, allocation confirmed",
+                receipt_id=self._generate_receipt_id("RCP")
+            )
+        ]
+        
+        # Custody records for workflow
+        custody_records = [
+            CustodyRecord(
+                data_type="Advocate Credentials",
+                custodian_role=ActorRole.CPS_CREDENTIALS_REVIEWER,
+                custodian_id="cps_credentials_review",
+                purpose="Validation of advocate eligibility",
+                retained_locally=True,
+                disclosure_reason="Reviewed by CPS Credentials Reviewer",
+                disclosed_to="CPS Internal Review"
+            ),
+            CustodyRecord(
+                data_type="Brief Bundle",
+                custodian_role=ActorRole.CPS_CASE_OFFICER,
+                custodian_id="cps_case_management",
+                purpose="Prosecution preparation",
+                retained_locally=True,
+                disclosure_reason="Shared under scoped access for prosecution preparation",
+                disclosed_to="Helena Okonkwo (Qualified Advocate)"
+            ),
+            CustodyRecord(
+                data_type="Case Instruction Bundle",
+                custodian_role=ActorRole.CPS_CASE_OFFICER,
+                custodian_id="cps_case_management",
+                purpose="Internal case strategy",
+                retained_locally=True,
+                disclosure_reason=None,
+                disclosed_to=None
+            ),
+            CustodyRecord(
+                data_type="Allocation Update Bundle",
+                custodian_role=ActorRole.ALLOCATION_OFFICER,
+                custodian_id="cps_operations",
+                purpose="Court scheduling",
+                retained_locally=True,
+                disclosure_reason="Allocation details shared with case team",
+                disclosed_to="Case Officer, Reviewing Manager"
+            )
+        ]
+        
+        # Authority grants
+        authority_grants = [
+            AuthorityGrant(
+                action="Submit credentials for validation",
+                granted_to_role=ActorRole.QUALIFIED_ADVOCATE,
+                granted_by="CPS Panel Requirements",
+                purpose_constraint="Validation for CPS prosecution work",
+                scope_constraint="Own credentials only"
+            ),
+            AuthorityGrant(
+                action="Verify advocate eligibility",
+                granted_to_role=ActorRole.CPS_CREDENTIALS_REVIEWER,
+                granted_by="CPS Governance Policy",
+                purpose_constraint="Panel validation",
+                scope_constraint="Credentials submitted for review"
+            ),
+            AuthorityGrant(
+                action="Approve advocate scope",
+                granted_to_role=ActorRole.CPS_REVIEWING_MANAGER,
+                granted_by="CPS Management Authority",
+                purpose_constraint="Quality assurance",
+                scope_constraint="Advocates within assigned review area"
+            ),
+            AuthorityGrant(
+                action="Prepare and share briefs",
+                granted_to_role=ActorRole.CPS_CASE_OFFICER,
+                granted_by="Case Assignment",
+                purpose_constraint="Prosecution preparation",
+                scope_constraint="Assigned cases only, qualified advocates only"
+            ),
+            AuthorityGrant(
+                action="Update court allocations",
+                granted_to_role=ActorRole.ALLOCATION_OFFICER,
+                granted_by="CPS Operations",
+                purpose_constraint="Court scheduling",
+                scope_constraint="Approved advocates, assigned courts"
+            )
+        ]
+        
+        # Governance steps
+        steps = []
+        
+        # Episode 1: Advocate Validation
+        steps.append(self.engine.create_governance_step(
+            workflow_id=workflow_id,
+            gate_type=GovernanceGateType.CREDENTIAL_SUBMISSION,
+            actor_role=ActorRole.QUALIFIED_ADVOCATE,
+            actor_id="helena_okonkwo",
+            authority_checked="Advocate may submit credentials for panel validation",
+            scope_verified="Credentials relevant to Crown Court prosecution",
+            information_requested=["Credentials for validation"],
+            information_disclosed=["Bar registration", "Practice certificates", "Professional indemnity"],
+            information_withheld=["Personal financial records", "Unrelated case history"],
+            disclosure_reason="Credentials submitted for CPS review",
+            gate_passed=True,
+            outcome="Credentials received for review"
+        ))
+        
+        steps.append(self.engine.create_governance_step(
+            workflow_id=workflow_id,
+            gate_type=GovernanceGateType.ELIGIBILITY_VERIFICATION,
+            actor_role=ActorRole.CPS_CREDENTIALS_REVIEWER,
+            actor_id="cps_credentials_reviewer",
+            authority_checked="CPS Credentials Reviewer may verify eligibility",
+            scope_verified="Review within panel validation scope",
+            information_requested=["Bar registration status", "Insurance validity", "Disciplinary record"],
+            information_disclosed=["Eligibility confirmed"],
+            information_withheld=["Internal review criteria"],
+            disclosure_reason="Eligibility verified by CPS Credentials Reviewer",
+            gate_passed=True,
+            outcome="Eligibility confirmed"
+        ))
+        
+        steps.append(self.engine.create_governance_step(
+            workflow_id=workflow_id,
+            gate_type=GovernanceGateType.SCOPE_APPROVAL,
+            actor_role=ActorRole.CPS_REVIEWING_MANAGER,
+            actor_id="james_wright",
+            authority_checked="Reviewing Manager may approve advocate scope",
+            scope_verified="Approval within management authority",
+            information_requested=["Eligibility review outcome"],
+            information_disclosed=["Advocate approved for Crown Court matters"],
+            information_withheld=["Internal approval rationale"],
+            disclosure_reason="Scope approved by Reviewing Manager",
+            gate_passed=True,
+            outcome="Advocate approved for Crown Court prosecution"
+        ))
+        
+        # Episode 2: Governed Brief Sharing
+        steps.append(self.engine.create_governance_step(
+            workflow_id=workflow_id,
+            gate_type=GovernanceGateType.BRIEF_PREPARATION,
+            actor_role=ActorRole.CPS_CASE_OFFICER,
+            actor_id="sarah_chen",
+            authority_checked="Case Officer may prepare briefs for assigned cases",
+            scope_verified="Case assigned to this officer",
+            information_requested=[],
+            information_disclosed=["Brief bundle prepared"],
+            information_withheld=["Internal case strategy"],
+            disclosure_reason="Brief prepared for prosecution",
+            gate_passed=True,
+            outcome="Brief bundle prepared for sharing"
+        ))
+        
+        steps.append(self.engine.create_governance_step(
+            workflow_id=workflow_id,
+            gate_type=GovernanceGateType.BRIEF_SHARING,
+            actor_role=ActorRole.CPS_CASE_OFFICER,
+            actor_id="sarah_chen",
+            authority_checked="Case Officer may share briefs with qualified advocates",
+            scope_verified="Advocate validated and assigned to case",
+            information_requested=["Advocate validation status"],
+            information_disclosed=["Charge summary", "Evidence schedule", "Witness statements (redacted)"],
+            information_withheld=["Witness protection details", "Parallel investigation notes", "Internal CPS strategy"],
+            disclosure_reason="Brief shared for prosecution preparation",
+            gate_passed=True,
+            outcome="Advocate received brief under scoped access"
+        ))
+        
+        # Episode 3: Allocation Update
+        steps.append(self.engine.create_governance_step(
+            workflow_id=workflow_id,
+            gate_type=GovernanceGateType.ALLOCATION_UPDATE,
+            actor_role=ActorRole.ALLOCATION_OFFICER,
+            actor_id="marcus_thompson",
+            authority_checked="Allocation Officer may update court assignments",
+            scope_verified="Advocate approved, court within assigned area",
+            information_requested=["Advocate availability", "Court session details"],
+            information_disclosed=["Allocation: Crown Court, Court 4, 15 April"],
+            information_withheld=["Other advocate availability", "Unrelated assignments"],
+            disclosure_reason="Allocation updated for R v Mitchell",
+            gate_passed=True,
+            outcome="Allocation confirmed with conflict flag"
+        ))
+        
+        steps.append(self.engine.create_governance_step(
+            workflow_id=workflow_id,
+            gate_type=GovernanceGateType.CONFLICT_REVIEW,
+            actor_role=ActorRole.CPS_REVIEWING_MANAGER,
+            actor_id="james_wright",
+            authority_checked="Reviewing Manager may acknowledge allocation conflicts",
+            scope_verified="Review within management oversight",
+            information_requested=["Conflict details"],
+            information_disclosed=["Conflict acknowledged", "Morning session confirmed"],
+            information_withheld=["Advocate personal schedule"],
+            disclosure_reason="Conflict reviewed and acknowledged",
+            gate_passed=True,
+            outcome="Conflict acknowledged, allocation confirmed"
+        ))
+        
+        # Handoffs
+        handoffs = [
+            self.engine.create_handoff(
+                from_actor="Sarah Chen (Case Officer)",
+                from_role=ActorRole.CPS_CASE_OFFICER,
+                to_actor="Helena Okonkwo (Qualified Advocate)",
+                to_role=ActorRole.QUALIFIED_ADVOCATE,
+                purpose="Prosecution preparation for R v Mitchell",
+                minimum_disclosure=["Charge summary", "Evidence schedule", "Witness statements (redacted)"],
+                excluded_from_disclosure=["Witness protection details", "Parallel investigation notes", "Internal CPS strategy"],
+                acknowledgment_required=True
+            )
+        ]
+        handoffs[0] = self.engine.acknowledge_handoff(handoffs[0])
+        
+        # Workflow state
+        workflow = WorkflowState(
+            workflow_id=workflow_id,
+            domain=WorkflowDomain.CPS_BRIEF_ALLOCATION,
+            created_at=timestamp,
+            updated_at=timestamp,
+            user_role=ActorRole.CPS_CASE_OFFICER,
+            user_reference="CPS Case Team",
+            current_step="Allocation Confirmed",
+            status="Brief shared, allocation confirmed with conflict acknowledged",
+            next_expected_action="Advocate to confirm receipt and availability",
+            custody_records=custody_records,
+            authority_grants=authority_grants,
+            governance_steps=steps,
+            handoffs=handoffs,
+            user_visible_summary="Brief shared with Helena Okonkwo for R v Mitchell. Court allocation confirmed for 15 April. Scheduling conflict acknowledged.",
+            shared_with_summary="Brief bundle shared under scoped access. Witness protection details and internal strategy remain held by CPS."
+        )
+        
+        # Messages - governed update thread
+        messages = [
+            UserMessage(
+                message_id=f"MSG-{uuid.uuid4().hex[:6]}",
+                timestamp=timestamp,
+                sender="Sarah Chen",
+                sender_role=ActorRole.CPS_CASE_OFFICER,
+                content="Brief bundle prepared for R v Mitchell. Ready for sharing with assigned advocate.",
+                is_user=False,
+                governance_note="Brief prepared by Case Officer"
+            ),
+            UserMessage(
+                message_id=f"MSG-{uuid.uuid4().hex[:6]}",
+                timestamp=timestamp,
+                sender="James Wright",
+                sender_role=ActorRole.CPS_REVIEWING_MANAGER,
+                content="Helena Okonkwo validated and approved for Crown Court prosecution work. No scope restrictions.",
+                is_user=False,
+                governance_note="Advocate scope approved by Reviewing Manager"
+            ),
+            UserMessage(
+                message_id=f"MSG-{uuid.uuid4().hex[:6]}",
+                timestamp=timestamp,
+                sender="Sarah Chen",
+                sender_role=ActorRole.CPS_CASE_OFFICER,
+                content="Brief bundle shared with Helena Okonkwo. Witness protection details and internal strategy excluded from disclosure.",
+                is_user=False,
+                governance_note="Brief shared under scoped access"
+            ),
+            UserMessage(
+                message_id=f"MSG-{uuid.uuid4().hex[:6]}",
+                timestamp=timestamp,
+                sender="Helena Okonkwo",
+                sender_role=ActorRole.QUALIFIED_ADVOCATE,
+                content="Brief received. Reviewing materials for prosecution preparation.",
+                is_user=False,
+                governance_note="Advocate confirmed receipt"
+            ),
+            UserMessage(
+                message_id=f"MSG-{uuid.uuid4().hex[:6]}",
+                timestamp=timestamp,
+                sender="Marcus Thompson",
+                sender_role=ActorRole.ALLOCATION_OFFICER,
+                content="Allocation updated: Crown Court, Court 4, 15 April. Note: Advocate has 14:00 commitment same day.",
+                is_user=False,
+                governance_note="Allocation updated with conflict flag"
+            ),
+            UserMessage(
+                message_id=f"MSG-{uuid.uuid4().hex[:6]}",
+                timestamp=timestamp,
+                sender="James Wright",
+                sender_role=ActorRole.CPS_REVIEWING_MANAGER,
+                content="Conflict acknowledged. Morning session expected to conclude by 13:00. Allocation confirmed.",
+                is_user=False,
+                governance_note="Conflict reviewed and acknowledged"
+            )
+        ]
+        
+        state = CPSDemoState(
+            case_reference=case_reference,
+            case_title=case_title,
+            advocate_profile=advocate_profile,
+            bundles=bundles,
+            actor_access_grants=actor_access_grants,
+            allocation_record=allocation_record,
+            receipt_pack=receipt_pack,
+            messages=messages,
+            workflow=workflow
+        )
+        
+        self.demo_states[workflow_id] = state
+        return state

@@ -8,7 +8,8 @@ import {
   Layers,
   Lock,
   FileCheck,
-  Users
+  Users,
+  Scale
 } from 'lucide-react';
 
 const DemoCard = ({ icon: Icon, title, description, domain, href, color }) => (
@@ -68,7 +69,7 @@ const DemoLanding = () => {
           </div>
           
           <h1 className="text-4xl font-bold text-white mb-4">
-            Two Workflows, One Governance Substrate
+            Three Workflows, One Governance Substrate
           </h1>
           
           <p className="text-lg text-slate-400 max-w-3xl mx-auto">
@@ -82,22 +83,30 @@ const DemoLanding = () => {
       {/* Demo Cards */}
       <section className="pb-12">
         <div className="max-w-5xl mx-auto px-6">
-          <div className="grid md:grid-cols-2 gap-6">
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             <DemoCard
               icon={Train}
               title="Assisted Travel Advisor"
-              description="A wheelchair user requests assistance for their rail journey. See how station staff, operators, and coordinators work together with governed handoffs and minimum disclosure."
-              domain="Travel · Accessibility · Multi-operator coordination"
+              description="A wheelchair user requests assistance for their rail journey. See how station staff, operators, and coordinators work together with governed handoffs."
+              domain="Travel · Accessibility · Multi-operator"
               href="/demos/travel"
               color="cyan"
             />
             <DemoCard
               icon={Heart}
               title="Assisted Patient Advisor"
-              description="A patient navigates a cardiology referral pathway. See how GPs, specialists, and care coordinators share only what's necessary while maintaining continuity of care."
-              domain="Healthcare · Referrals · Clinical pathways"
+              description="A patient navigates a cardiology referral pathway. See how GPs, specialists, and care coordinators share only what's necessary."
+              domain="Healthcare · Referrals · Pathways"
               href="/demos/patient"
               color="rose"
+            />
+            <DemoCard
+              icon={Scale}
+              title="Brief & Advocate Allocation"
+              description="Advocate validation, scoped brief sharing, and attributable allocation updates. See how CPS manages governance for prosecution support."
+              domain="Legal · CPS · Advocate validation"
+              href="/demos/cps"
+              color="indigo"
             />
           </div>
         </div>

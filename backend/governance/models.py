@@ -15,6 +15,7 @@ class WorkflowDomain(str, Enum):
     """Domain identifier for governance workflows."""
     ASSISTED_TRAVEL = "assisted_travel"
     ASSISTED_PATIENT = "assisted_patient"
+    CPS_BRIEF_ALLOCATION = "cps_brief_allocation"
 
 
 class ActorRole(str, Enum):
@@ -31,6 +32,14 @@ class ActorRole(str, Enum):
     SPECIALIST = "specialist"
     CARE_COORDINATOR = "care_coordinator"
     NURSE = "nurse"
+    
+    # CPS / Legal roles
+    CPS_CASE_OFFICER = "cps_case_officer"
+    CPS_REVIEWING_MANAGER = "cps_reviewing_manager"
+    CPS_CREDENTIALS_REVIEWER = "cps_credentials_reviewer"
+    PANEL_VALIDATION_OFFICER = "panel_validation_officer"
+    ALLOCATION_OFFICER = "allocation_officer"
+    QUALIFIED_ADVOCATE = "qualified_advocate"
     
     # Common roles
     SYSTEM = "system"
@@ -59,6 +68,15 @@ class GovernanceGateType(str, Enum):
     CLINICAL_REVIEW = "clinical_review"
     APPOINTMENT_READINESS = "appointment_readiness"
     DISCHARGE_HANDOFF = "discharge_handoff"
+    
+    # CPS-specific
+    CREDENTIAL_SUBMISSION = "credential_submission"
+    ELIGIBILITY_VERIFICATION = "eligibility_verification"
+    SCOPE_APPROVAL = "scope_approval"
+    BRIEF_PREPARATION = "brief_preparation"
+    BRIEF_SHARING = "brief_sharing"
+    ALLOCATION_UPDATE = "allocation_update"
+    CONFLICT_REVIEW = "conflict_review"
 
 
 class CustodyRecord(BaseModel):
@@ -394,3 +412,116 @@ class PatientDemoState(BaseModel):
     referrals: List[ReferralRecord]
     messages: List[UserMessage]
     documents: List[DocumentRecord]
+
+
+
+# CPS Brief & Allocation models
+
+class BundleType(str, Enum):
+    """Types of document bundles in CPS workflow."""
+    ADVOCATE_CREDENTIALS = "advocate_credentials"
+    BRIEF = "brief"
+    CASE_INSTRUCTION = "case_instruction"
+    ALLOCATION_UPDATE = "allocation_update"
+    RECEIPTS = "receipts"
+
+
+class CustodyLocation(str, Enum):
+    """Custody location for CPS bundles."""
+    HELD_BY_CPS = "held_by_cps"
+    HELD_BY_ADVOCATE = "held_by_advocate"
+    SHARED_SCOPED_ACCESS = "shared_under_scoped_access"
+    CPS_INTERNAL_REVIEW = "restricted_to_cps_internal_review"
+
+
+class ValidationStatus(str, Enum):
+    """Status of advocate validation."""
+    PENDING_REVIEW = "pending_review"
+    ELIGIBILITY_VERIFIED = "eligibility_verified"
+    SCOPE_APPROVED = "scope_approved"
+    SCOPE_RESTRICTED = "scope_restricted"
+    VALIDATION_EXPIRED = "validation_expired"
+
+
+class CaseBundle(BaseModel):
+    """A scoped document bundle in CPS workflow."""
+    bundle_id: str
+    bundle_type: BundleType
+    title: str
+    issuer: str
+    issuer_role: ActorRole
+    custody_location: CustodyLocation
+    custody_holder: str
+    authority_scope: str
+    current_access: List[str]
+    excluded_materials: List[str]
+    purpose: str
+    case_reference: str
+    issued_at: str
+
+
+class AdvocateProfile(BaseModel):
+    """Advocate profile for validation."""
+    advocate_id: str
+    name: str
+    role: str
+    bar_registration: str
+    chambers: str
+    practice_areas: List[str]
+    validation_status: ValidationStatus
+    scope_restrictions: List[str]
+    last_validated: str
+    validated_by: str
+    validated_by_role: ActorRole
+
+
+class CPSActorAccessGrant(BaseModel):
+    """Records what a specific actor can and cannot see in CPS workflow."""
+    actor_name: str
+    actor_role: ActorRole
+    bundles_accessible: List[str]
+    bundles_excluded: List[str]
+    purpose: str
+    authority_basis: str
+
+
+class AllocationRecord(BaseModel):
+    """Court allocation record."""
+    allocation_id: str
+    case_reference: str
+    court_session: str
+    assigned_advocate: str
+    assigned_at: str
+    assigned_by: str
+    assigned_by_role: ActorRole
+    status: str
+    conflict_flags: List[str]
+    notes: Optional[str] = None
+
+
+class CPSReceiptEntry(BaseModel):
+    """Receipt entry for CPS workflow - human-readable."""
+    action: str
+    actor: str
+    actor_role: ActorRole
+    timestamp: str
+    case_reference: str
+    case_episode_ref: str
+    data_involved: List[str]
+    data_withheld: List[str]
+    purpose: str
+    outcome: str
+    receipt_id: str
+
+
+class CPSDemoState(BaseModel):
+    """Complete state for CPS Brief & Allocation demo."""
+    case_reference: str
+    case_title: str
+    advocate_profile: AdvocateProfile
+    bundles: List[CaseBundle]
+    actor_access_grants: List[CPSActorAccessGrant]
+    allocation_record: AllocationRecord
+    receipt_pack: List[CPSReceiptEntry]
+    messages: List[UserMessage]
+    workflow: WorkflowState

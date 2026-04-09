@@ -5,7 +5,7 @@ import RedTeamAdmin from "@/components/RedTeamAdmin";
 import FederationAdmin from "@/components/FederationAdmin";
 import KatlasGovernance from "@/components/KatlasGovernance";
 import { PassengerDecisionDemo, AssistedTravelDemo } from "@/components/PassengerDecision";
-import { DemoLanding, TravelDemo, PatientDemo } from "@/components/Governance";
+import { DemoLanding, TravelDemo, PatientDemo, CPSDemo } from "@/components/Governance";
 
 function App() {
   return (
@@ -20,6 +20,7 @@ function App() {
         <Route path="/demos" element={<DemoLanding />} />
         <Route path="/demos/travel" element={<TravelDemo />} />
         <Route path="/demos/patient" element={<PatientDemo />} />
+        <Route path="/demos/cps" element={<CPSDemo />} />
       </Routes>
     </BrowserRouter>
   );
