@@ -121,7 +121,7 @@ const DemoLanding = () => {
           </div>
           
           <p className="text-slate-400 mb-8">
-            Both demos are powered by the same KATLAS governance substrate. 
+            All demos are powered by the same KATLAS governance substrate. 
             The actors and decision gates differ, but the principles remain constant.
           </p>
 
