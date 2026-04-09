@@ -3,6 +3,32 @@ import axios from 'axios';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
+// Decision styling helpers
+const getDecisionStyle = (decision) => {
+  const acceptedValues = ['accepted', 'SUCCESS', 'passed'];
+  const rejectedValues = ['rejected'];
+  
+  if (acceptedValues.includes(decision)) {
+    return 'bg-emerald-500/20 text-emerald-400';
+  }
+  if (rejectedValues.includes(decision) || (decision && decision.startsWith('FAIL'))) {
+    return 'bg-red-500/20 text-red-400';
+  }
+  return 'bg-amber-500/20 text-amber-400';
+};
+
+const getIngestStyle = (decision) => {
+  if (decision === 'accepted') return 'bg-emerald-500/20 text-emerald-400';
+  if (decision === 'quarantined') return 'bg-amber-500/20 text-amber-400';
+  return 'bg-red-500/20 text-red-400';
+};
+
+const getProvenanceStyle = (result) => {
+  return result === 'SUCCESS' 
+    ? 'bg-emerald-500/20 text-emerald-400' 
+    : 'bg-red-500/20 text-red-400';
+};
+
 // Status badge component
 const StatusBadge = ({ pass, label }) => (
   <span className={`px-2 py-1 rounded text-xs font-medium ${
@@ -58,11 +84,7 @@ const ExecutionStep = ({ step, index }) => {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <span className={`px-2 py-0.5 rounded text-xs font-mono ${
-            step.decision === 'accepted' || step.decision === 'SUCCESS' || step.decision === 'passed' ? 'bg-emerald-500/20 text-emerald-400' :
-            step.decision === 'rejected' || step.decision.startsWith('FAIL') ? 'bg-red-500/20 text-red-400' :
-            'bg-amber-500/20 text-amber-400'
-          }`}>
+          <span className={`px-2 py-0.5 rounded text-xs font-mono ${getDecisionStyle(step.decision)}`}>
             {step.decision}
           </span>
           <span className="text-zinc-600">{expanded ? '▲' : '▼'}</span>
@@ -117,11 +139,7 @@ const CaseResultCard = ({ result, policyRefs }) => {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <span className={`px-2 py-0.5 rounded text-xs ${
-              result.ingest_decision === 'accepted' ? 'bg-emerald-500/20 text-emerald-400' :
-              result.ingest_decision === 'quarantined' ? 'bg-amber-500/20 text-amber-400' :
-              'bg-red-500/20 text-red-400'
-            }`}>
+            <span className={`px-2 py-0.5 rounded text-xs ${getIngestStyle(result.ingest_decision)}`}>
               {result.ingest_decision}
             </span>
             <span className={`px-3 py-1 rounded-full text-xs font-medium ${
@@ -168,11 +186,7 @@ const CaseResultCard = ({ result, policyRefs }) => {
           <div className="grid grid-cols-2 gap-4">
             <div>
               <h5 className="text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">Ingest Decision</h5>
-              <div className={`inline-block px-3 py-1 rounded text-sm font-medium ${
-                result.ingest_decision === 'accepted' ? 'bg-emerald-500/20 text-emerald-400' :
-                result.ingest_decision === 'quarantined' ? 'bg-amber-500/20 text-amber-400' :
-                'bg-red-500/20 text-red-400'
-              }`}>
+              <div className={`inline-block px-3 py-1 rounded text-sm font-medium ${getIngestStyle(result.ingest_decision)}`}>
                 {result.ingest_decision?.toUpperCase()}
               </div>
               <div className="text-xs text-zinc-500 mt-1">Expected: {result.expected_outcome}</div>
@@ -180,10 +194,7 @@ const CaseResultCard = ({ result, policyRefs }) => {
             
             <div>
               <h5 className="text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">Provenance</h5>
-              <span className={`inline-block px-2 py-1 rounded text-xs font-mono ${
-                result.provenance_check_result === 'SUCCESS' ? 'bg-emerald-500/20 text-emerald-400' :
-                'bg-red-500/20 text-red-400'
-              }`}>
+              <span className={`inline-block px-2 py-1 rounded text-xs font-mono ${getProvenanceStyle(result.provenance_check_result)}`}>
                 {result.provenance_check_result}
               </span>
             </div>

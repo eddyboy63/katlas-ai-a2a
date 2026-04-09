@@ -29,6 +29,43 @@ import ReceiptViewer from './ReceiptViewer';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
+// Style helpers for recommendation-based styling
+const getRecommendationCardStyle = (recommendation) => {
+  const styles = {
+    reroute: 'bg-amber-500/10 border-amber-500/50',
+    proceed: 'bg-emerald-500/10 border-emerald-500/50'
+  };
+  return styles[recommendation] || 'bg-red-500/10 border-red-500/50';
+};
+
+const getRecommendationBgStyle = (recommendation) => {
+  const styles = {
+    reroute: 'bg-amber-500/20',
+    proceed: 'bg-emerald-500/20'
+  };
+  return styles[recommendation] || 'bg-red-500/20';
+};
+
+const getRecommendationTextStyle = (recommendation) => {
+  const styles = {
+    reroute: 'text-amber-400',
+    proceed: 'text-emerald-400'
+  };
+  return styles[recommendation] || 'text-red-400';
+};
+
+const getConfidenceStyle = (level) => {
+  const styles = {
+    high: 'bg-emerald-500',
+    medium: 'bg-amber-500'
+  };
+  return styles[level] || 'bg-red-500';
+};
+
+const getRiskStyle = (risk) => {
+  return risk === 'HIGH' ? 'bg-red-500' : risk === 'LOW' ? 'bg-emerald-500' : 'bg-amber-500';
+};
+
 // Toggle Switch component
 const Toggle = ({ checked, onChange, label }) => (
   <label className="flex items-center gap-2 cursor-pointer">
@@ -430,24 +467,12 @@ const ScenarioLab = () => {
       {result && (
         <div className="space-y-4">
           {/* Summary Card */}
-          <Card className={`border-2 ${
-            result.recommendation === 'reroute' ? 'bg-amber-500/10 border-amber-500/50' :
-            result.recommendation === 'proceed' ? 'bg-emerald-500/10 border-emerald-500/50' :
-            'bg-cyan-500/10 border-cyan-500/50'
-          }`}>
+          <Card className={`border-2 ${getRecommendationCardStyle(result.recommendation)}`}>
             <CardContent className="p-4">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-3">
-                  <div className={`p-2 rounded-full ${
-                    result.recommendation === 'reroute' ? 'bg-amber-500/20' :
-                    result.recommendation === 'proceed' ? 'bg-emerald-500/20' :
-                    'bg-cyan-500/20'
-                  }`}>
-                    <Train className={`w-5 h-5 ${
-                      result.recommendation === 'reroute' ? 'text-amber-400' :
-                      result.recommendation === 'proceed' ? 'text-emerald-400' :
-                      'text-cyan-400'
-                    }`} />
+                  <div className={`p-2 rounded-full ${getRecommendationBgStyle(result.recommendation)}`}>
+                    <Train className={`w-5 h-5 ${getRecommendationTextStyle(result.recommendation)}`} />
                   </div>
                   <div>
                     <div className="text-xs text-slate-400">Recommendation</div>
@@ -456,10 +481,7 @@ const ScenarioLab = () => {
                 </div>
                 <div className="text-right">
                   <div className="text-xs text-slate-400">Confidence</div>
-                  <Badge className={
-                    result.confidence_level === 'high' ? 'bg-emerald-500' :
-                    result.confidence_level === 'medium' ? 'bg-amber-500' : 'bg-red-500'
-                  }>
+                  <Badge className={getConfidenceStyle(result.confidence_level)}>
                     {result.confidence_level.toUpperCase()}
                   </Badge>
                 </div>
@@ -520,13 +542,13 @@ const ScenarioLab = () => {
                 <div className="space-y-2">
                   <div className="flex justify-between items-center">
                     <span className="text-slate-400 text-sm">Original Journey:</span>
-                    <Badge className={result.risk_original === 'HIGH' ? 'bg-red-500' : 'bg-amber-500'}>
+                    <Badge className={getRiskStyle(result.risk_original)}>
                       {result.risk_original}
                     </Badge>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-slate-400 text-sm">Recommended:</span>
-                    <Badge className={result.risk_recommended === 'LOW' ? 'bg-emerald-500' : 'bg-amber-500'}>
+                    <Badge className={getRiskStyle(result.risk_recommended)}>
                       {result.risk_recommended}
                     </Badge>
                   </div>
