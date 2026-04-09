@@ -256,3 +256,30 @@ async def get_cps_demo():
         "messages": [m.model_dump() for m in state.messages],
         "workflow": state.workflow.model_dump()
     }
+
+
+
+# ============== CHANGE MANAGEMENT DEMO ENDPOINTS ==============
+
+@router.get("/change/demo")
+async def get_change_management_demo():
+    """
+    Get the Governed Change Management demo state.
+    
+    Demonstrates KATLAS governance applied to operational artefact changes
+    such as API definitions, JSON schemas, prompts, and policy files.
+    
+    Returns two scenarios:
+    1. Headline: A risky schema change that is quarantined
+    2. Secondary: A low-risk metadata change that is approved
+    """
+    from .change_service import change_management_service
+    
+    state = change_management_service.create_demo()
+    
+    return {
+        "headline_scenario": state.headline_scenario.model_dump(),
+        "secondary_scenario": state.secondary_scenario.model_dump(),
+        "headline_receipt": state.headline_receipt.model_dump(),
+        "secondary_receipt": state.secondary_receipt.model_dump()
+    }

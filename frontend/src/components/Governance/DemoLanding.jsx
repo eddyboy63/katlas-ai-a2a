@@ -9,7 +9,8 @@ import {
   Lock,
   FileCheck,
   Users,
-  Scale
+  Scale,
+  FileCode
 } from 'lucide-react';
 
 const DemoCard = ({ icon: Icon, title, description, domain, href, color }) => (
@@ -69,7 +70,7 @@ const DemoLanding = () => {
           </div>
           
           <h1 className="text-4xl font-bold text-white mb-4">
-            Three Workflows, One Governance Substrate
+            Four Workflows, One Governance Substrate
           </h1>
           
           <p className="text-lg text-slate-400 max-w-3xl mx-auto">
@@ -83,7 +84,7 @@ const DemoLanding = () => {
       {/* Demo Cards */}
       <section className="pb-12">
         <div className="max-w-5xl mx-auto px-6">
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid md:grid-cols-2 gap-6">
             <DemoCard
               icon={Train}
               title="Assisted Travel Advisor"
@@ -107,6 +108,14 @@ const DemoLanding = () => {
               domain="Legal · CPS · Advocate validation"
               href="/demos/cps"
               color="indigo"
+            />
+            <DemoCard
+              icon={FileCode}
+              title="Governed Change Management"
+              description="Changes to API schemas, prompts, and configs become accountable, policy-bound, and attributable. See risky changes quarantined and safe changes approved."
+              domain="DevOps · AI Artefacts · Policy Enforcement"
+              href="/demos/change"
+              color="purple"
             />
           </div>
         </div>

@@ -495,15 +495,59 @@ Integrate KATLASNET as the external CAR layer (Custody, Authority, Receipts) int
 - Split CARProof.js (395 lines)
 - Continue governance/service.py refactoring (PatientGovernanceService, CPSGovernanceService)
 
+### Governed Change Management Demonstrator (2026-04-09) ✅ NEW - FINAL STRATEGIC DEMO
+- **Purpose**: Show how KATLAS governance augments change management for operational artefacts (API definitions, JSON schemas, prompts, policy files)
+- **Business Message**: Changes to artefacts that shape system behaviour become accountable, policy-bound, reviewable, and attributable
+- **Route**: `/demos/change`
+- **Backend**: `/backend/governance/change_service.py`, `/backend/governance/change_models.py`
+- **Frontend**: `/components/Governance/ChangeManagementDemo.jsx`
+
+**Headline Scenario (Quarantined)**:
+- Developer proposes to simplify `advisory-input-schema.json` to improve processing speed
+- Change removes required verification block, allows any source type, removes signature validation
+- KATLAS detects 3 policy violations (Source Verification, Signature Validation, Enumerated Sources)
+- Risk assessment: CRITICAL
+- Outcome: QUARANTINED pending architecture review
+- Governance receipt generated with evidence hash
+
+**Secondary Scenario (Approved)**:
+- Technical Writer proposes to update API metadata with clearer description and support contact
+- Change affects only descriptive metadata, no functional impact
+- All 4 policy checks pass
+- Risk assessment: LOW
+- Outcome: AUTO-APPROVED (proportionate governance)
+
+**Components**:
+- WhyGovernedChange (value proposition: Safer Change, Clear Authority, Attributable Evidence)
+- DiffView (before/after side-by-side)
+- PolicyChecks (pass/fail/warning with explanations)
+- ReviewPath (timeline of governance steps)
+- OutcomeCard (QUARANTINED/APPROVED with rationale)
+- CompactReceipt (proposer, policy, outcome, evidence hash, receipt hash)
+
 ### React Hook Dependencies Status
 - All eslint-disable-next-line comments reviewed and justified
 - All are legitimate load-once-on-mount patterns where API_URL is a module constant
 - No unnecessary suppressions - properly structured
 
+### Code Quality Fixes Applied (2026-04-09)
+- Python: Replaced `random` with `secrets.SystemRandom()` in mock_adapter.py
+- React: Replaced console.error statements with error state management across all demo components
+- React: Refactored nested ternaries to use lookup objects/helper functions
+
+## Platform Status
+- **STABLE** - Feature work complete
+- Four governance demonstrators operational:
+  1. Assisted Travel Advisor (wallet-centric, essential baggage handoff, share evidence pack)
+  2. Assisted Patient Advisor (care pathway, bounded disclosure)
+  3. Brief & Advocate Allocation (CPS, advocate validation)
+  4. **Governed Change Management** (DevOps artefacts, policy enforcement)
+
 ## Next Tasks
-1. Split remaining oversized React components (P2) - CARProof.js
-2. Continue governance/service.py refactoring (P2) - PatientGovernanceService, CPSGovernanceService
-3. Stabilize service and demo component structure before multi-node deployment (P3)
+1. No further feature work unless partner requirement justifies it
+2. Remaining refactoring tasks (P2) may be addressed if time permits:
+   - Split CARProof.js (395 lines)
+   - Continue governance/service.py refactoring for Patient/CPS
 
 ## API Contract
 - **Canonical field names**: `can_see`, `cannot_see` (frontend-facing)
