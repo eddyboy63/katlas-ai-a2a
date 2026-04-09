@@ -341,7 +341,7 @@ class TestShareLinkProperties:
         diff_hours = (expires - created).total_seconds() / 3600
         assert 47.9 < diff_hours < 48.1, f"Expected ~48 hours, got {diff_hours}"
         
-        print(f"PASS: Expiry time correctly set to 48 hours from creation")
+        print("PASS: Expiry time correctly set to 48 hours from creation")
     
     def test_max_accesses_default(self):
         """Verify max_accesses defaults to 10"""

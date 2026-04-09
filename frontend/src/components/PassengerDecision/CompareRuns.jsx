@@ -20,6 +20,13 @@ import {
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
+// Confidence level style helper
+const getConfidenceBadgeStyle = (level) => {
+  if (level === 'high') return 'bg-emerald-500';
+  if (level === 'medium') return 'bg-amber-500';
+  return 'bg-red-500';
+};
+
 // Run selector dropdown
 const RunSelector = ({ runs, selectedId, onChange, label }) => (
   <div className="flex-1">
@@ -272,10 +279,7 @@ const CompareRuns = () => {
                 </div>
                 <div className="text-lg font-bold text-white">{comparison.run_a.recommendation.toUpperCase()}</div>
                 <div className="flex gap-2 mt-2">
-                  <Badge className={
-                    comparison.run_a.confidence_level === 'high' ? 'bg-emerald-500' :
-                    comparison.run_a.confidence_level === 'medium' ? 'bg-amber-500' : 'bg-red-500'
-                  }>
+                  <Badge className={getConfidenceBadgeStyle(comparison.run_a.confidence_level)}>
                     {comparison.run_a.confidence_level}
                   </Badge>
                   {comparison.run_a.katlas_signed && (
@@ -294,10 +298,7 @@ const CompareRuns = () => {
                 </div>
                 <div className="text-lg font-bold text-white">{comparison.run_b.recommendation.toUpperCase()}</div>
                 <div className="flex gap-2 mt-2">
-                  <Badge className={
-                    comparison.run_b.confidence_level === 'high' ? 'bg-emerald-500' :
-                    comparison.run_b.confidence_level === 'medium' ? 'bg-amber-500' : 'bg-red-500'
-                  }>
+                  <Badge className={getConfidenceBadgeStyle(comparison.run_b.confidence_level)}>
                     {comparison.run_b.confidence_level}
                   </Badge>
                   {comparison.run_b.katlas_signed && (

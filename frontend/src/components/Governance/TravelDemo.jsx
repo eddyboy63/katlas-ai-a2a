@@ -202,6 +202,13 @@ const ReceiptPackEntry = ({ entry, index }) => (
   </div>
 );
 
+// Message bubble style helper
+const getMessageBubbleStyle = (isUser, isDisruption) => {
+  if (isUser) return 'bg-cyan-600 text-white rounded-br-sm';
+  if (isDisruption) return 'bg-amber-500/20 text-amber-100 border border-amber-500/30 rounded-bl-sm';
+  return 'bg-slate-800 text-white rounded-bl-sm';
+};
+
 // Message bubble
 const MessageBubble = ({ message }) => {
   const isUser = message.is_user;
@@ -210,13 +217,7 @@ const MessageBubble = ({ message }) => {
   return (
     <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
       <div className={`max-w-[85%] ${isUser ? 'order-2' : 'order-1'}`}>
-        <div className={`rounded-2xl px-4 py-3 ${
-          isUser 
-            ? 'bg-cyan-600 text-white rounded-br-sm' 
-            : isDisruption
-              ? 'bg-amber-500/20 text-amber-100 border border-amber-500/30 rounded-bl-sm'
-              : 'bg-slate-800 text-white rounded-bl-sm'
-        }`}>
+        <div className={`rounded-2xl px-4 py-3 ${getMessageBubbleStyle(isUser, isDisruption)}`}>
           {!isUser && (
             <div className={`text-xs mb-1 ${isDisruption ? 'text-amber-400' : 'text-slate-400'}`}>
               {message.sender}
@@ -878,8 +879,8 @@ ${data.footer}
                       )}
                       {item.handling_requirements && (
                         <div className="flex flex-wrap gap-1 mt-2">
-                          {item.handling_requirements.map((req, i) => (
-                            <Badge key={i} variant="outline" className="text-xs border-slate-600 text-slate-400">
+                          {item.handling_requirements.map((req) => (
+                            <Badge key={`${item.item_id}-${req}`} variant="outline" className="text-xs border-slate-600 text-slate-400">
                               {req}
                             </Badge>
                           ))}

@@ -31,6 +31,19 @@ import { ReviewerPanel } from './GovernanceViewer';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
+// Style helpers for data request status
+const getRequestCardStyle = (isGranted, isWithheld) => {
+  if (isGranted) return 'bg-emerald-500/5 border-emerald-500/20';
+  if (isWithheld) return 'bg-rose-500/5 border-rose-500/20';
+  return 'bg-amber-500/5 border-amber-500/20';
+};
+
+const getRequestStatusLabel = (isGranted, isWithheld) => {
+  if (isGranted) return 'Shared';
+  if (isWithheld) return 'Withheld';
+  return 'Pending';
+};
+
 // Provenance badge component
 const ProvenanceBadge = ({ level }) => {
   const config = {
@@ -108,13 +121,7 @@ const DataRequestCard = ({ request }) => {
   const isWithheld = request.status === 'withheld';
   
   return (
-    <div className={`p-4 rounded-lg border ${
-      isGranted 
-        ? 'bg-emerald-500/5 border-emerald-500/20' 
-        : isWithheld 
-          ? 'bg-rose-500/5 border-rose-500/20'
-          : 'bg-amber-500/5 border-amber-500/20'
-    }`}>
+    <div className={`p-4 rounded-lg border ${getRequestCardStyle(isGranted, isWithheld)}`}>
       <div className="flex items-start justify-between mb-2">
         <div className="flex items-center gap-2">
           {isGranted ? (
@@ -125,7 +132,7 @@ const DataRequestCard = ({ request }) => {
             <AlertCircle className="w-4 h-4 text-amber-400" />
           )}
           <span className="font-medium text-white">
-            {isGranted ? 'Shared' : isWithheld ? 'Withheld' : 'Pending'}
+            {getRequestStatusLabel(isGranted, isWithheld)}
           </span>
         </div>
         <Badge variant="outline" className={`text-xs ${

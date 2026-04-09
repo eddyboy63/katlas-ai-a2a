@@ -3,6 +3,16 @@ import axios from 'axios';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
+// Style helpers for node decisions
+const getNodeCardBorderStyle = (decision) => {
+  const styles = {
+    admit: 'border-emerald-500/30',
+    normalize: 'border-amber-500/30',
+    reject: 'border-red-500/30'
+  };
+  return styles[decision] || 'border-zinc-700';
+};
+
 // Trust class badge
 const TrustBadge = ({ trustClass }) => {
   const colors = {
@@ -70,12 +80,7 @@ const NodeDecisionCard = ({ node }) => {
   const [expanded, setExpanded] = useState(false);
   
   return (
-    <div className={`border rounded-lg overflow-hidden ${
-      node.decision === 'admit' ? 'border-emerald-500/30' :
-      node.decision === 'normalize' ? 'border-amber-500/30' :
-      node.decision === 'reject' ? 'border-red-500/30' :
-      'border-zinc-700'
-    }`}>
+    <div className={`border rounded-lg overflow-hidden ${getNodeCardBorderStyle(node.decision)}`}>
       <div 
         className="p-3 bg-zinc-800/50 cursor-pointer hover:bg-zinc-800/70"
         onClick={() => setExpanded(!expanded)}
