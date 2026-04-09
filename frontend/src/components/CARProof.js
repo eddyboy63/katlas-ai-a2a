@@ -156,7 +156,7 @@ export default function CARProof() {
                 </span>
               </div>
             </div>
-            <div className="flex-shrink-0">
+            <div className="flex-shrink-0 flex flex-col gap-3">
               <button
                 data-testid="open-assisted-travel-btn"
                 onClick={() => navigate('/passenger/assisted')}
@@ -165,6 +165,12 @@ export default function CARProof() {
                 <span className="text-xl">🚂</span>
                 <span>Open Assisted Travel Demo</span>
                 <span className="text-xl">→</span>
+              </button>
+              <button
+                onClick={() => navigate('/governance')}
+                className="px-4 py-2 border border-slate-600 hover:border-slate-500 text-slate-400 hover:text-white rounded-lg transition-all text-sm flex items-center justify-center gap-2"
+              >
+                How KATLAS governs this →
               </button>
             </div>
           </div>
