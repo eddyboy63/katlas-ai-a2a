@@ -495,35 +495,25 @@ Integrate KATLASNET as the external CAR layer (Custody, Authority, Receipts) int
 - Split CARProof.js (395 lines)
 - Continue governance/service.py refactoring (PatientGovernanceService, CPSGovernanceService)
 
-### Governed Change Management Demonstrator (2026-04-09) ✅ NEW - FINAL STRATEGIC DEMO
-- **Purpose**: Show how KATLAS governance augments change management for operational artefacts (API definitions, JSON schemas, prompts, policy files)
-- **Business Message**: Changes to artefacts that shape system behaviour become accountable, policy-bound, reviewable, and attributable
-- **Route**: `/demos/change`
-- **Backend**: `/backend/governance/change_service.py`, `/backend/governance/change_models.py`
-- **Frontend**: `/components/Governance/ChangeManagementDemo.jsx`
+### Authorised Delivery Chain (2026-04-09) ✅ NEW - CROSS-CUTTING VISUAL LAYER
+- **Purpose**: Show how work moves from idea to production under governance
+- **Business Message**: "Most organisations can track tasks. Far fewer can prove how an idea became an authorised requirement, how work was delegated, what changed, and why a production release was allowed."
+- **Location**: `/components/Governance/AuthorisedDeliveryChain.jsx` - displayed on DemoLanding.jsx
+- **Design**: Compact horizontal ribbon above the 3 workflow cards
 
-**Headline Scenario (Quarantined)**:
-- Developer proposes to simplify `advisory-input-schema.json` to improve processing speed
-- Change removes required verification block, allows any source type, removes signature validation
-- KATLAS detects 3 policy violations (Source Verification, Signature Validation, Enumerated Sources)
-- Risk assessment: CRITICAL
-- Outcome: QUARANTINED pending architecture review
-- Governance receipt generated with evidence hash
+**5 Stages**:
+1. **Idea Logged** - Research Lead submits opportunity statement (Innovation Intake Policy) → Accepted for review
+2. **Requirement Authorised** - CEO/Sponsor approves with budget (Portfolio Investment Authority) → Approved
+3. **Work Delegated** - CTO allocates bounded tasks (Technical Delivery Authority) → Work allocated
+4. **Change Governed** - Developer proposes schema change (Change Review Policy) → **QUARANTINED** (governance intervention shown)
+5. **Release Allowed** - Awaiting safe change (Production Release Policy) → Blocked (dimmed)
 
-**Secondary Scenario (Approved)**:
-- Technical Writer proposes to update API metadata with clearer description and support contact
-- Change affects only descriptive metadata, no functional impact
-- All 4 policy checks pass
-- Risk assessment: LOW
-- Outcome: AUTO-APPROVED (proportionate governance)
-
-**Components**:
-- WhyGovernedChange (value proposition: Safer Change, Clear Authority, Attributable Evidence)
-- DiffView (before/after side-by-side)
-- PolicyChecks (pass/fail/warning with explanations)
-- ReviewPath (timeline of governance steps)
-- OutcomeCard (QUARANTINED/APPROVED with rationale)
-- CompactReceipt (proposer, policy, outcome, evidence hash, receipt hash)
+**Features**:
+- Clickable stages with expandable detail panels
+- Shows: Actor, Action, Authority, Receipt ID, Outcome
+- Quarantined stage shows amber warning indicator with governance intervention message
+- Release stage dimmed to show blocked progression
+- Business message at bottom unifies the 3 workflows into one enterprise story
 
 ### React Hook Dependencies Status
 - All eslint-disable-next-line comments reviewed and justified
@@ -537,11 +527,11 @@ Integrate KATLASNET as the external CAR layer (Custody, Authority, Receipts) int
 
 ## Platform Status
 - **STABLE** - Feature work complete
-- Four governance demonstrators operational:
+- Three governance demonstrators operational:
   1. Assisted Travel Advisor (wallet-centric, essential baggage handoff, share evidence pack)
   2. Assisted Patient Advisor (care pathway, bounded disclosure)
   3. Brief & Advocate Allocation (CPS, advocate validation)
-  4. **Governed Change Management** (DevOps artefacts, policy enforcement)
+- **Authorised Delivery Chain** ribbon unifies demos into enterprise story
 
 ## Next Tasks
 1. No further feature work unless partner requirement justifies it

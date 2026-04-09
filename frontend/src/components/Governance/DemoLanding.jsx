@@ -9,9 +9,9 @@ import {
   Lock,
   FileCheck,
   Users,
-  Scale,
-  FileCode
+  Scale
 } from 'lucide-react';
+import AuthorisedDeliveryChain from './AuthorisedDeliveryChain';
 
 const DemoCard = ({ icon: Icon, title, description, domain, href, color }) => (
   <Link 
@@ -70,7 +70,7 @@ const DemoLanding = () => {
           </div>
           
           <h1 className="text-4xl font-bold text-white mb-4">
-            Four Workflows, One Governance Substrate
+            Three Workflows, One Governance Substrate
           </h1>
           
           <p className="text-lg text-slate-400 max-w-3xl mx-auto">
@@ -81,10 +81,17 @@ const DemoLanding = () => {
         </div>
       </section>
 
+      {/* Authorised Delivery Chain */}
+      <section className="pb-8">
+        <div className="max-w-5xl mx-auto px-6">
+          <AuthorisedDeliveryChain />
+        </div>
+      </section>
+
       {/* Demo Cards */}
       <section className="pb-12">
         <div className="max-w-5xl mx-auto px-6">
-          <div className="grid md:grid-cols-2 gap-6">
+          <div className="grid md:grid-cols-3 gap-6">
             <DemoCard
               icon={Train}
               title="Assisted Travel Advisor"
@@ -108,14 +115,6 @@ const DemoLanding = () => {
               domain="Legal · CPS · Advocate validation"
               href="/demos/cps"
               color="indigo"
-            />
-            <DemoCard
-              icon={FileCode}
-              title="Governed Change Management"
-              description="Changes to API schemas, prompts, and configs become accountable, policy-bound, and attributable. See risky changes quarantined and safe changes approved."
-              domain="DevOps · AI Artefacts · Policy Enforcement"
-              href="/demos/change"
-              color="purple"
             />
           </div>
         </div>
