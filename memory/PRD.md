@@ -442,10 +442,36 @@ Integrate KATLASNET as the external CAR layer (Custody, Authority, Receipts) int
 - **Fix applied**: Added optional chaining - `grant.can_see?.map()` and `grant.cannot_see?.map()` (lines 109, 121)
 - **Testing**: 100% pass rate (16 frontend tests passed)
 
+### Data Contract Hardening (2026-04-09) ✅ COMPLETE
+- **Backend models updated**: Added `serialization_alias` and `default_factory=list` to Pydantic models
+  - `ActorAccessGrant`: `data_accessible` → `can_see`, `data_excluded` → `cannot_see`
+  - `BaggageActorAccess`: `details_visible` → `can_see`, `details_excluded` → `cannot_see`
+  - `CPSActorAccessGrant`: Added `default_factory=list` for safety
+- **Routes updated**: Using `model_dump(by_alias=True)` for proper API serialization
+- **Frontend boundary normalization**: Added `normalizeActorGrant()` and `normalizeBaggageAccess()` in UI components
+- Both old and new field names are supported for backwards compatibility
+
+### ScenarioLab.jsx Split (2026-04-09) ✅ COMPLETE
+- **Main component reduced from 627 → 195 lines (69% reduction)**
+- Created sub-components in `/components/PassengerDecision/ScenarioLab/`:
+  - `shared.jsx` (103 lines) - Style helpers, Toggle, Select, MultiSelect
+  - `config.jsx` (195 lines) - QuickPresets, ConfigurationPanel
+  - `results.jsx` (193 lines) - SummaryCard, AdvisoryProcessingCard, RiskAssessmentCard, ProvenanceCard, TestMetadataCard, ScenarioResults
+  - `index.js` (24 lines) - Barrel exports
+- All ScenarioLab features working, tested via UI
+
+### governance/service.py Refactor (2026-04-09) ✅ IN PROGRESS
+- **TravelGovernanceService**: Extracted helper methods from `create_demo_scenario`:
+  - `_create_journey_details()` - Journey configuration
+  - `_create_wallet_credentials()` - 6 passenger credentials
+  - `_create_actor_access_grants()` - 4 bounded disclosure grants
+  - `_create_baggage_scenario()` - Essential baggage data (already existed)
+- Main method reduced by ~120 lines, improving readability
+
 ### Remaining Priority 2 Tasks
-- Split ScenarioLab.jsx (626 lines)
 - Split AssistedTravelDemo.jsx 
 - Split CARProof.js (395 lines)
+- Continue governance/service.py refactoring (PatientGovernanceService, CPSGovernanceService)
 
 ### React Hook Dependencies Status
 - All eslint-disable-next-line comments reviewed and justified
@@ -453,7 +479,7 @@ Integrate KATLASNET as the external CAR layer (Custody, Authority, Receipts) int
 - No unnecessary suppressions - properly structured
 
 ## Next Tasks
-1. Fix React hook dependencies properly (P1) - review any remaining items from code quality report
-2. Split remaining oversized React components (P2) - ScenarioLab.jsx, AssistedTravelDemo.jsx
-3. Refactor governance/service.py (P2) - large create_demo_scenario functions
-4. Real multi-node Katlas deployment (P2)
+1. Split remaining oversized React components (P2) - AssistedTravelDemo.jsx, CARProof.js
+2. Continue governance/service.py refactoring (P2)
+3. Real multi-node Katlas deployment (P2)
+4. Fix `random` vs `secrets` in mock adapter (user requested)

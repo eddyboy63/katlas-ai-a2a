@@ -39,7 +39,7 @@ async def get_travel_demo():
         "workflow": state.workflow.model_dump(),
         "journey": state.journey.model_dump(),
         "wallet_credentials": [c.model_dump() for c in state.wallet_credentials],
-        "actor_access_grants": [g.model_dump() for g in state.actor_access_grants],
+        "actor_access_grants": [g.model_dump(by_alias=True) for g in state.actor_access_grants],
         "disruption_notice": state.disruption_notice.model_dump() if state.disruption_notice else None,
         "receipt_pack": [r.model_dump() for r in state.receipt_pack],
         "assistance_requests": [r.model_dump() for r in state.assistance_requests],
@@ -49,7 +49,7 @@ async def get_travel_demo():
         "baggage_items": [i.model_dump() for i in state.baggage_items],
         "baggage_custody_chain": [c.model_dump() for c in state.baggage_custody_chain],
         "baggage_receipts": [r.model_dump() for r in state.baggage_receipts],
-        "baggage_actor_access": [a.model_dump() for a in state.baggage_actor_access],
+        "baggage_actor_access": [a.model_dump(by_alias=True) for a in state.baggage_actor_access],
         "baggage_delay_notice": state.baggage_delay_notice.model_dump() if state.baggage_delay_notice else None,
         "baggage_messages": [m.model_dump() for m in state.baggage_messages]
     }

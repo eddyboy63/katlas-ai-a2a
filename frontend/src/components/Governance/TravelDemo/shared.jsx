@@ -21,6 +21,22 @@ import {
   ChevronRight
 } from 'lucide-react';
 
+// ============== DATA BOUNDARY NORMALIZATION ==============
+// Ensures frontend receives arrays even if backend sends undefined/null
+
+/**
+ * Normalize actor access grant to ensure can_see/cannot_see are always arrays.
+ * Handles both old field names (data_accessible/data_excluded) and new (can_see/cannot_see).
+ */
+const normalizeActorGrant = (grant) => ({
+  ...grant,
+  can_see: grant.can_see ?? grant.data_accessible ?? [],
+  cannot_see: grant.cannot_see ?? grant.data_excluded ?? [],
+  actor_role: grant.actor_role ?? grant.role ?? 'unknown',
+  status: grant.status ?? 'active'
+});
+
+// ============== SHARED COMPONENTS ==============
 // Provenance badge for journey credentials
 export const ProvenanceBadge = ({ level }) => {
   const config = {
@@ -85,54 +101,57 @@ export const WalletCredentialCard = ({ credential }) => (
 );
 
 // Actor access grant card
-export const ActorAccessCard = ({ grant }) => (
-  <div className="p-4 bg-slate-800/50 rounded-lg border border-slate-700/50">
-    <div className="flex items-center justify-between mb-3">
-      <div className="flex items-center gap-2">
-        <div className={`w-2 h-2 rounded-full ${
-          grant.status === 'active' ? 'bg-emerald-400' : 'bg-slate-500'
-        }`} />
-        <span className="font-medium text-white">{grant.actor_name}</span>
+export const ActorAccessCard = ({ grant: rawGrant }) => {
+  const grant = normalizeActorGrant(rawGrant);
+  return (
+    <div className="p-4 bg-slate-800/50 rounded-lg border border-slate-700/50">
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2">
+          <div className={`w-2 h-2 rounded-full ${
+            grant.status === 'active' ? 'bg-emerald-400' : 'bg-slate-500'
+          }`} />
+          <span className="font-medium text-white">{grant.actor_name}</span>
+        </div>
+        <Badge variant="outline" className="text-xs border-slate-600 text-slate-400">
+          {grant.actor_role}
+        </Badge>
       </div>
-      <Badge variant="outline" className="text-xs border-slate-600 text-slate-400">
-        {grant.role}
-      </Badge>
-    </div>
-    <div className="text-xs text-slate-500 mb-3">{grant.purpose}</div>
-    <div className="space-y-2">
-      <div>
-        <div className="flex items-center gap-1 text-xs text-emerald-400 mb-1">
-          <Eye className="w-3 h-3" />
-          <span>May see:</span>
+      <div className="text-xs text-slate-500 mb-3">{grant.purpose}</div>
+      <div className="space-y-2">
+        <div>
+          <div className="flex items-center gap-1 text-xs text-emerald-400 mb-1">
+            <Eye className="w-3 h-3" />
+            <span>May see:</span>
+          </div>
+          <div className="flex flex-wrap gap-1">
+            {grant.can_see.map((item, i) => (
+              <Badge key={`see-${i}`} className="text-xs bg-emerald-500/10 text-emerald-400">
+                {item}
+              </Badge>
+            ))}
+          </div>
         </div>
-        <div className="flex flex-wrap gap-1">
-          {grant.can_see?.map((item, i) => (
-            <Badge key={`see-${i}`} className="text-xs bg-emerald-500/10 text-emerald-400">
-              {item}
-            </Badge>
-          ))}
-        </div>
-      </div>
-      <div>
-        <div className="flex items-center gap-1 text-xs text-rose-400 mb-1">
-          <EyeOff className="w-3 h-3" />
-          <span>Cannot see:</span>
-        </div>
-        <div className="flex flex-wrap gap-1">
-          {grant.cannot_see?.map((item, i) => (
-            <Badge key={`nosee-${i}`} className="text-xs bg-rose-500/10 text-rose-400">
-              {item}
-            </Badge>
-          ))}
+        <div>
+          <div className="flex items-center gap-1 text-xs text-rose-400 mb-1">
+            <EyeOff className="w-3 h-3" />
+            <span>Cannot see:</span>
+          </div>
+          <div className="flex flex-wrap gap-1">
+            {grant.cannot_see.map((item, i) => (
+              <Badge key={`nosee-${i}`} className="text-xs bg-rose-500/10 text-rose-400">
+                {item}
+              </Badge>
+            ))}
+          </div>
         </div>
       </div>
+      <div className="mt-3 pt-2 border-t border-slate-700/50 text-xs text-slate-500">
+        <Shield className="w-3 h-3 inline mr-1" />
+        {grant.authority_basis || grant.granted_by}
+      </div>
     </div>
-    <div className="mt-3 pt-2 border-t border-slate-700/50 text-xs text-slate-500">
-      <Shield className="w-3 h-3 inline mr-1" />
-      {grant.authority_basis}
-    </div>
-  </div>
-);
+  );
+};
 
 // Receipt pack entry
 export const ReceiptPackEntry = ({ entry, index }) => (

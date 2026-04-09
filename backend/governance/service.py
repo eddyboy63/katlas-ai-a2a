@@ -175,22 +175,9 @@ class TravelDemoService:
         """Generate a journey episode reference."""
         return f"JRN-EP-{episode.upper()[:6]}-{uuid.uuid4().hex[:4].upper()}"
     
-    def create_demo_scenario(self) -> TravelDemoState:
-        """
-        Create a wallet-centric travel demo scenario.
-        
-        Story: Passenger requests wheelchair assistance. Operator issues
-        ticket and confirmation to wallet. Passenger authorises origin
-        and destination access. A platform change disruption occurs.
-        Passenger authorises revised info to carer. Journey completes
-        with governed handoffs and receipts throughout.
-        """
-        
-        workflow_id = f"TRV-{uuid.uuid4().hex[:8].upper()}"
-        timestamp = datetime.now(timezone.utc).isoformat()
-        
-        # Journey with disruption details
-        journey = JourneyDetails(
+    def _create_journey_details(self) -> JourneyDetails:
+        """Create the journey details for the demo scenario."""
+        return JourneyDetails(
             journey_id=f"JRN-{uuid.uuid4().hex[:6].upper()}",
             origin="London Euston",
             destination="Birmingham New Street",
@@ -204,9 +191,10 @@ class TravelDemoService:
             assistance_required=["Wheelchair boarding", "Platform assistance", "Meet and assist at arrival"],
             accessibility_needs=["Wheelchair user", "Requires ramp boarding", "Step-free route required"]
         )
-        
-        # Wallet credentials - what the passenger holds and controls
-        wallet_credentials = [
+    
+    def _create_wallet_credentials(self, timestamp: str) -> List[JourneyCredential]:
+        """Create wallet credentials for the passenger."""
+        return [
             JourneyCredential(
                 credential_id=f"CRED-{uuid.uuid4().hex[:6]}",
                 credential_type="Assistance Request",
@@ -286,9 +274,10 @@ class TravelDemoService:
                 shared_with=["Birmingham Assistance Team", "Margaret (revised ETA only)"]
             )
         ]
-        
-        # Actor access grants - who can see what
-        actor_access_grants = [
+    
+    def _create_actor_access_grants(self) -> List[ActorAccessGrant]:
+        """Create actor access grants defining bounded disclosure."""
+        return [
             ActorAccessGrant(
                 actor_name="Euston Station Staff",
                 actor_role=ActorRole.STATION_STAFF,
@@ -322,6 +311,25 @@ class TravelDemoService:
                 granted_by="Booking authority"
             )
         ]
+    
+    def create_demo_scenario(self) -> TravelDemoState:
+        """
+        Create a wallet-centric travel demo scenario.
+        
+        Story: Passenger requests wheelchair assistance. Operator issues
+        ticket and confirmation to wallet. Passenger authorises origin
+        and destination access. A platform change disruption occurs.
+        Passenger authorises revised info to carer. Journey completes
+        with governed handoffs and receipts throughout.
+        """
+        
+        workflow_id = f"TRV-{uuid.uuid4().hex[:8].upper()}"
+        timestamp = datetime.now(timezone.utc).isoformat()
+        
+        # Create core scenario data using helper methods
+        journey = self._create_journey_details()
+        wallet_credentials = self._create_wallet_credentials(timestamp)
+        actor_access_grants = self._create_actor_access_grants()
         
         # Disruption notice
         disruption_notice = DisruptionNotice(

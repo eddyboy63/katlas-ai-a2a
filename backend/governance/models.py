@@ -236,10 +236,13 @@ class ActorAccessGrant(BaseModel):
     """Records what a specific actor can and cannot see."""
     actor_name: str
     actor_role: ActorRole
-    data_accessible: List[str]
-    data_excluded: List[str]
+    data_accessible: List[str] = Field(default_factory=list, serialization_alias="can_see")
+    data_excluded: List[str] = Field(default_factory=list, serialization_alias="cannot_see")
     purpose: str
     granted_by: str  # "You" or specific authority
+    
+    # Ensure status field exists for frontend compatibility
+    status: str = "active"
 
 
 class DisruptionNotice(BaseModel):
@@ -364,9 +367,9 @@ class BaggageActorAccess(BaseModel):
     """Records what each actor can see for baggage."""
     actor_name: str
     actor_role: ActorRole
-    items_visible: List[str]
-    details_visible: List[str]
-    details_excluded: List[str]
+    items_visible: List[str] = Field(default_factory=list)
+    details_visible: List[str] = Field(default_factory=list, serialization_alias="can_see")
+    details_excluded: List[str] = Field(default_factory=list, serialization_alias="cannot_see")
     purpose: str
     authority_basis: str
 
@@ -573,8 +576,8 @@ class CPSActorAccessGrant(BaseModel):
     """Records what a specific actor can and cannot see in CPS workflow."""
     actor_name: str
     actor_role: ActorRole
-    bundles_accessible: List[str]
-    bundles_excluded: List[str]
+    bundles_accessible: List[str] = Field(default_factory=list)
+    bundles_excluded: List[str] = Field(default_factory=list)
     purpose: str
     authority_basis: str
 

@@ -33,6 +33,20 @@ import {
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
+// ============== DATA BOUNDARY NORMALIZATION ==============
+/**
+ * Normalize baggage actor access to ensure can_see/cannot_see are always arrays.
+ * Handles both old field names (details_visible/details_excluded) and new (can_see/cannot_see).
+ */
+const normalizeBaggageAccess = (access) => ({
+  ...access,
+  can_see: access.can_see ?? access.details_visible ?? [],
+  cannot_see: access.cannot_see ?? access.details_excluded ?? [],
+  actor_role: access.actor_role ?? 'unknown'
+});
+
+// ============== SHARED COMPONENTS ==============
+
 // Criticality badge for baggage items
 export const CriticalityBadge = ({ criticality }) => {
   const config = {
@@ -174,54 +188,57 @@ export const CustodyChainView = ({ custodyChain }) => (
 );
 
 // Baggage actor access card
-export const BaggageActorCard = ({ access }) => (
-  <div className="p-4 bg-slate-800/50 rounded-lg border border-slate-700/50">
-    <div className="flex items-center justify-between mb-3">
-      <div className="flex items-center gap-2">
-        <div className={`w-2 h-2 rounded-full ${
-          access.actor_role === 'Passenger' ? 'bg-cyan-400' : 'bg-emerald-400'
-        }`} />
-        <span className="font-medium text-white">{access.actor_name}</span>
+export const BaggageActorCard = ({ access: rawAccess }) => {
+  const access = normalizeBaggageAccess(rawAccess);
+  return (
+    <div className="p-4 bg-slate-800/50 rounded-lg border border-slate-700/50">
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2">
+          <div className={`w-2 h-2 rounded-full ${
+            access.actor_role === 'Passenger' ? 'bg-cyan-400' : 'bg-emerald-400'
+          }`} />
+          <span className="font-medium text-white">{access.actor_name}</span>
+        </div>
+        <Badge variant="outline" className="text-xs border-slate-600 text-slate-400">
+          {access.actor_role}
+        </Badge>
       </div>
-      <Badge variant="outline" className="text-xs border-slate-600 text-slate-400">
-        {access.actor_role}
-      </Badge>
-    </div>
-    <div className="text-xs text-slate-500 mb-3">{access.purpose}</div>
-    <div className="space-y-2">
-      <div>
-        <div className="flex items-center gap-1 text-xs text-emerald-400 mb-1">
-          <Eye className="w-3 h-3" />
-          <span>May see:</span>
+      <div className="text-xs text-slate-500 mb-3">{access.purpose}</div>
+      <div className="space-y-2">
+        <div>
+          <div className="flex items-center gap-1 text-xs text-emerald-400 mb-1">
+            <Eye className="w-3 h-3" />
+            <span>May see:</span>
+          </div>
+          <div className="flex flex-wrap gap-1">
+            {access.can_see.map((item, i) => (
+              <Badge key={`bag-see-${i}`} className="text-xs bg-emerald-500/10 text-emerald-400">
+                {item}
+              </Badge>
+            ))}
+          </div>
         </div>
-        <div className="flex flex-wrap gap-1">
-          {access.can_see?.map((item, i) => (
-            <Badge key={`bag-see-${i}`} className="text-xs bg-emerald-500/10 text-emerald-400">
-              {item}
-            </Badge>
-          ))}
-        </div>
-      </div>
-      <div>
-        <div className="flex items-center gap-1 text-xs text-rose-400 mb-1">
-          <EyeOff className="w-3 h-3" />
-          <span>Cannot see:</span>
-        </div>
-        <div className="flex flex-wrap gap-1">
-          {access.cannot_see?.map((item, i) => (
-            <Badge key={`bag-nosee-${i}`} className="text-xs bg-rose-500/10 text-rose-400">
-              {item}
-            </Badge>
-          ))}
+        <div>
+          <div className="flex items-center gap-1 text-xs text-rose-400 mb-1">
+            <EyeOff className="w-3 h-3" />
+            <span>Cannot see:</span>
+          </div>
+          <div className="flex flex-wrap gap-1">
+            {access.cannot_see.map((item, i) => (
+              <Badge key={`bag-nosee-${i}`} className="text-xs bg-rose-500/10 text-rose-400">
+                {item}
+              </Badge>
+            ))}
+          </div>
         </div>
       </div>
+      <div className="mt-3 pt-2 border-t border-slate-700/50 text-xs text-slate-500">
+        <Shield className="w-3 h-3 inline mr-1" />
+        Authority: {access.authority_basis}
+      </div>
     </div>
-    <div className="mt-3 pt-2 border-t border-slate-700/50 text-xs text-slate-500">
-      <Shield className="w-3 h-3 inline mr-1" />
-      {access.authority_basis}
-    </div>
-  </div>
-);
+  );
+};
 
 // Baggage receipt entry
 export const BaggageReceiptEntry = ({ entry, index }) => (
