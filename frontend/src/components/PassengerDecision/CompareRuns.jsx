@@ -51,15 +51,21 @@ const DiffValue = ({ value, changed, isRight }) => {
   if (value === true) return <Badge className="bg-emerald-500">Yes</Badge>;
   if (value === false) return <Badge className="bg-slate-600">No</Badge>;
   if (Array.isArray(value)) return <span className="text-white text-sm">{value.join(', ')}</span>;
-  return <span className={`text-sm ${changed ? (isRight ? 'text-cyan-400 font-medium' : 'text-slate-400') : 'text-white'}`}>{String(value)}</span>;
+  
+  const getTextClass = () => {
+    if (!changed) return 'text-white';
+    return isRight ? 'text-cyan-400 font-medium' : 'text-slate-400';
+  };
+  return <span className={`text-sm ${getTextClass()}`}>{String(value)}</span>;
 };
 
 // Change indicator icon
 const ChangeIndicator = ({ changeType }) => {
-  if (!changeType) return <Minus className="w-4 h-4 text-slate-500" />;
-  if (changeType === 'improved') return <TrendingUp className="w-4 h-4 text-emerald-400" />;
-  if (changeType === 'degraded') return <TrendingDown className="w-4 h-4 text-red-400" />;
-  return <Minus className="w-4 h-4 text-slate-500" />;
+  const indicators = {
+    improved: <TrendingUp className="w-4 h-4 text-emerald-400" />,
+    degraded: <TrendingDown className="w-4 h-4 text-red-400" />
+  };
+  return indicators[changeType] || <Minus className="w-4 h-4 text-slate-500" />;
 };
 
 // Diff row component
@@ -122,7 +128,7 @@ const CompareRuns = () => {
         const data = await res.json();
         setHistory(data.runs || []);
       } catch (err) {
-        console.error('Failed to load history:', err);
+        setError('Failed to load history');
       } finally {
         setLoading(false);
       }

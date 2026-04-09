@@ -130,18 +130,22 @@ const ReceiptListItem = ({ receipt, onSelect }) => (
 const ReceiptDetail = ({ runId, onBack }) => {
   const [receipt, setReceipt] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     const loadReceipt = async () => {
       setLoading(true);
+      setError(null);
       try {
         const res = await fetch(`${API_URL}/api/passenger/receipts/${runId}`);
         if (res.ok) {
           const data = await res.json();
           setReceipt(data);
+        } else {
+          setError('Failed to load receipt');
         }
       } catch (err) {
-        console.error('Failed to load receipt:', err);
+        setError('Failed to load receipt');
       } finally {
         setLoading(false);
       }
@@ -155,6 +159,12 @@ const ReceiptDetail = ({ runId, onBack }) => {
       <div className="flex items-center justify-center h-64">
         <Loader2 className="w-8 h-8 animate-spin text-cyan-400" />
       </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="text-center text-red-400 py-8">{error}</div>
     );
   }
 
@@ -375,6 +385,7 @@ const ReceiptViewer = () => {
     katlas_signed: ''
   });
   const [filterOptions, setFilterOptions] = useState(null);
+  const [searchError, setSearchError] = useState(null);
   const limit = 10;
 
   // Load filter options
@@ -387,7 +398,7 @@ const ReceiptViewer = () => {
           setFilterOptions(data);
         }
       } catch (err) {
-        console.error('Failed to load filter options:', err);
+        // Filter options are optional - silent fail
       }
     };
     loadOptions();
@@ -397,6 +408,7 @@ const ReceiptViewer = () => {
   // Search receipts
   const searchReceipts = useCallback(async () => {
     setLoading(true);
+    setSearchError(null);
     try {
       const params = new URLSearchParams();
       params.append('limit', limit.toString());
@@ -412,9 +424,11 @@ const ReceiptViewer = () => {
         const data = await res.json();
         setReceipts(data.results);
         setTotal(data.total);
+      } else {
+        setSearchError('Search failed');
       }
     } catch (err) {
-      console.error('Search failed:', err);
+      setSearchError('Search failed');
     } finally {
       setLoading(false);
     }

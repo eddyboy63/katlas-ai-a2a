@@ -200,16 +200,16 @@ const MessageBubble = ({ message }) => {
   const isUser = message.is_user;
   const isSystem = message.is_system;
 
+  const getMessageStyle = () => {
+    if (isUser) return 'bg-rose-600 text-white rounded-br-sm';
+    if (isSystem) return 'bg-slate-700 text-slate-300 rounded-bl-sm';
+    return 'bg-slate-800 text-white rounded-bl-sm';
+  };
+
   return (
     <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
       <div className={`max-w-[85%] ${isUser ? 'order-2' : 'order-1'}`}>
-        <div className={`rounded-2xl px-4 py-3 ${
-          isUser 
-            ? 'bg-rose-600 text-white rounded-br-sm' 
-            : isSystem
-              ? 'bg-slate-700 text-slate-300 rounded-bl-sm'
-              : 'bg-slate-800 text-white rounded-bl-sm'
-        }`}>
+        <div className={`rounded-2xl px-4 py-3 ${getMessageStyle()}`}>
           {!isUser && (
             <div className="text-xs text-slate-400 mb-1">{message.sender}</div>
           )}
@@ -340,6 +340,7 @@ const PathwayProgress = ({ pathway }) => {
 const AssistedPatientDemo = () => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
   const [inputMessage, setInputMessage] = useState('');
   const [showReviewer, setShowReviewer] = useState(false);
   const [showReceiptPack, setShowReceiptPack] = useState(false);
@@ -352,9 +353,11 @@ const AssistedPatientDemo = () => {
         if (res.ok) {
           const json = await res.json();
           setData(json);
+        } else {
+          setLoadError('Failed to load patient demo');
         }
       } catch (err) {
-        console.error('Failed to load patient demo:', err);
+        setLoadError('Failed to load patient demo');
       } finally {
         setLoading(false);
       }
@@ -367,6 +370,14 @@ const AssistedPatientDemo = () => {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800 flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-rose-400" />
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800 flex items-center justify-center">
+        <div className="text-center text-red-400">{loadError}</div>
       </div>
     );
   }

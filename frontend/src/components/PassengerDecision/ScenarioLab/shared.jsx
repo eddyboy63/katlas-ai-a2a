@@ -41,7 +41,12 @@ export const getConfidenceStyle = (level) => {
 };
 
 export const getRiskStyle = (risk) => {
-  return risk === 'HIGH' ? 'bg-red-500' : risk === 'LOW' ? 'bg-emerald-500' : 'bg-amber-500';
+  const styles = {
+    HIGH: 'bg-red-500',
+    LOW: 'bg-emerald-500',
+    MEDIUM: 'bg-amber-500'
+  };
+  return styles[risk] || 'bg-amber-500';
 };
 
 // Toggle Switch component

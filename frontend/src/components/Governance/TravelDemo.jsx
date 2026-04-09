@@ -62,6 +62,7 @@ const AssistedTravelDemo = () => {
   const [showShareModal, setShowShareModal] = useState(false);
   const [activeTab, setActiveTab] = useState('wallet');
   const [baggageSubTab, setBaggageSubTab] = useState('items');
+  const [loadError, setLoadError] = useState(null);
 
   useEffect(() => {
     const loadDemo = async () => {
@@ -70,9 +71,11 @@ const AssistedTravelDemo = () => {
         if (res.ok) {
           const json = await res.json();
           setData(json);
+        } else {
+          setLoadError('Failed to load demo');
         }
       } catch (err) {
-        console.error('Failed to load demo:', err);
+        setLoadError('Failed to load demo');
       } finally {
         setLoading(false);
       }
@@ -95,6 +98,14 @@ const AssistedTravelDemo = () => {
           <Loader2 className="w-8 h-8 animate-spin text-cyan-400 mx-auto mb-4" />
           <div className="text-slate-400">Loading your travel wallet...</div>
         </div>
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex items-center justify-center">
+        <div className="text-center text-red-400">{loadError}</div>
       </div>
     );
   }

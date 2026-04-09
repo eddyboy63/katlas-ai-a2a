@@ -3,25 +3,20 @@ Mock UK Rail Adapter
 
 Provides simulated train data for the demonstrator.
 Data is realistic and based on typical UK intercity rail patterns.
-
-SECURITY NOTE: This adapter uses Python's `random` module for generating
-mock/demo data only. This is NOT cryptographically secure random.
-Do NOT use this adapter or its patterns for any security-sensitive
-operations. For production security needs, use `secrets.SystemRandom()`.
 """
 
-import random
+import secrets
 from datetime import date, datetime, timedelta
 from typing import List, Dict, Any
 from .base_adapter import BaseRailAdapter
+
+# Use cryptographically secure random for all random operations
+_secure_random = secrets.SystemRandom()
 
 
 class MockUKRailAdapter(BaseRailAdapter):
     """
     Mock adapter providing simulated UK rail data.
-    
-    NOTE: Uses `random` module for demo data generation only.
-    Not suitable for security-sensitive operations.
     
     Simulates three operators on the London-Manchester route:
     - Avanti West Coast: Premium service, generally reliable
@@ -160,8 +155,8 @@ class MockUKRailAdapter(BaseRailAdapter):
         times = []
         
         for _ in range(count):
-            hour = random.randint(start_hour, end_hour)
-            minute = random.choice([0, 15, 30, 45])
+            hour = _secure_random.randint(start_hour, end_hour)
+            minute = _secure_random.choice([0, 15, 30, 45])
             times.append(f"{hour:02d}:{minute:02d}")
         
         return sorted(set(times))
@@ -203,12 +198,12 @@ class MockUKRailAdapter(BaseRailAdapter):
             
             for dep_time in departure_times:
                 # Add some variation to duration
-                duration_var = random.randint(-5, 10)
+                duration_var = _secure_random.randint(-5, 10)
                 actual_duration = operator["typical_duration_minutes"] + duration_var
                 
                 # Generate a realistic price
                 base_price = 45 if operator_name == "Avanti West Coast" else (35 if operator_name == "CrossCountry" else 25)
-                price_var = random.uniform(0.8, 1.3)
+                price_var = _secure_random.uniform(0.8, 1.3)
                 price = round(base_price * price_var, 2)
                 
                 journey_id += 1
@@ -246,18 +241,18 @@ class MockUKRailAdapter(BaseRailAdapter):
         op_data = self.operators.get(operator, self.operators["Avanti West Coast"])
         
         # Add realistic variation
-        punctuality = op_data["base_punctuality"] + random.uniform(-3, 3)
+        punctuality = op_data["base_punctuality"] + _secure_random.uniform(-3, 3)
         punctuality = max(60, min(98, punctuality))  # Clamp to realistic range
         
         # Calculate average delay - initialize with default
-        avg_delay = random.uniform(8, 15)  # Default for low punctuality
+        avg_delay = _secure_random.uniform(8, 15)  # Default for low punctuality
         if punctuality > 90:
-            avg_delay = random.uniform(2, 5)
+            avg_delay = _secure_random.uniform(2, 5)
         elif punctuality > 80:
-            avg_delay = random.uniform(5, 10)
+            avg_delay = _secure_random.uniform(5, 10)
         
         # Cancellation rate inversely related to punctuality
-        cancellation_rate = max(0.5, 100 - punctuality - 85 + random.uniform(0, 3))
+        cancellation_rate = max(0.5, 100 - punctuality - 85 + _secure_random.uniform(0, 3))
         
         return {
             "operator": operator,
@@ -267,11 +262,11 @@ class MockUKRailAdapter(BaseRailAdapter):
                 "on_time_percentage": round(punctuality, 1),
                 "average_delay_minutes": round(avg_delay, 1),
                 "cancellation_rate_percentage": round(cancellation_rate, 1),
-                "services_measured": random.randint(800, 1500)
+                "services_measured": _secure_random.randint(800, 1500)
             },
-            "trend": random.choice(["improving", "stable", "declining"]),
+            "trend": _secure_random.choice(["improving", "stable", "declining"]),
             "data_quality": "good",
-            "last_updated": (datetime.now() - timedelta(days=random.randint(1, 7))).isoformat()
+            "last_updated": (datetime.now() - timedelta(days=_secure_random.randint(1, 7))).isoformat()
         }
     
     async def get_satisfaction_data(self, operator: str) -> Dict[str, Any]:
@@ -280,31 +275,31 @@ class MockUKRailAdapter(BaseRailAdapter):
         op_data = self.operators.get(operator, self.operators["Avanti West Coast"])
         
         # Add variation
-        satisfaction = op_data["base_satisfaction"] + random.uniform(-0.3, 0.3)
+        satisfaction = op_data["base_satisfaction"] + _secure_random.uniform(-0.3, 0.3)
         satisfaction = max(2.0, min(5.0, satisfaction))
         
         # Generate review counts
-        total_reviews = random.randint(2000, 8000)
+        total_reviews = _secure_random.randint(2000, 8000)
         
         return {
             "operator": operator,
             "metrics": {
                 "overall_rating": round(satisfaction, 1),
                 "total_reviews": total_reviews,
-                "would_recommend_percentage": round(satisfaction * 18 + random.uniform(-5, 5), 0),
-                "nps_score": round((satisfaction - 3) * 30 + random.uniform(-10, 10), 0)
+                "would_recommend_percentage": round(satisfaction * 18 + _secure_random.uniform(-5, 5), 0),
+                "nps_score": round((satisfaction - 3) * 30 + _secure_random.uniform(-10, 10), 0)
             },
             "themes": {
                 "positive": op_data["positive_themes"],
                 "negative": op_data["negative_themes"]
             },
             "sentiment_breakdown": {
-                "positive": round(satisfaction * 15 + random.uniform(5, 15), 0),
+                "positive": round(satisfaction * 15 + _secure_random.uniform(5, 15), 0),
                 "neutral": round(100 - satisfaction * 15 - (5 - satisfaction) * 10, 0),
-                "negative": round((5 - satisfaction) * 10 + random.uniform(0, 10), 0)
+                "negative": round((5 - satisfaction) * 10 + _secure_random.uniform(0, 10), 0)
             },
             "data_source": "Aggregated passenger surveys and online reviews",
-            "last_updated": (datetime.now() - timedelta(days=random.randint(5, 14))).isoformat()
+            "last_updated": (datetime.now() - timedelta(days=_secure_random.randint(5, 14))).isoformat()
         }
     
     async def get_environmental_data(
@@ -332,7 +327,7 @@ class MockUKRailAdapter(BaseRailAdapter):
                 "comparison_to_flight": round(co2 / 255 * 100, 0)  # Avg flight ~255g/km
             },
             "environmental_rating": "A" if co2 < 20 else ("B" if co2 < 30 else "C"),
-            "last_updated": (datetime.now() - timedelta(days=random.randint(30, 90))).isoformat()
+            "last_updated": (datetime.now() - timedelta(days=_secure_random.randint(30, 90))).isoformat()
         }
     
     def get_data_source_info(self) -> Dict[str, Any]:

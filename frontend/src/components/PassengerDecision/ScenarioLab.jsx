@@ -46,6 +46,7 @@ const ScenarioLab = () => {
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [error, setError] = useState(null);
   
   // Load parameters and presets on mount
   useEffect(() => {
@@ -59,8 +60,9 @@ const ScenarioLab = () => {
         const presetsData = await presetsRes.json();
         setParameters(paramsData);
         setPresets(presetsData.presets);
+        setError(null);
       } catch (err) {
-        console.error('Failed to load lab data:', err);
+        setError('Failed to load lab data');
       }
     };
     loadData();
@@ -70,6 +72,7 @@ const ScenarioLab = () => {
   const runScenario = useCallback(async () => {
     setLoading(true);
     setResult(null);
+    setError(null);
     
     try {
       const response = await fetch(`${API_URL}/api/passenger/lab/run`, {
@@ -83,7 +86,7 @@ const ScenarioLab = () => {
       const data = await response.json();
       setResult(data);
     } catch (err) {
-      console.error('Run failed:', err);
+      setError('Scenario run failed');
     } finally {
       setLoading(false);
     }
@@ -116,13 +119,24 @@ const ScenarioLab = () => {
   if (!parameters) {
     return (
       <div className="flex items-center justify-center h-64">
-        <Loader2 className="w-8 h-8 animate-spin text-cyan-400" />
+        {error ? (
+          <div className="text-red-400">{error}</div>
+        ) : (
+          <Loader2 className="w-8 h-8 animate-spin text-cyan-400" />
+        )}
       </div>
     );
   }
   
   return (
     <div data-testid="scenario-lab" className="space-y-6">
+      {/* Error display */}
+      {error && (
+        <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-3 text-red-400 text-sm">
+          {error}
+        </div>
+      )}
+      
       {/* Sub-tab switcher */}
       <div className="flex gap-2 border-b border-slate-700 pb-3">
         <button

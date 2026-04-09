@@ -382,6 +382,7 @@ const ReceiptPackModal = ({ isOpen, onClose, receiptPack, caseReference }) => {
 const CPSDemo = () => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
   const [showReviewer, setShowReviewer] = useState(false);
   const [showReceiptPack, setShowReceiptPack] = useState(false);
   const [activeTab, setActiveTab] = useState('overview');
@@ -393,9 +394,11 @@ const CPSDemo = () => {
         if (res.ok) {
           const json = await res.json();
           setData(json);
+        } else {
+          setLoadError('Failed to load CPS demo');
         }
       } catch (err) {
-        console.error('Failed to load CPS demo:', err);
+        setLoadError('Failed to load CPS demo');
       } finally {
         setLoading(false);
       }
@@ -408,6 +411,14 @@ const CPSDemo = () => {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800 flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-indigo-400" />
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800 flex items-center justify-center">
+        <div className="text-center text-red-400">{loadError}</div>
       </div>
     );
   }

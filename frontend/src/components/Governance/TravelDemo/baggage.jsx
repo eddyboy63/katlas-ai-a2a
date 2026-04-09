@@ -424,16 +424,21 @@ export const ShareEvidencePackModal = ({ isOpen, onClose }) => {
     }
   ];
 
+  const [shareError, setShareError] = useState(null);
+
   const loadPreview = useCallback(async () => {
     setLoading(true);
+    setShareError(null);
     try {
       const res = await fetch(`${API_URL}/api/governance/travel/baggage/evidence-pack?audience=${selectedAudience}`);
       if (res.ok) {
         const data = await res.json();
         setEvidencePack(data);
+      } else {
+        setShareError('Failed to load evidence pack');
       }
     } catch (err) {
-      console.error('Failed to load evidence pack:', err);
+      setShareError('Failed to load evidence pack');
     } finally {
       setLoading(false);
     }
@@ -447,6 +452,7 @@ export const ShareEvidencePackModal = ({ isOpen, onClose }) => {
 
   const createShareLink = async () => {
     setLoading(true);
+    setShareError(null);
     try {
       const res = await fetch(`${API_URL}/api/governance/travel/baggage/share?audience=${selectedAudience}&expiry_hours=48`, {
         method: 'POST'
@@ -454,9 +460,11 @@ export const ShareEvidencePackModal = ({ isOpen, onClose }) => {
       if (res.ok) {
         const data = await res.json();
         setShareLink(data);
+      } else {
+        setShareError('Failed to create share link');
       }
     } catch (err) {
-      console.error('Failed to create share link:', err);
+      setShareError('Failed to create share link');
     } finally {
       setLoading(false);
     }
@@ -522,7 +530,7 @@ ${data.footer}
         URL.revokeObjectURL(url);
       }
     } catch (err) {
-      console.error('Failed to download evidence pack:', err);
+      setShareError('Failed to download evidence pack');
     }
   };
 
@@ -543,6 +551,13 @@ ${data.footer}
             ✕
           </Button>
         </div>
+
+        {/* Error display */}
+        {shareError && (
+          <div className="p-3 bg-red-500/10 border-b border-red-500/30 text-red-400 text-sm">
+            {shareError}
+          </div>
+        )}
 
         {/* Audience Selection */}
         <div className="p-4 border-b border-slate-700 bg-slate-800/30">
