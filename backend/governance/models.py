@@ -210,6 +210,63 @@ class AssistanceRequest(BaseModel):
 
 # Patient-specific models
 
+class ProvenanceLevel(str, Enum):
+    """Data provenance levels in patient wallet."""
+    PATIENT_PROVIDED = "patient_provided"         # Self-reported symptoms, diary
+    CLINICIAN_ISSUED = "clinician_issued"         # GP referral, prescriptions
+    DIAGNOSTIC_SOURCE = "diagnostic_source"       # ECG, lab results
+    SPECIALIST_REVIEWED = "specialist_reviewed"   # Post-consultation notes
+
+
+class SharingStatus(str, Enum):
+    """Status of a data sharing request."""
+    PENDING = "pending"
+    SHARED = "shared"
+    WITHHELD = "withheld"
+    EXPIRED = "expired"
+
+
+class WalletCredential(BaseModel):
+    """A credential held in the patient's wallet."""
+    credential_id: str
+    credential_type: str
+    title: str
+    issued_by: str
+    issued_by_role: ActorRole
+    issued_at: str
+    provenance_level: ProvenanceLevel
+    summary: str
+    sharing_status: SharingStatus = SharingStatus.WITHHELD
+    shared_with: List[str] = []
+    can_share: bool = True
+
+
+class DataRequest(BaseModel):
+    """A request for data from the patient's wallet."""
+    request_id: str
+    requested_by: str
+    requested_by_role: ActorRole
+    requested_at: str
+    data_requested: List[str]
+    purpose: str
+    urgency: str
+    status: SharingStatus = SharingStatus.PENDING
+    patient_response: Optional[str] = None
+    responded_at: Optional[str] = None
+
+
+class ReceiptPackEntry(BaseModel):
+    """Entry in the human-readable receipt pack."""
+    action: str
+    actor: str
+    actor_role: ActorRole
+    timestamp: str
+    data_involved: List[str]
+    purpose: str
+    outcome: str
+    receipt_hash: str
+
+
 class CarePathway(BaseModel):
     """Care pathway for patient workflow."""
     pathway_id: str
@@ -260,9 +317,12 @@ class TravelDemoState(BaseModel):
 
 
 class PatientDemoState(BaseModel):
-    """Complete state for patient demo."""
+    """Complete state for patient demo - wallet-centric."""
     workflow: WorkflowState
     pathway: CarePathway
+    wallet_credentials: List[WalletCredential]
+    pending_requests: List[DataRequest]
+    receipt_pack: List[ReceiptPackEntry]
     appointments: List[Appointment]
     referrals: List[ReferralRecord]
     messages: List[UserMessage]

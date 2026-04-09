@@ -45,11 +45,12 @@ async def get_patient_demo():
     """
     Get the Assisted Patient Advisor demo state.
     
-    Returns a complete scenario showing:
-    - User-facing care pathway and appointments
-    - Governance steps with authority checks and disclosures
-    - Custody records showing who holds what data
-    - Handoffs between clinicians with minimum disclosure
+    Wallet-Centric Model: The patient's wallet is the center of custody
+    and authority. Returns scenario showing:
+    - Patient wallet credentials with provenance levels
+    - Data sharing requests (granted/withheld)
+    - Receipt pack documenting all governance actions
+    - Care pathway progress and appointments
     """
     service = get_patient_service()
     state = service.create_demo_scenario()
@@ -58,6 +59,9 @@ async def get_patient_demo():
         "domain": "assisted_patient",
         "workflow": state.workflow.model_dump(),
         "pathway": state.pathway.model_dump(),
+        "wallet_credentials": [c.model_dump() for c in state.wallet_credentials],
+        "pending_requests": [r.model_dump() for r in state.pending_requests],
+        "receipt_pack": [r.model_dump() for r in state.receipt_pack],
         "appointments": [a.model_dump() for a in state.appointments],
         "referrals": [r.model_dump() for r in state.referrals],
         "messages": [m.model_dump() for m in state.messages],

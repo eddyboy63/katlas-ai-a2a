@@ -1,0 +1,64 @@
+{
+  "summary": "Completed comprehensive testing of Wallet-Centric Patient Demo feature. All backend API tests (19/19) passed. Frontend UI tests verified all key components: wallet credentials with provenance badges, data requests with shared/withheld status, receipt pack modal with 6 governance steps, and governance panel toggle.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "passed_tests": [
+    "GET /api/governance/patient/demo returns 200 OK",
+    "Response has all required fields (domain, workflow, pathway, wallet_credentials, pending_requests, receipt_pack, appointments, referrals, messages, documents)",
+    "wallet_credentials array has exactly 4 items",
+    "All credentials have provenance_level field (patient_provided, clinician_issued, diagnostic_source)",
+    "All credentials have sharing_status field (shared, withheld)",
+    "Provenance distribution includes patient_provided, clinician_issued, diagnostic_source",
+    "Sharing distribution includes both shared and withheld credentials",
+    "pending_requests array has exactly 2 items",
+    "Pending requests have 1 shared and 1 withheld status",
+    "All pending requests have required fields (request_id, requested_by, data_requested, purpose, urgency, status)",
+    "receipt_pack array has exactly 6 entries",
+    "All receipt pack entries have receipt_hash for audit trail (format: receipt:xxxx)",
+    "All receipt pack entries have required fields (action, actor, actor_role, timestamp, data_involved, purpose, outcome, receipt_hash)",
+    "Receipt pack contains expected actions: Referral, Authorised, Triage, ECG, Withheld, Appointment",
+    "Workflow has custody records with patient as custodian",
+    "Workflow has 6 governance steps with receipts",
+    "Workflow has governed handoffs with minimum_disclosure and excluded_from_disclosure",
+    "Pathway has expected_milestones and completed_milestones (6 milestones)",
+    "Appointments exist with required fields",
+    "Frontend: My Wallet tab displays 4 credentials with provenance badges (Clinician Issued, Diagnostic Source, Patient Provided)",
+    "Frontend: Data Requests tab shows 2 requests with shared/withheld status clearly displayed",
+    "Frontend: Receipt Pack modal opens and shows 6 steps with receipt hashes",
+    "Frontend: Show Governance button toggles reviewer panel with DATA CUSTODY and GOVERNANCE STEPS sections",
+    "Frontend: Tab navigation works (My Wallet, Data Requests, Messages)",
+    "Frontend: Messages tab shows message list with input field and send button",
+    "Frontend: Care Pathway sidebar shows 6 of 6 steps completed",
+    "Frontend: Appointments sidebar shows Cardiology Consultation as Confirmed"
+  ],
+  "test_report_links": [
+    "/app/backend/tests/test_patient_demo.py",
+    "/app/test_reports/pytest/pytest_patient_demo.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [],
+  "updated_files": [
+    "/app/backend/tests/test_patient_demo.py"
+  ],
+  "success_rate": {
+    "backend": "100% (19/19 tests passed)",
+    "frontend": "100% (all UI tests passed)"
+  },
+  "test_credentials": "No credentials required - demo scenario is generated dynamically",
+  "seed_data_creation": "None - all data is generated dynamically by PatientDemoService.create_demo_scenario()",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Wallet-Centric Patient Demo fully tested. Backend endpoint at /api/governance/patient/demo returns complete demo state with wallet_credentials (4 items with provenance_level and sharing_status), pending_requests (2 items - 1 shared, 1 withheld), receipt_pack (6 entries with receipt_hash). Frontend PatientDemo.jsx renders correctly with tab navigation, provenance badges, sharing status indicators, receipt pack modal, and governance panel toggle. All data-testid selectors working: tab-wallet, tab-requests, tab-messages, view-receipt-pack-btn, toggle-governance-btn, wallet-credentials, data-requests.",
+  "mocked_apis": {
+    "has_mocked_apis": false,
+    "mocked_apis_list": [],
+    "note": "No external APIs mocked - this is a demo scenario generator that creates synthetic data"
+  }
+}

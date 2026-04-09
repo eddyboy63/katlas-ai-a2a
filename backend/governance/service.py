@@ -15,7 +15,8 @@ from .models import (
     CustodyRecord, AuthorityGrant, GovernedHandoff, GovernanceStep,
     WorkflowState, UserMessage, DocumentRecord,
     JourneyDetails, AssistanceRequest, TravelDemoState,
-    CarePathway, Appointment, ReferralRecord, PatientDemoState
+    CarePathway, Appointment, ReferralRecord, PatientDemoState,
+    ProvenanceLevel, SharingStatus, WalletCredential, DataRequest, ReceiptPackEntry
 )
 
 
@@ -405,7 +406,10 @@ class TravelDemoService:
 class PatientDemoService:
     """
     Service for the Assisted Patient Advisor demonstrator.
-    Uses the shared governance engine with patient-specific workflow gates.
+    
+    WALLET-CENTRIC MODEL: The patient's digital wallet is the center of
+    custody and authority. Data flows through the patient, not directly
+    between institutions. The patient controls bounded disclosure.
     """
     
     def __init__(self, engine: GovernanceEngine):
@@ -413,7 +417,13 @@ class PatientDemoService:
         self.demo_states: Dict[str, PatientDemoState] = {}
     
     def create_demo_scenario(self) -> PatientDemoState:
-        """Create a complete patient demo scenario."""
+        """
+        Create a wallet-centric patient demo scenario.
+        
+        Story: Patient receives a referral credential in their wallet.
+        Specialist requests access. Patient authorizes bounded disclosure
+        (shares ECG, withholds full history). Appointment confirmed.
+        """
         
         workflow_id = f"PTH-{uuid.uuid4().hex[:8].upper()}"
         timestamp = datetime.now(timezone.utc).isoformat()
@@ -421,134 +431,381 @@ class PatientDemoService:
         # Create care pathway
         pathway = CarePathway(
             pathway_id=f"CW-{uuid.uuid4().hex[:6].upper()}",
-            pathway_type="Cardiology Referral Pathway",
-            primary_condition="Suspected cardiac arrhythmia",
+            pathway_type="Cardiology Referral",
+            primary_condition="Palpitations requiring specialist review",
             referring_clinician="Dr. Sarah Mitchell (GP)",
             referred_at=timestamp,
-            current_stage="Specialist Review",
-            expected_milestones=["GP Referral", "Initial Review", "Diagnostic Tests", "Specialist Consultation", "Treatment Plan"],
-            completed_milestones=["GP Referral", "Initial Review"]
+            current_stage="Specialist Access Authorised",
+            expected_milestones=[
+                "Referral Issued to Wallet",
+                "Patient Authorises Access",
+                "Triage Review",
+                "Additional Data Requested",
+                "Patient Shares ECG",
+                "Appointment Confirmed"
+            ],
+            completed_milestones=[
+                "Referral Issued to Wallet",
+                "Patient Authorises Access",
+                "Triage Review",
+                "Additional Data Requested",
+                "Patient Shares ECG",
+                "Appointment Confirmed"
+            ]
         )
         
-        # Create custody records
-        custody_records = [
-            CustodyRecord(
-                data_type="Full medical history",
-                custodian_role=ActorRole.PATIENT,
-                custodian_id="patient",
-                purpose="Personal health record",
-                retained_locally=True
+        # Patient's wallet credentials - what they hold and control
+        wallet_credentials = [
+            WalletCredential(
+                credential_id=f"CRED-{uuid.uuid4().hex[:6]}",
+                credential_type="Referral",
+                title="Cardiology Referral",
+                issued_by="Dr. Sarah Mitchell",
+                issued_by_role=ActorRole.GP,
+                issued_at=timestamp,
+                provenance_level=ProvenanceLevel.CLINICIAN_ISSUED,
+                summary="Referral for cardiac assessment - palpitations",
+                sharing_status=SharingStatus.SHARED,
+                shared_with=["Cardiology Triage"],
+                can_share=True
             ),
-            CustodyRecord(
-                data_type="Referral summary",
-                custodian_role=ActorRole.GP,
-                custodian_id="gp_practice",
-                purpose="Care coordination",
-                retained_locally=True,
-                disclosure_reason="Minimum necessary for specialist review",
-                disclosed_to="Cardiology Team"
+            WalletCredential(
+                credential_id=f"CRED-{uuid.uuid4().hex[:6]}",
+                credential_type="Diagnostic",
+                title="ECG Report (12-lead)",
+                issued_by="Diagnostic Services",
+                issued_by_role=ActorRole.SYSTEM,
+                issued_at=timestamp,
+                provenance_level=ProvenanceLevel.DIAGNOSTIC_SOURCE,
+                summary="12-lead ECG showing irregular rhythm pattern",
+                sharing_status=SharingStatus.SHARED,
+                shared_with=["Dr. James Chen (Cardiology)"],
+                can_share=True
             ),
-            CustodyRecord(
-                data_type="ECG Results",
-                custodian_role=ActorRole.SPECIALIST,
-                custodian_id="cardiology",
-                purpose="Diagnostic assessment",
-                retained_locally=True
+            WalletCredential(
+                credential_id=f"CRED-{uuid.uuid4().hex[:6]}",
+                credential_type="Patient Record",
+                title="Full Medical History",
+                issued_by="NHS Summary Care",
+                issued_by_role=ActorRole.SYSTEM,
+                issued_at=timestamp,
+                provenance_level=ProvenanceLevel.CLINICIAN_ISSUED,
+                summary="Complete medical history since 2015",
+                sharing_status=SharingStatus.WITHHELD,
+                shared_with=[],
+                can_share=True
+            ),
+            WalletCredential(
+                credential_id=f"CRED-{uuid.uuid4().hex[:6]}",
+                credential_type="Patient Upload",
+                title="Symptom Diary",
+                issued_by="You",
+                issued_by_role=ActorRole.PATIENT,
+                issued_at=timestamp,
+                provenance_level=ProvenanceLevel.PATIENT_PROVIDED,
+                summary="Self-recorded palpitation episodes (2 weeks)",
+                sharing_status=SharingStatus.SHARED,
+                shared_with=["Dr. James Chen (Cardiology)"],
+                can_share=True
             )
         ]
         
-        # Create authority grants
+        # Pending/completed data requests
+        pending_requests = [
+            DataRequest(
+                request_id=f"REQ-{uuid.uuid4().hex[:6]}",
+                requested_by="Dr. James Chen",
+                requested_by_role=ActorRole.SPECIALIST,
+                requested_at=timestamp,
+                data_requested=["ECG Report", "Symptom Diary"],
+                purpose="Initial cardiac assessment",
+                urgency="Routine",
+                status=SharingStatus.SHARED,
+                patient_response="Shared ECG and symptom diary for cardiac assessment",
+                responded_at=timestamp
+            ),
+            DataRequest(
+                request_id=f"REQ-{uuid.uuid4().hex[:6]}",
+                requested_by="Dr. James Chen",
+                requested_by_role=ActorRole.SPECIALIST,
+                requested_at=timestamp,
+                data_requested=["Full Medical History"],
+                purpose="Complete clinical picture",
+                urgency="Optional",
+                status=SharingStatus.WITHHELD,
+                patient_response="Withheld - not required for cardiac assessment",
+                responded_at=timestamp
+            )
+        ]
+        
+        # Receipt pack - human-readable audit trail
+        receipt_pack = [
+            ReceiptPackEntry(
+                action="Referral Credential Issued",
+                actor="Dr. Sarah Mitchell",
+                actor_role=ActorRole.GP,
+                timestamp=timestamp,
+                data_involved=["Cardiology Referral"],
+                purpose="Issue referral credential to patient wallet",
+                outcome="Credential added to patient's wallet",
+                receipt_hash=self.engine._generate_receipt_hash({
+                    "action": "credential_issued",
+                    "type": "referral",
+                    "timestamp": timestamp
+                })
+            ),
+            ReceiptPackEntry(
+                action="Access Authorised",
+                actor="Patient",
+                actor_role=ActorRole.PATIENT,
+                timestamp=timestamp,
+                data_involved=["Referral", "Basic Demographics"],
+                purpose="Authorise cardiology triage access",
+                outcome="Bounded access granted to triage team",
+                receipt_hash=self.engine._generate_receipt_hash({
+                    "action": "access_authorised",
+                    "scope": "triage",
+                    "timestamp": timestamp
+                })
+            ),
+            ReceiptPackEntry(
+                action="Triage Review",
+                actor="Cardiology Triage",
+                actor_role=ActorRole.CARE_COORDINATOR,
+                timestamp=timestamp,
+                data_involved=["Referral Summary"],
+                purpose="Initial assessment and prioritisation",
+                outcome="Additional diagnostic data requested",
+                receipt_hash=self.engine._generate_receipt_hash({
+                    "action": "triage_review",
+                    "outcome": "data_requested",
+                    "timestamp": timestamp
+                })
+            ),
+            ReceiptPackEntry(
+                action="ECG Shared",
+                actor="Patient",
+                actor_role=ActorRole.PATIENT,
+                timestamp=timestamp,
+                data_involved=["ECG Report (12-lead)", "Symptom Diary"],
+                purpose="Specialist cardiac assessment",
+                outcome="Diagnostic data shared with Dr. Chen",
+                receipt_hash=self.engine._generate_receipt_hash({
+                    "action": "data_shared",
+                    "items": ["ecg", "symptom_diary"],
+                    "timestamp": timestamp
+                })
+            ),
+            ReceiptPackEntry(
+                action="Full History Withheld",
+                actor="Patient",
+                actor_role=ActorRole.PATIENT,
+                timestamp=timestamp,
+                data_involved=["Full Medical History"],
+                purpose="Patient exercised right to bounded disclosure",
+                outcome="Request declined - not required for assessment",
+                receipt_hash=self.engine._generate_receipt_hash({
+                    "action": "data_withheld",
+                    "reason": "not_required",
+                    "timestamp": timestamp
+                })
+            ),
+            ReceiptPackEntry(
+                action="Appointment Confirmed",
+                actor="Cardiology Admin",
+                actor_role=ActorRole.CARE_COORDINATOR,
+                timestamp=timestamp,
+                data_involved=["Appointment Confirmation"],
+                purpose="Schedule specialist consultation",
+                outcome="Appointment confirmed for 15 April",
+                receipt_hash=self.engine._generate_receipt_hash({
+                    "action": "appointment_confirmed",
+                    "date": "2026-04-15",
+                    "timestamp": timestamp
+                })
+            )
+        ]
+        
+        # Custody records - wallet-centric view
+        custody_records = [
+            CustodyRecord(
+                data_type="Referral Credential",
+                custodian_role=ActorRole.PATIENT,
+                custodian_id="patient_wallet",
+                purpose="Personal healthcare credential",
+                retained_locally=True,
+                disclosure_reason="Shared for cardiology triage",
+                disclosed_to="Cardiology Triage"
+            ),
+            CustodyRecord(
+                data_type="ECG Diagnostic Report",
+                custodian_role=ActorRole.PATIENT,
+                custodian_id="patient_wallet",
+                purpose="Diagnostic evidence",
+                retained_locally=True,
+                disclosure_reason="Shared for specialist assessment",
+                disclosed_to="Dr. James Chen"
+            ),
+            CustodyRecord(
+                data_type="Full Medical History",
+                custodian_role=ActorRole.PATIENT,
+                custodian_id="patient_wallet",
+                purpose="Complete health record",
+                retained_locally=True,
+                disclosure_reason=None,
+                disclosed_to=None
+            ),
+            CustodyRecord(
+                data_type="Symptom Diary",
+                custodian_role=ActorRole.PATIENT,
+                custodian_id="patient_wallet",
+                purpose="Patient-provided context",
+                retained_locally=True,
+                disclosure_reason="Shared to support assessment",
+                disclosed_to="Dr. James Chen"
+            )
+        ]
+        
+        # Authority grants
         authority_grants = [
             AuthorityGrant(
-                action="View own health records",
+                action="Hold and manage health credentials",
                 granted_to_role=ActorRole.PATIENT,
                 granted_by="System",
                 purpose_constraint="Personal health management",
-                scope_constraint="Own records only"
+                scope_constraint="Own credentials only"
             ),
             AuthorityGrant(
-                action="Access referral details",
+                action="Share credentials selectively",
+                granted_to_role=ActorRole.PATIENT,
+                granted_by="System",
+                purpose_constraint="Bounded disclosure for care",
+                scope_constraint="Patient-controlled sharing"
+            ),
+            AuthorityGrant(
+                action="View shared credentials",
                 granted_to_role=ActorRole.SPECIALIST,
-                granted_by="GP with patient consent",
-                purpose_constraint="Clinical assessment",
-                scope_constraint="Relevant clinical information only"
-            ),
-            AuthorityGrant(
-                action="Update care pathway",
-                granted_to_role=ActorRole.CARE_COORDINATOR,
-                granted_by="Clinical Lead",
-                purpose_constraint="Pathway coordination",
-                scope_constraint="Assigned patients"
+                granted_by="Patient",
+                purpose_constraint="Clinical assessment only",
+                scope_constraint="ECG, Referral, Symptom Diary"
             )
         ]
         
-        # Create governance steps
+        # Governance steps - wallet-centric flow
         steps = []
         
-        # Step 1: Referral Entry
+        # Step 1: Referral Credential Issued to Wallet
         steps.append(self.engine.create_governance_step(
             workflow_id=workflow_id,
             gate_type=GovernanceGateType.REFERRAL_ENTRY,
             actor_role=ActorRole.GP,
-            actor_id="gp_practice",
-            authority_checked="GP may refer patient to specialist with consent",
-            scope_verified="Referral within NHS pathway scope",
-            information_requested=["Presenting symptoms", "Relevant history", "Current medications"],
-            information_disclosed=["Cardiac symptoms summary", "Relevant cardiac history", "Current prescriptions"],
-            information_withheld=["Full medical history", "Unrelated conditions", "Family details"],
-            disclosure_reason="Minimum necessary for specialist triage",
+            actor_id="dr_mitchell",
+            authority_checked="GP may issue referral credential to patient wallet",
+            scope_verified="Credential issued to registered patient",
+            information_requested=[],
+            information_disclosed=["Referral credential added to wallet"],
+            information_withheld=["GP's internal notes", "Practice admin details"],
+            disclosure_reason="Credential issued directly to patient custody",
             gate_passed=True,
-            outcome="Referral accepted into cardiology pathway"
+            outcome="Referral credential now held in patient wallet"
         ))
         
-        # Step 2: Consent Check
+        # Step 2: Patient Authorises Triage Access
         steps.append(self.engine.create_governance_step(
             workflow_id=workflow_id,
             gate_type=GovernanceGateType.CONSENT_CHECK,
             actor_role=ActorRole.PATIENT,
             actor_id="patient",
-            authority_checked="Patient consent for referral pathway",
-            scope_verified="Consent covers cardiology assessment",
-            information_requested=["Consent confirmation"],
-            information_disclosed=["Consent granted for cardiac pathway"],
-            information_withheld=["Consent preferences for other areas"],
-            disclosure_reason="Record consent for governance",
+            authority_checked="Patient may grant bounded access from wallet",
+            scope_verified="Access limited to referral and demographics",
+            information_requested=["Authorisation for triage access"],
+            information_disclosed=["Referral summary", "Contact details"],
+            information_withheld=["Full history", "Unrelated conditions"],
+            disclosure_reason="Patient authorised bounded disclosure for triage",
             gate_passed=True,
-            outcome="Patient consent confirmed"
+            outcome="Triage team granted access to referral only"
         ))
         
-        # Step 3: Clinical Review
+        # Step 3: Triage Review
         steps.append(self.engine.create_governance_step(
             workflow_id=workflow_id,
             gate_type=GovernanceGateType.CLINICAL_REVIEW,
-            actor_role=ActorRole.SPECIALIST,
-            actor_id="cardiology",
-            authority_checked="Cardiologist may review referred patient within scope",
-            scope_verified="Patient assigned to this clinician",
-            information_requested=["Referral summary", "ECG results", "Symptom history"],
-            information_disclosed=["Referral summary", "ECG interpretation", "Presenting symptoms"],
-            information_withheld=["Unrelated medical history", "Social details", "Employment information"],
-            disclosure_reason="Clinical assessment of referred condition",
+            actor_role=ActorRole.CARE_COORDINATOR,
+            actor_id="cardiology_triage",
+            authority_checked="Triage may review shared referral",
+            scope_verified="Access limited to patient-shared data",
+            information_requested=["Referral summary"],
+            information_disclosed=["Triage priority assigned"],
+            information_withheld=["Internal triage criteria"],
+            disclosure_reason="Review within authorised scope",
             gate_passed=True,
-            outcome="Initial review complete, further tests recommended"
+            outcome="Additional diagnostic data requested"
         ))
         
-        # Create handoffs
+        # Step 4: Specialist Requests ECG
+        steps.append(self.engine.create_governance_step(
+            workflow_id=workflow_id,
+            gate_type=GovernanceGateType.DISCLOSURE_GATE,
+            actor_role=ActorRole.SPECIALIST,
+            actor_id="dr_chen",
+            authority_checked="Specialist may request data from patient wallet",
+            scope_verified="Request for clinically relevant data",
+            information_requested=["ECG Report", "Symptom history", "Full medical history"],
+            information_disclosed=[],
+            information_withheld=[],
+            disclosure_reason="Request sent to patient wallet for authorisation",
+            gate_passed=True,
+            outcome="Data request awaiting patient response"
+        ))
+        
+        # Step 5: Patient Shares ECG, Withholds History
+        steps.append(self.engine.create_governance_step(
+            workflow_id=workflow_id,
+            gate_type=GovernanceGateType.DISCLOSURE_GATE,
+            actor_role=ActorRole.PATIENT,
+            actor_id="patient",
+            authority_checked="Patient may share or withhold wallet contents",
+            scope_verified="Patient exercising custody rights",
+            information_requested=["Patient sharing decision"],
+            information_disclosed=["ECG Report", "Symptom Diary"],
+            information_withheld=["Full Medical History"],
+            disclosure_reason="Patient shared diagnostic data, withheld full history",
+            gate_passed=True,
+            outcome="Bounded disclosure: ECG shared, full history withheld"
+        ))
+        
+        # Step 6: Appointment Confirmed
+        steps.append(self.engine.create_governance_step(
+            workflow_id=workflow_id,
+            gate_type=GovernanceGateType.APPOINTMENT_READINESS,
+            actor_role=ActorRole.CARE_COORDINATOR,
+            actor_id="cardiology_admin",
+            authority_checked="Admin may confirm appointment with shared data",
+            scope_verified="Sufficient data for consultation",
+            information_requested=["Appointment confirmation"],
+            information_disclosed=["Appointment details issued to wallet"],
+            information_withheld=["Clinic scheduling details"],
+            disclosure_reason="Appointment credential issued",
+            gate_passed=True,
+            outcome="Appointment confirmed and added to patient wallet"
+        ))
+        
+        # Handoffs
         handoffs = [
             self.engine.create_handoff(
-                from_actor="GP Practice",
-                from_role=ActorRole.GP,
-                to_actor="Cardiology Team",
+                from_actor="Patient Wallet",
+                from_role=ActorRole.PATIENT,
+                to_actor="Dr. James Chen",
                 to_role=ActorRole.SPECIALIST,
                 purpose="Specialist cardiac assessment",
-                minimum_disclosure=["Referral reason", "Relevant symptoms", "Current cardiac medications"],
-                excluded_from_disclosure=["Full medical history", "Mental health records", "Family history", "Social circumstances"],
+                minimum_disclosure=["ECG Report", "Referral Summary", "Symptom Diary"],
+                excluded_from_disclosure=["Full Medical History", "Unrelated conditions", "Personal notes"],
                 acknowledgment_required=True
             )
         ]
         handoffs[0] = self.engine.acknowledge_handoff(handoffs[0])
         
-        # Create workflow state
+        # Workflow state
         workflow = WorkflowState(
             workflow_id=workflow_id,
             domain=WorkflowDomain.ASSISTED_PATIENT,
@@ -556,111 +813,129 @@ class PatientDemoService:
             updated_at=timestamp,
             user_role=ActorRole.PATIENT,
             user_reference="Patient",
-            current_step="Awaiting specialist appointment",
-            status="Under review",
-            next_expected_action="Cardiology appointment scheduled for next week",
+            current_step="Appointment Confirmed",
+            status="Consultation scheduled",
+            next_expected_action="Attend cardiology appointment on 15 April",
             custody_records=custody_records,
             authority_grants=authority_grants,
             governance_steps=steps,
             handoffs=handoffs,
-            user_visible_summary="Your referral has been reviewed. Dr. Chen in Cardiology has your symptoms and ECG results. An appointment is being scheduled.",
-            shared_with_summary="Only your cardiac symptoms and test results have been shared with the cardiology team. Your full medical history remains with your GP."
+            user_visible_summary="Your appointment with Dr. Chen is confirmed. You shared your ECG and symptom diary. Your full medical history remains private in your wallet.",
+            shared_with_summary="Dr. Chen can see: Referral, ECG, Symptom Diary. Withheld: Full medical history (your choice)."
         )
         
-        # Create messages
+        # Messages - wallet-centric conversation
         messages = [
+            UserMessage(
+                message_id=f"MSG-{uuid.uuid4().hex[:6]}",
+                timestamp=timestamp,
+                sender="System",
+                sender_role=ActorRole.SYSTEM,
+                content="New credential received: Cardiology Referral from Dr. Mitchell has been added to your wallet.",
+                is_user=False,
+                is_system=True,
+                governance_note="Credential issued to your wallet - you control access"
+            ),
             UserMessage(
                 message_id=f"MSG-{uuid.uuid4().hex[:6]}",
                 timestamp=timestamp,
                 sender="You",
                 sender_role=ActorRole.PATIENT,
-                content="I'd like to check the status of my cardiology referral and what information has been shared.",
+                content="I'll authorise triage access to my referral.",
                 is_user=True,
-                governance_note="You may view your own pathway status"
+                governance_note="You may grant or deny access requests"
             ),
             UserMessage(
                 message_id=f"MSG-{uuid.uuid4().hex[:6]}",
                 timestamp=timestamp,
-                sender="Care Coordinator",
+                sender="Cardiology Triage",
                 sender_role=ActorRole.CARE_COORDINATOR,
-                content="Your referral is with Dr. Chen's team. They've reviewed your symptoms and ECG. Only the information relevant to your heart symptoms has been shared - not your full history.",
+                content="Thank you. We've reviewed your referral. Dr. Chen would like to see your ECG results before your appointment. Can you share this from your wallet?",
                 is_user=False,
-                governance_note="Authority verified: Coordinator may share pathway status with patient"
+                governance_note="Request for additional data - your choice to share"
+            ),
+            UserMessage(
+                message_id=f"MSG-{uuid.uuid4().hex[:6]}",
+                timestamp=timestamp,
+                sender="You",
+                sender_role=ActorRole.PATIENT,
+                content="I'll share the ECG and my symptom diary, but I'd prefer not to share my full medical history.",
+                is_user=True,
+                governance_note="Bounded disclosure - you choose what to share"
             ),
             UserMessage(
                 message_id=f"MSG-{uuid.uuid4().hex[:6]}",
                 timestamp=timestamp,
                 sender="System",
                 sender_role=ActorRole.SYSTEM,
-                content="Appointment request submitted. You'll receive confirmation within 2 working days.",
+                content="Sharing confirmed: ECG Report and Symptom Diary shared with Dr. Chen. Full Medical History remains private. Receipt generated.",
                 is_user=False,
                 is_system=True,
-                governance_note="Handoff recorded: Request forwarded with minimum necessary details"
+                governance_note="Receipt recorded: shared 2 items, withheld 1"
+            ),
+            UserMessage(
+                message_id=f"MSG-{uuid.uuid4().hex[:6]}",
+                timestamp=timestamp,
+                sender="Dr. Chen's Office",
+                sender_role=ActorRole.SPECIALIST,
+                content="Your appointment is confirmed for 15 April at 09:30. The confirmation has been added to your wallet.",
+                is_user=False,
+                governance_note="Appointment credential issued to wallet"
             )
         ]
         
-        # Create documents
+        # Documents - shown as wallet items
         documents = [
             DocumentRecord(
                 document_id=f"DOC-{uuid.uuid4().hex[:6]}",
-                document_type="Referral Letter",
-                title="GP Referral to Cardiology",
+                document_type="Referral",
+                title="Cardiology Referral",
                 uploaded_by=ActorRole.GP,
                 uploaded_at=timestamp,
-                custody_holder=ActorRole.GP,
-                shared_with=[ActorRole.SPECIALIST, ActorRole.PATIENT],
-                purpose="Specialist assessment",
-                summary="Referral for suspected arrhythmia following ECG findings"
+                custody_holder=ActorRole.PATIENT,
+                shared_with=[ActorRole.CARE_COORDINATOR, ActorRole.SPECIALIST],
+                purpose="Credential in wallet",
+                summary="Referral for cardiac assessment"
             ),
             DocumentRecord(
                 document_id=f"DOC-{uuid.uuid4().hex[:6]}",
-                document_type="Test Results",
+                document_type="Diagnostic",
                 title="ECG Report",
-                uploaded_by=ActorRole.GP,
-                uploaded_at=timestamp,
-                custody_holder=ActorRole.GP,
-                shared_with=[ActorRole.SPECIALIST],
-                purpose="Diagnostic evidence",
-                summary="12-lead ECG showing irregular rhythm"
-            ),
-            DocumentRecord(
-                document_id=f"DOC-{uuid.uuid4().hex[:6]}",
-                document_type="Patient Upload",
-                title="Symptom Diary",
-                uploaded_by=ActorRole.PATIENT,
+                uploaded_by=ActorRole.SYSTEM,
                 uploaded_at=timestamp,
                 custody_holder=ActorRole.PATIENT,
                 shared_with=[ActorRole.SPECIALIST],
-                purpose="Patient-supplied context",
-                summary="Record of palpitations and related symptoms"
+                purpose="Shared with specialist",
+                summary="12-lead ECG - irregular rhythm"
+            ),
+            DocumentRecord(
+                document_id=f"DOC-{uuid.uuid4().hex[:6]}",
+                document_type="Patient Record",
+                title="Full Medical History",
+                uploaded_by=ActorRole.SYSTEM,
+                uploaded_at=timestamp,
+                custody_holder=ActorRole.PATIENT,
+                shared_with=[],
+                purpose="Private - not shared",
+                summary="Complete history - WITHHELD"
             )
         ]
         
-        # Create appointments
+        # Appointments
         appointments = [
             Appointment(
                 appointment_id=f"APT-{uuid.uuid4().hex[:6]}",
-                appointment_type="Initial Consultation",
+                appointment_type="Cardiology Consultation",
                 with_role=ActorRole.SPECIALIST,
                 scheduled_for="2026-04-15T09:30:00Z",
                 location="Cardiology Outpatients, Room 4",
                 status="Confirmed",
                 purpose="Initial cardiac assessment",
-                preparation_notes="Please bring a list of current medications"
-            ),
-            Appointment(
-                appointment_id=f"APT-{uuid.uuid4().hex[:6]}",
-                appointment_type="Holter Monitor Fitting",
-                with_role=ActorRole.NURSE,
-                scheduled_for="2026-04-15T10:30:00Z",
-                location="Cardiac Diagnostics",
-                status="Pending",
-                purpose="24-hour heart rhythm monitoring",
-                preparation_notes="Wear comfortable clothing with front-opening top"
+                preparation_notes="Bring list of current medications"
             )
         ]
         
-        # Create referrals
+        # Referrals
         referrals = [
             ReferralRecord(
                 referral_id=f"REF-{uuid.uuid4().hex[:6]}",
@@ -668,17 +943,20 @@ class PatientDemoService:
                 from_role=ActorRole.GP,
                 to_clinician="Dr. James Chen",
                 to_role=ActorRole.SPECIALIST,
-                reason="Assessment of suspected cardiac arrhythmia",
-                urgency="Soon (within 2 weeks)",
+                reason="Assessment of palpitations",
+                urgency="Routine (2-4 weeks)",
                 sent_at=timestamp,
                 acknowledged_at=timestamp,
-                minimum_disclosure=["Presenting symptoms", "ECG findings", "Current medications"]
+                minimum_disclosure=["Referral summary", "ECG results"]
             )
         ]
         
         state = PatientDemoState(
             workflow=workflow,
             pathway=pathway,
+            wallet_credentials=wallet_credentials,
+            pending_requests=pending_requests,
+            receipt_pack=receipt_pack,
             appointments=appointments,
             referrals=referrals,
             messages=messages,
