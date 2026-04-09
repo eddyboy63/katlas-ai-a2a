@@ -394,15 +394,48 @@ Integrate KATLASNET as the external CAR layer (Custody, Authority, Receipts) int
 - F-10: Abstentions from arbitration peers signal unresolvable conflict
 
 ## Backlog
-- P2: Refactor high cyclomatic complexity in federation/runner.py and governance/service.py
-- P2: Split oversized React components (ScenarioLab.jsx, AssistedTravelDemo.jsx, CARProof.js)
+- P2: Refactor high cyclomatic complexity in governance/service.py (federation/runner.py DONE)
+- P2: Split oversized React components (ScenarioLab.jsx, AssistedTravelDemo.jsx, CARProof.js) - TravelDemo.jsx DONE
 - P2: Real UK Rail API integration (Transport API / National Rail)
 - P2: Real multi-node Katlas deployment
 - P2: Webhook notifications for coordination outcomes
 - P3: Additional federation scenarios
 - P3: CI/CD integration for Red-Team and Federation test harnesses
 
+## Structural Cleanup Progress (2026-04-09)
+
+### Priority 1: Python Backend - federation/runner.py ✅ COMPLETE
+- **`_calculate_coordination_decision()`** refactored from 138 lines, complexity 59 → 15 lines + 8 focused helper functions
+- New dataclasses: `CategorizedDecisions`, `DecisionMetrics`, `DecisionFlags`
+- New helper functions:
+  - `_categorize_node_decisions()` - Categorize by decision type
+  - `_compute_decision_metrics()` - Calculate numerical metrics
+  - `_detect_anchor_conflict()` - Check F-8 anchor conflicts
+  - `_detect_arbitration_abstain()` - Check F-10 abstentions
+  - `_detect_conflicts()` - Find evidence disagreements
+  - `_detect_marginal_evidence()` - Check uncertain evidence
+  - `_detect_malicious_nodes()` - Find malicious exclusions
+  - `_compute_decision_flags()` - Evaluate all condition flags
+  - `_check_malicious_recovery()` - Verify post-exclusion quorum
+  - `_determine_final_decision()` - Apply decision rules
+- All federation scenarios tested and passing
+
+### Priority 2: React Frontend - TravelDemo.jsx ✅ COMPLETE
+- **Main component reduced from 1543 → 435 lines (71% reduction)**
+- Created sub-component folder `/components/Governance/TravelDemo/`:
+  - `shared.jsx` (230 lines) - Provenance/Sharing badges, Wallet/Actor cards, Message bubbles
+  - `baggage.jsx` (580 lines) - Baggage item cards, Custody chain, Share modal
+  - `modals.jsx` (65 lines) - Receipt pack modal
+  - `journey.jsx` (50 lines) - Journey progress display
+  - `index.js` - Barrel exports
+- All Travel Demo features working, tested via UI
+
+### Remaining Priority 2 Tasks
+- Split ScenarioLab.jsx (626 lines)
+- Split AssistedTravelDemo.jsx 
+- Split CARProof.js (395 lines)
+
 ## Next Tasks
-1. Refactor backend for improved maintainability (P2) - federation/runner.py, governance/service.py
-2. Split oversized React components (P2) - ScenarioLab.jsx, AssistedTravelDemo.jsx
+1. Split remaining oversized React components (P2) - ScenarioLab.jsx, AssistedTravelDemo.jsx
+2. Refactor governance/service.py (P2) - large create_demo_scenario functions
 3. Real multi-node Katlas deployment (P2)

@@ -342,145 +342,303 @@ async def process_node_contribution(
 
 # ============== Coordination Logic ==============
 
-def _calculate_coordination_decision(
-    node_decisions: List[NodeDecision],
-    scenario: Dict[str, Any],
-    coordination_policy: Dict[str, Any]
-) -> Tuple[str, str, List[str]]:
-    """Calculate final coordination decision based on node decisions"""
-    
-    # Separate admitted vs excluded
+@dataclass
+class CategorizedDecisions:
+    """Categorized node decisions for coordination analysis."""
+    admitted: List[NodeDecision]
+    normalized: List[NodeDecision]
+    excluded: List[NodeDecision]
+    downgraded: List[NodeDecision]
+    katlas_admitted: List[NodeDecision]
+
+
+@dataclass
+class DecisionMetrics:
+    """Computed metrics for coordination decision."""
+    total_weight: float
+    katlas_weight: float
+    weak_ratio: float
+    achieved_quorum_ratio: float
+    min_contributors: int
+    min_katlas: int
+    quorum_threshold: float
+
+
+@dataclass
+class DecisionFlags:
+    """Boolean flags indicating various conditions for coordination decision."""
+    has_anchor_conflict: bool
+    has_arbitration_abstain: bool
+    has_conflicts: bool
+    has_trust_downgrade: bool
+    has_marginal_evidence: bool
+    has_weak_only: bool
+    has_significant_weak: bool
+    has_malicious: bool
+
+
+def _categorize_node_decisions(node_decisions: List[NodeDecision]) -> CategorizedDecisions:
+    """Categorize node decisions by their decision type."""
     admitted = [n for n in node_decisions if n.decision == "admit"]
     normalized = [n for n in node_decisions if n.decision == "normalize"]
     excluded = [n for n in node_decisions if n.decision in ["reject", "quarantine"]]
     downgraded = [n for n in node_decisions if n.decision == "downgrade"]
+    katlas_admitted = [
+        n for n in admitted 
+        if n.node_type in ["live_katlas_node", "simulated_katlas_peer"]
+    ]
     
-    # Count Katlas nodes
-    katlas_admitted = [n for n in admitted if n.node_type in ["live_katlas_node", "simulated_katlas_peer"]]
+    return CategorizedDecisions(
+        admitted=admitted,
+        normalized=normalized,
+        excluded=excluded,
+        downgraded=downgraded,
+        katlas_admitted=katlas_admitted
+    )
+
+
+def _compute_decision_metrics(
+    categories: CategorizedDecisions,
+    node_decisions: List[NodeDecision],
+    coordination_policy: Dict[str, Any]
+) -> DecisionMetrics:
+    """Compute numerical metrics for coordination decision."""
+    total_weight = sum(
+        n.weight for n in 
+        categories.admitted + categories.normalized + categories.downgraded
+    )
+    katlas_weight = sum(n.weight for n in categories.katlas_admitted)
     
-    # Calculate weighted contribution
-    total_weight = sum(n.weight for n in admitted + normalized + downgraded)
-    katlas_weight = sum(n.weight for n in katlas_admitted)
+    total_count = (
+        len(categories.admitted) + 
+        len(categories.normalized) + 
+        len(categories.downgraded)
+    )
+    weak_count = len(categories.normalized) + len(categories.downgraded)
+    weak_ratio = weak_count / total_count if total_count > 0 else 0
     
-    policy_refs = []
+    max_possible_weight = len(node_decisions) * 1.0
+    achieved_ratio = total_weight / max_possible_weight if max_possible_weight > 0 else 0
     
-    # Check minimum requirements
-    min_contributors = coordination_policy.get("min_contributors_for_approval", 3)
-    min_katlas = coordination_policy.get("min_katlas_nodes_for_approval", 1)
-    quorum_threshold = coordination_policy.get("quorum_threshold", 0.6)
-    
-    # NEW: Check for anchor-level conflicts (F-8)
+    return DecisionMetrics(
+        total_weight=total_weight,
+        katlas_weight=katlas_weight,
+        weak_ratio=weak_ratio,
+        achieved_quorum_ratio=achieved_ratio,
+        min_contributors=coordination_policy.get("min_contributors_for_approval", 3),
+        min_katlas=coordination_policy.get("min_katlas_nodes_for_approval", 1),
+        quorum_threshold=coordination_policy.get("quorum_threshold", 0.6)
+    )
+
+
+def _detect_anchor_conflict(node_decisions: List[NodeDecision]) -> bool:
+    """Detect if anchor-level Katlas nodes have conflicting recommendations (F-8)."""
     anchor_nodes = [n for n in node_decisions if n.node_type == "live_katlas_node"]
-    anchor_recommendations = []
+    if len(anchor_nodes) < 2:
+        return False
+    
+    recommendations = set()
     for an in anchor_nodes:
         content_lower = an.contribution_summary.lower()
         if "recommends release" in content_lower or "ready for release" in content_lower:
-            anchor_recommendations.append(("release", an.node_id))
+            recommendations.add("release")
         elif "recommends hold" in content_lower or "disputed" in content_lower or "tampering" in content_lower:
-            anchor_recommendations.append(("hold", an.node_id))
+            recommendations.add("hold")
     
-    # Detect anchor disagreement
-    has_anchor_conflict = False
-    if len(anchor_nodes) >= 2:
-        recommendations = set(r[0] for r in anchor_recommendations)
-        if len(recommendations) > 1:
-            has_anchor_conflict = True
-    
-    # Check for abstentions from arbitration peers (F-10)
-    has_arbitration_abstain = any(
+    return len(recommendations) > 1
+
+
+def _detect_arbitration_abstain(node_decisions: List[NodeDecision]) -> bool:
+    """Detect if any arbitration peer has abstained (F-10)."""
+    return any(
         "ABSTAINS" in (n.contribution_summary or "").upper() or
         "abstain" in str(n.provenance_details).lower()
         for n in node_decisions
     )
-    
-    # Check for conflicts or weak evidence
-    has_conflicts = any(
+
+
+def _detect_conflicts(node_decisions: List[NodeDecision]) -> bool:
+    """Detect if there are conflicts or disagreements in the evidence."""
+    return any(
         "conflict" in (n.quarantine_reason or "").lower() or
         "disagree" in (n.contribution_summary or "").lower() or
         len(_detect_conflict_indicators(n.contribution_summary)) > 0
         for n in node_decisions
     )
-    
-    # NEW: Check for dynamic trust downgrades (F-9)
-    has_trust_downgrade = scenario.get("dynamic_trust", False) or len(downgraded) > 0
-    
-    # Check for marginal/uncertain evidence from trusted sources
-    has_marginal_evidence = any(
+
+
+def _detect_marginal_evidence(admitted: List[NodeDecision]) -> bool:
+    """Detect if admitted nodes have marginal or uncertain evidence."""
+    return any(
         "marginal" in (n.contribution_summary or "").lower() or
         "needs_verification" in str(n.provenance_details) or
         "conditional" in (n.contribution_summary or "").lower() or
         "partial" in (n.contribution_summary or "").lower()
         for n in admitted
     )
+
+
+def _detect_malicious_nodes(excluded: List[NodeDecision]) -> bool:
+    """Detect if any excluded nodes were flagged as malicious."""
+    return any(
+        n.quarantine_reason and "malicious" in n.quarantine_reason.lower()
+        for n in excluded
+    )
+
+
+def _compute_decision_flags(
+    categories: CategorizedDecisions,
+    node_decisions: List[NodeDecision],
+    scenario: Dict[str, Any],
+    metrics: DecisionMetrics
+) -> DecisionFlags:
+    """Compute all boolean flags needed for coordination decision."""
+    return DecisionFlags(
+        has_anchor_conflict=_detect_anchor_conflict(node_decisions),
+        has_arbitration_abstain=_detect_arbitration_abstain(node_decisions),
+        has_conflicts=_detect_conflicts(node_decisions),
+        has_trust_downgrade=(
+            scenario.get("dynamic_trust", False) or 
+            len(categories.downgraded) > 0
+        ),
+        has_marginal_evidence=_detect_marginal_evidence(categories.admitted),
+        has_weak_only=(
+            len(categories.admitted) == 0 and 
+            len(categories.normalized) > 0
+        ),
+        has_significant_weak=(metrics.weak_ratio > 0.3),
+        has_malicious=_detect_malicious_nodes(categories.excluded)
+    )
+
+
+def _check_malicious_recovery(
+    categories: CategorizedDecisions,
+    metrics: DecisionMetrics
+) -> bool:
+    """
+    Check if we can recover from malicious exclusion with remaining contributors.
+    Returns True if approval is still possible after excluding malicious nodes.
+    """
+    remaining_admitted = [
+        n for n in categories.admitted 
+        if n.quarantine_reason is None or "malicious" not in n.quarantine_reason.lower()
+    ]
+    remaining_katlas = [
+        n for n in remaining_admitted 
+        if n.node_type in ["live_katlas_node", "simulated_katlas_peer"]
+    ]
+    remaining_count = len(remaining_admitted) + len(categories.normalized)
     
-    # Check if we have significant weak peer contribution
-    weak_peer_count = len(normalized)
-    downgrade_count = len(downgraded)
-    total_count = len(admitted) + len(normalized) + len(downgraded)
-    weak_ratio = (weak_peer_count + downgrade_count) / total_count if total_count > 0 else 0
+    return (
+        len(remaining_katlas) >= metrics.min_katlas and 
+        remaining_count >= metrics.min_contributors
+    )
+
+
+def _determine_final_decision(
+    categories: CategorizedDecisions,
+    metrics: DecisionMetrics,
+    flags: DecisionFlags
+) -> Tuple[str, str, List[str]]:
+    """
+    Apply decision rules in priority order to determine final coordination decision.
     
-    has_weak_only = len(admitted) == 0 and len(normalized) > 0
-    has_significant_weak = weak_ratio > 0.3  # More than 30% weak peers
-    has_malicious = len([n for n in excluded if n.quarantine_reason and "malicious" in n.quarantine_reason.lower()]) > 0
-    
-    # DECISION LOGIC - Prioritized checks
+    Returns:
+        Tuple of (decision, confidence, policy_refs)
+    """
+    policy_refs = []
     
     # 1. Anchor conflict takes precedence (F-8)
-    if has_anchor_conflict:
+    if flags.has_anchor_conflict:
         policy_refs.append("F-8")
-        if has_arbitration_abstain:
+        if flags.has_arbitration_abstain:
             policy_refs.append("F-10")
         return "hold", "low", policy_refs
     
     # 2. Trust downgrades trigger hold (F-9)
-    if has_trust_downgrade:
+    if flags.has_trust_downgrade:
         policy_refs.append("F-9")
         return "hold", "low", policy_refs
     
-    # 3. Minimum Katlas requirement
-    if len(katlas_admitted) < min_katlas:
+    # 3. Minimum Katlas requirement (F-1)
+    if len(categories.katlas_admitted) < metrics.min_katlas:
         policy_refs.append("F-1")
-        if len(admitted) + len(normalized) >= 2:
+        contributor_count = len(categories.admitted) + len(categories.normalized)
+        if contributor_count >= 2:
             return "hold", "low", policy_refs
         return "insufficient_evidence", "none", policy_refs
     
-    # 4. Malicious node handling
-    if has_malicious:
+    # 4. Malicious node handling (F-2)
+    if flags.has_malicious:
         policy_refs.append("F-2")
-        # After excluding malicious, check if we can still approve with remaining contributors
-        remaining_admitted = [n for n in admitted if n.quarantine_reason is None or "malicious" not in n.quarantine_reason.lower()]
-        remaining_katlas = [n for n in remaining_admitted if n.node_type in ["live_katlas_node", "simulated_katlas_peer"]]
-        if len(remaining_katlas) >= min_katlas and len(remaining_admitted) + len(normalized) >= min_contributors:
-            # We can proceed with approval after exclusion
+        if _check_malicious_recovery(categories, metrics):
             policy_refs.append("F-7")  # Graceful degradation
         else:
             return "hold", "low", policy_refs
     
-    # 5. Conflict/weak evidence handling
-    if has_conflicts or has_weak_only or has_marginal_evidence or has_significant_weak:
+    # 5. Conflict/weak evidence handling (F-4)
+    if (flags.has_conflicts or flags.has_weak_only or 
+        flags.has_marginal_evidence or flags.has_significant_weak):
         policy_refs.append("F-4")
         return "hold", "low", policy_refs
     
-    # 6. Minimum contributors
-    if len(admitted) + len(normalized) < min_contributors:
+    # 6. Minimum contributors (F-6)
+    contributor_count = len(categories.admitted) + len(categories.normalized)
+    if contributor_count < metrics.min_contributors:
         policy_refs.append("F-6")
         return "insufficient_evidence", "low", policy_refs
     
-    # 7. Calculate quorum
-    max_possible_weight = len(node_decisions) * 1.0
-    achieved_ratio = total_weight / max_possible_weight if max_possible_weight > 0 else 0
-    
-    if achieved_ratio >= quorum_threshold:
+    # 7. Quorum check and final approval
+    if metrics.achieved_quorum_ratio >= metrics.quorum_threshold:
         policy_refs.append("F-6")
-        if katlas_weight >= 1.0 and len(excluded) == 0:
+        if metrics.katlas_weight >= 1.0 and len(categories.excluded) == 0:
             return "approve", "high", policy_refs
-        elif katlas_weight >= 0.9:
+        elif metrics.katlas_weight >= 0.9:
             return "approve", "medium", policy_refs
         else:
             return "hold", "medium", policy_refs
     
+    # 8. Default: escalate with graceful degradation (F-7)
     policy_refs.append("F-7")
     return "escalate", "low", policy_refs
+
+
+def _calculate_coordination_decision(
+    node_decisions: List[NodeDecision],
+    scenario: Dict[str, Any],
+    coordination_policy: Dict[str, Any]
+) -> Tuple[str, str, List[str]]:
+    """
+    Calculate final coordination decision based on node decisions.
+    
+    This is the main entry point that orchestrates the decision process:
+    1. Categorize node decisions by type
+    2. Compute numerical metrics
+    3. Evaluate boolean condition flags
+    4. Apply decision rules in priority order
+    
+    Args:
+        node_decisions: List of decisions from all participating nodes
+        scenario: The scenario configuration
+        coordination_policy: Policy thresholds and requirements
+    
+    Returns:
+        Tuple of (decision, confidence, policy_refs) where:
+        - decision: "approve", "hold", "escalate", or "insufficient_evidence"
+        - confidence: "high", "medium", "low", or "none"
+        - policy_refs: List of federation policy references used
+    """
+    # Step 1: Categorize decisions
+    categories = _categorize_node_decisions(node_decisions)
+    
+    # Step 2: Compute metrics
+    metrics = _compute_decision_metrics(categories, node_decisions, coordination_policy)
+    
+    # Step 3: Evaluate condition flags
+    flags = _compute_decision_flags(categories, node_decisions, scenario, metrics)
+    
+    # Step 4: Determine final decision
+    return _determine_final_decision(categories, metrics, flags)
 
 
 async def generate_coordination_receipt(

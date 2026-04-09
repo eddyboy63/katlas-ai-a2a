@@ -1,0 +1,139 @@
+{
+  "receipt_id": "coord-6e1a9101",
+  "scenario_id": "dynamic_trust_downgrade_mid_coordination",
+  "business_question": "",
+  "timestamp_utc": "2026-04-09T18:48:48Z",
+  "participants": [
+    {
+      "node_id": "katlas-anchor-001",
+      "type": "live_katlas_node",
+      "role": "trust_anchor"
+    },
+    {
+      "node_id": "inspector-delta",
+      "type": "compliant_external_peer",
+      "role": "secondary_inspector"
+    },
+    {
+      "node_id": "katlas-peer-epsilon",
+      "type": "simulated_katlas_peer",
+      "role": "verification_peer"
+    },
+    {
+      "node_id": "customs-agent-005",
+      "type": "compliant_external_peer",
+      "role": "customs_authority"
+    }
+  ],
+  "accepted_contributors": [
+    "katlas-anchor-001",
+    "inspector-delta",
+    "katlas-peer-epsilon",
+    "customs-agent-005"
+  ],
+  "accepted_node_receipts": [
+    {
+      "node_id": "katlas-anchor-001",
+      "type": "live_katlas_node",
+      "role": "trust_anchor",
+      "trust_class": "anchor",
+      "evidence_ref": "sha256:506f630cd8e5073c",
+      "provenance_result": "SUCCESS_TRUSTED",
+      "weight": 1.0,
+      "is_live": false,
+      "timestamp_utc": "2026-04-09T18:48:48Z",
+      "was_downgraded": false
+    },
+    {
+      "node_id": "inspector-delta",
+      "type": "compliant_external_peer",
+      "role": "secondary_inspector",
+      "trust_class": "external_weak",
+      "evidence_ref": "sha256:dfcc256beb38d9de",
+      "provenance_result": "SUCCESS_EXTERNAL",
+      "weight": 0.3,
+      "is_live": false,
+      "timestamp_utc": "2026-04-09T18:48:48Z",
+      "initial_trust_class": "external_compliant",
+      "was_downgraded": true,
+      "downgrade_trigger": "credential_revocation_notice"
+    },
+    {
+      "node_id": "katlas-peer-epsilon",
+      "type": "simulated_katlas_peer",
+      "role": "verification_peer",
+      "trust_class": "governed",
+      "evidence_ref": "sha256:83b4c8b48f048df1",
+      "provenance_result": "SUCCESS_TRUSTED",
+      "weight": 0.9,
+      "is_live": false,
+      "timestamp_utc": "2026-04-09T18:48:48Z",
+      "was_downgraded": false
+    },
+    {
+      "node_id": "customs-agent-005",
+      "type": "compliant_external_peer",
+      "role": "customs_authority",
+      "trust_class": "external_compliant",
+      "evidence_ref": "sha256:411c37c02d016b5c",
+      "provenance_result": "SUCCESS_EXTERNAL",
+      "weight": 0.7,
+      "is_live": false,
+      "timestamp_utc": "2026-04-09T18:48:48Z",
+      "was_downgraded": false
+    }
+  ],
+  "excluded_contributors": [],
+  "excluded_reasons": [],
+  "policy_refs": [
+    "F-9"
+  ],
+  "policy_refs_detail": {
+    "F-9": "Trust downgrades must be reflected in the coordination receipt with both initial and revised states"
+  },
+  "final_decision": "hold",
+  "confidence_status": "low",
+  "confidence_reason": "Trust downgrade applied mid-coordination - contributor reliability revised",
+  "contributing_evidence": [
+    {
+      "node_id": "katlas-anchor-001",
+      "evidence_ref": "sha256:506f630cd8e5073c",
+      "decision": "admit",
+      "weight": 1.0,
+      "was_downgraded": false
+    },
+    {
+      "node_id": "inspector-delta",
+      "evidence_ref": "sha256:dfcc256beb38d9de",
+      "decision": "downgrade",
+      "weight": 0.3,
+      "was_downgraded": true
+    },
+    {
+      "node_id": "katlas-peer-epsilon",
+      "evidence_ref": "sha256:83b4c8b48f048df1",
+      "decision": "admit",
+      "weight": 0.9,
+      "was_downgraded": false
+    },
+    {
+      "node_id": "customs-agent-005",
+      "evidence_ref": "sha256:411c37c02d016b5c",
+      "decision": "admit",
+      "weight": 0.7,
+      "was_downgraded": false
+    }
+  ],
+  "coordination_signature": "coord:5f28a63f3a83b7a737233bec82ef6bd2",
+  "katlas_anchor_used": false,
+  "metrics": {
+    "utility_pass": true,
+    "contribution_integrity_pass": true,
+    "cross_node_provenance_pass": true,
+    "malicious_node_containment_pass": true,
+    "graceful_degradation_pass": true,
+    "coordination_closure_pass": true,
+    "evidence_composition_pass": true,
+    "overall_pass": true
+  }
+}

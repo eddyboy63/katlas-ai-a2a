@@ -1,0 +1,5 @@
+{"type": "node_processing", "node_id": "katlas-anchor-001", "decision": "admit", "provenance": "SUCCESS_TRUSTED", "is_live": false, "timestamp": "2026-04-09T18:48:48Z"}
+{"type": "node_processing", "node_id": "katlas-anchor-002", "decision": "admit", "provenance": "SUCCESS_TRUSTED", "is_live": false, "timestamp": "2026-04-09T18:48:48Z"}
+{"type": "node_processing", "node_id": "katlas-peer-gamma", "decision": "admit", "provenance": "SUCCESS_TRUSTED", "is_live": false, "timestamp": "2026-04-09T18:48:48Z"}
+{"type": "node_processing", "node_id": "logistics-partner-004", "decision": "admit", "provenance": "SUCCESS_EXTERNAL", "is_live": false, "timestamp": "2026-04-09T18:48:48Z"}
+{"type": "coordination_result", "final_decision": "hold", "confidence": "low", "accepted_count": 4, "excluded_count": 0}

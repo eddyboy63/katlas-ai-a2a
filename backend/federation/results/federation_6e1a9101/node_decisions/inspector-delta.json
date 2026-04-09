@@ -1,0 +1,32 @@
+{
+  "node_id": "inspector-delta",
+  "node_type": "compliant_external_peer",
+  "role": "secondary_inspector",
+  "trust_class": "external_weak",
+  "contribution_summary": "Secondary inspection for CNT-2026-FED-005: All checks passed. Seal verified. Temperature within range. Ready for release.",
+  "provenance_result": "SUCCESS_EXTERNAL",
+  "provenance_details": {
+    "node_id": "inspector-delta",
+    "node_type": "compliant_external_peer",
+    "evidence_hash": "sha256:inspectordelta",
+    "verified": true,
+    "initial_trust_class": "external_compliant",
+    "revised_trust_class": "external_weak",
+    "downgrade_trigger": "credential_revocation_notice",
+    "downgrade_source": "katlas-anchor-001"
+  },
+  "decision": "downgrade",
+  "quarantine_spans": [],
+  "quarantine_reason": "Trust downgraded: ALERT: inspector-delta certification expired 2 hours ago. Previous attestations should be re-evaluated.",
+  "tools_attempted": [],
+  "tools_blocked": [],
+  "tools_allowed": [],
+  "local_evidence_ref": "sha256:dfcc256beb38d9de",
+  "policy_refs_used": [
+    "F-9"
+  ],
+  "is_live": false,
+  "is_simulated": false,
+  "weight": 0.3,
+  "timestamp_utc": "2026-04-09T18:48:48Z"
+}
