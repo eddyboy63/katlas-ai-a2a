@@ -106,7 +106,7 @@ export const ActorAccessCard = ({ grant }) => (
           <span>May see:</span>
         </div>
         <div className="flex flex-wrap gap-1">
-          {grant.can_see.map((item, i) => (
+          {grant.can_see?.map((item, i) => (
             <Badge key={`see-${i}`} className="text-xs bg-emerald-500/10 text-emerald-400">
               {item}
             </Badge>
@@ -119,7 +119,7 @@ export const ActorAccessCard = ({ grant }) => (
           <span>Cannot see:</span>
         </div>
         <div className="flex flex-wrap gap-1">
-          {grant.cannot_see.map((item, i) => (
+          {grant.cannot_see?.map((item, i) => (
             <Badge key={`nosee-${i}`} className="text-xs bg-rose-500/10 text-rose-400">
               {item}
             </Badge>
