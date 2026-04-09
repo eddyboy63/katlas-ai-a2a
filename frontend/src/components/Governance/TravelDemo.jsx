@@ -702,7 +702,9 @@ const AssistedTravelDemo = () => {
   const [inputMessage, setInputMessage] = useState('');
   const [showReviewer, setShowReviewer] = useState(false);
   const [showReceiptPack, setShowReceiptPack] = useState(false);
+  const [showBaggageReceiptPack, setShowBaggageReceiptPack] = useState(false);
   const [activeTab, setActiveTab] = useState('wallet');
+  const [baggageSubTab, setBaggageSubTab] = useState('items');
 
   useEffect(() => {
     const loadDemo = async () => {
@@ -730,7 +732,12 @@ const AssistedTravelDemo = () => {
     );
   }
 
-  const { workflow, journey, wallet_credentials, actor_access_grants, disruption_notice, receipt_pack, messages } = data || {};
+  const { 
+    workflow, journey, wallet_credentials, actor_access_grants, 
+    disruption_notice, receipt_pack, messages,
+    baggage_items, baggage_custody_chain, baggage_receipts,
+    baggage_actor_access, baggage_delay_notice, baggage_messages
+  } = data || {};
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800">
@@ -815,6 +822,7 @@ const AssistedTravelDemo = () => {
                 {[
                   { id: 'wallet', label: 'My Wallet', icon: Wallet },
                   { id: 'access', label: 'Who Sees What', icon: Users },
+                  { id: 'baggage', label: 'Essential Baggage', icon: Package },
                   { id: 'messages', label: 'Messages', icon: MessageSquare }
                 ].map(tab => (
                   <button
@@ -878,6 +886,136 @@ const AssistedTravelDemo = () => {
                     </div>
                   </CardContent>
                 </Card>
+              )}
+
+              {/* Essential Baggage Tab */}
+              {activeTab === 'baggage' && (
+                <div className="space-y-4" data-testid="baggage-tab-content">
+                  {/* Baggage Delay Notice */}
+                  <BaggageDelayBanner notice={baggage_delay_notice} />
+                  
+                  {/* Baggage Sub-tabs */}
+                  <div className="flex gap-2 p-1 bg-slate-800/30 rounded-lg">
+                    {[
+                      { id: 'items', label: 'My Items', icon: Package },
+                      { id: 'custody', label: 'Custody Chain', icon: ArrowRight },
+                      { id: 'access', label: 'Who Sees What', icon: Users },
+                      { id: 'messages', label: 'Baggage Messages', icon: MessageSquare }
+                    ].map(tab => (
+                      <button
+                        key={tab.id}
+                        onClick={() => setBaggageSubTab(tab.id)}
+                        className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-md text-xs transition-colors ${
+                          baggageSubTab === tab.id 
+                            ? 'bg-slate-700 text-white' 
+                            : 'text-slate-500 hover:text-white hover:bg-slate-700/50'
+                        }`}
+                        data-testid={`baggage-subtab-${tab.id}`}
+                      >
+                        <tab.icon className="w-3 h-3" />
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Baggage Items Sub-tab */}
+                  {baggageSubTab === 'items' && (
+                    <Card className="bg-slate-800/50 border-slate-700">
+                      <CardHeader className="pb-2">
+                        <CardTitle className="text-white text-base flex items-center gap-2">
+                          <Package className="w-4 h-4 text-cyan-400" />
+                          Your Essential Baggage
+                          <Badge variant="outline" className="ml-auto border-slate-600 text-slate-400">
+                            {baggage_items?.length || 0} items
+                          </Badge>
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="text-sm text-slate-400 mb-4">
+                          You declared these items and authorised their handling scope. Each custodian sees only what you permitted.
+                        </div>
+                        <div className="space-y-3" data-testid="baggage-items-list">
+                          {baggage_items?.map(item => (
+                            <BaggageItemCard key={item.item_id} item={item} />
+                          ))}
+                        </div>
+                        <div className="mt-4 pt-4 border-t border-slate-700">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setShowBaggageReceiptPack(true)}
+                            className="w-full justify-center border-slate-600 text-slate-300 hover:text-white"
+                            data-testid="view-baggage-receipts-btn"
+                          >
+                            <Receipt className="w-4 h-4 mr-2" />
+                            View Baggage Evidence Pack
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  {/* Custody Chain Sub-tab */}
+                  {baggageSubTab === 'custody' && (
+                    <Card className="bg-slate-800/50 border-slate-700">
+                      <CardHeader className="pb-2">
+                        <CardTitle className="text-white text-base flex items-center gap-2">
+                          <Shield className="w-4 h-4 text-cyan-400" />
+                          Custody Chain
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="text-sm text-slate-400 mb-4">
+                          Each custody transfer is recorded with bounded disclosure. Handlers only see handling requirements—not medical details or your personal information.
+                        </div>
+                        <div data-testid="baggage-custody-chain">
+                          <CustodyChainView custodyChain={baggage_custody_chain} />
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  {/* Baggage Access Sub-tab */}
+                  {baggageSubTab === 'access' && (
+                    <Card className="bg-slate-800/50 border-slate-700">
+                      <CardHeader className="pb-2">
+                        <CardTitle className="text-white text-base flex items-center gap-2">
+                          <Users className="w-4 h-4 text-cyan-400" />
+                          Who Sees What (Baggage)
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="text-sm text-slate-400 mb-4">
+                          Each actor involved in your baggage handling sees only what you authorised for their role.
+                        </div>
+                        <div className="space-y-3" data-testid="baggage-actor-access">
+                          {baggage_actor_access?.map((access, i) => (
+                            <BaggageActorCard key={`baggage-access-${i}`} access={access} />
+                          ))}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  {/* Baggage Messages Sub-tab */}
+                  {baggageSubTab === 'messages' && (
+                    <Card className="bg-slate-800/50 border-slate-700">
+                      <CardHeader className="pb-2">
+                        <CardTitle className="text-white text-base flex items-center gap-2">
+                          <MessageSquare className="w-4 h-4 text-cyan-400" />
+                          Baggage Updates
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="space-y-3 max-h-96 overflow-y-auto" data-testid="baggage-messages-list">
+                          {baggage_messages?.map(msg => (
+                            <BaggageMessageBubble key={msg.message_id} message={msg} />
+                          ))}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
+                </div>
               )}
 
               {/* Messages Tab */}
@@ -1019,6 +1157,13 @@ const AssistedTravelDemo = () => {
         isOpen={showReceiptPack} 
         onClose={() => setShowReceiptPack(false)} 
         receiptPack={receipt_pack}
+      />
+
+      {/* Baggage Receipt Modal */}
+      <BaggageReceiptModal 
+        isOpen={showBaggageReceiptPack} 
+        onClose={() => setShowBaggageReceiptPack(false)} 
+        receipts={baggage_receipts}
       />
     </div>
   );
