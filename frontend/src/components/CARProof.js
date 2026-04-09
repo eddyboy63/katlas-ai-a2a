@@ -132,6 +132,29 @@ export default function CARProof() {
     <div className="min-h-screen bg-zinc-950 text-zinc-100 p-6">
       <div className="max-w-4xl mx-auto space-y-6">
         
+        {/* NEW: Unified Governance Demos - Primary CTA */}
+        <div className="bg-gradient-to-r from-cyan-500/10 via-rose-500/10 to-cyan-500/10 border-2 border-cyan-500/40 rounded-2xl p-6 shadow-lg shadow-cyan-500/10">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2 mb-2">
+                <span className="px-2 py-0.5 bg-cyan-500/20 text-cyan-400 text-xs font-bold rounded-full">NEW</span>
+                <h2 className="text-xl font-bold text-white">Two Workflows, One Governance Substrate</h2>
+              </div>
+              <p className="text-slate-400 text-sm">
+                See how KATLAS governs both <span className="text-cyan-400">Travel</span> and <span className="text-rose-400">Healthcare</span> workflows with the same operational governance pattern.
+              </p>
+            </div>
+            <button
+              data-testid="open-unified-demos-btn"
+              onClick={() => navigate('/demos')}
+              className="px-6 py-3 bg-gradient-to-r from-cyan-600 to-rose-600 hover:from-cyan-500 hover:to-rose-500 text-white font-semibold rounded-xl shadow-lg transition-all hover:scale-105 flex items-center gap-3 whitespace-nowrap"
+            >
+              <span>View Unified Demos</span>
+              <span>→</span>
+            </button>
+          </div>
+        </div>
+
         {/* Hero Section - Assisted Travel Demo CTA */}
         <div className="bg-gradient-to-r from-cyan-500/20 via-purple-500/20 to-cyan-500/20 rounded-2xl p-8 border border-cyan-500/30 shadow-lg shadow-cyan-500/10">
           <div className="flex flex-col md:flex-row items-center justify-between gap-6">
