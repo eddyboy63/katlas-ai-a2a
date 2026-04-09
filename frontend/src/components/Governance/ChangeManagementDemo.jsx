@@ -77,6 +77,67 @@ const getPolicyStatusStyle = (status) => {
   return styles[status] || 'text-slate-400';
 };
 
+const getPolicyBadgeStyle = (status) => {
+  const styles = {
+    passed: 'border-emerald-500/30 text-emerald-400',
+    failed: 'border-red-500/30 text-red-400',
+    warning: 'border-amber-500/30 text-amber-400'
+  };
+  return styles[status] || 'border-slate-500/30 text-slate-400';
+};
+
+const getReviewStepStyle = (outcome) => {
+  const successOutcomes = ['Approved', 'All Checks Passed', 'Submitted', 'Low Risk'];
+  const warningOutcomes = ['Quarantined', 'Violations Detected'];
+  const errorOutcomes = ['Critical Risk', 'Escalated'];
+  
+  if (successOutcomes.includes(outcome)) return 'bg-emerald-500/20 text-emerald-400';
+  if (warningOutcomes.includes(outcome)) return 'bg-amber-500/20 text-amber-400';
+  if (errorOutcomes.includes(outcome)) return 'bg-red-500/20 text-red-400';
+  return 'bg-slate-700 text-slate-400';
+};
+
+const getReviewBadgeStyle = (outcome) => {
+  const successOutcomes = ['Approved', 'All Checks Passed'];
+  const warningOutcomes = ['Quarantined', 'Violations Detected'];
+  const errorOutcomes = ['Critical Risk', 'Escalated'];
+  
+  if (successOutcomes.includes(outcome)) return 'border-emerald-500/30 text-emerald-400';
+  if (warningOutcomes.includes(outcome)) return 'border-amber-500/30 text-amber-400';
+  if (errorOutcomes.includes(outcome)) return 'border-red-500/30 text-red-400';
+  return 'border-slate-600 text-slate-400';
+};
+
+const getOutcomeCardStyle = (outcome) => {
+  const styles = {
+    approved: 'bg-emerald-500/10 border-emerald-500/50',
+    quarantined: 'bg-amber-500/10 border-amber-500/50',
+    denied: 'bg-red-500/10 border-red-500/50',
+    escalated: 'bg-purple-500/10 border-purple-500/50'
+  };
+  return styles[outcome] || 'bg-slate-500/10 border-slate-500/50';
+};
+
+const getOutcomeIconBgStyle = (outcome) => {
+  const styles = {
+    approved: 'bg-emerald-500/30',
+    quarantined: 'bg-amber-500/30',
+    denied: 'bg-red-500/30',
+    escalated: 'bg-purple-500/30'
+  };
+  return styles[outcome] || 'bg-slate-500/30';
+};
+
+const getOutcomeIconColorStyle = (outcome) => {
+  const styles = {
+    approved: 'text-emerald-400',
+    quarantined: 'text-amber-400',
+    denied: 'text-red-400',
+    escalated: 'text-purple-400'
+  };
+  return styles[outcome] || 'text-slate-400';
+};
+
 const getPolicyStatusIcon = (status) => {
   if (status === 'passed') return <CheckCircle2 className="w-4 h-4 text-emerald-400" />;
   if (status === 'failed') return <XCircle className="w-4 h-4 text-red-400" />;
@@ -178,11 +239,7 @@ const PolicyChecks = ({ checks, violations }) => (
               <span className={`text-sm font-medium ${getPolicyStatusStyle(check.status)}`}>
                 {check.policy_name}
               </span>
-              <Badge variant="outline" className={`text-xs ${
-                check.status === 'passed' ? 'border-emerald-500/30 text-emerald-400' :
-                check.status === 'failed' ? 'border-red-500/30 text-red-400' :
-                'border-amber-500/30 text-amber-400'
-              }`}>
+              <Badge variant="outline" className={`text-xs ${getPolicyBadgeStyle(check.status)}`}>
                 {check.status.toUpperCase()}
               </Badge>
             </div>
@@ -228,12 +285,7 @@ const ReviewPath = ({ steps }) => (
         {steps.map((step, i) => (
           <div key={`step-${i}`} className="flex gap-3">
             <div className="flex flex-col items-center">
-              <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold ${
-                step.outcome === 'Approved' || step.outcome === 'All Checks Passed' || step.outcome === 'Submitted' ? 'bg-emerald-500/20 text-emerald-400' :
-                step.outcome === 'Quarantined' || step.outcome === 'Violations Detected' ? 'bg-amber-500/20 text-amber-400' :
-                step.outcome === 'Critical Risk' || step.outcome === 'Escalated' ? 'bg-red-500/20 text-red-400' :
-                'bg-slate-700 text-slate-400'
-              }`}>
+              <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold ${getReviewStepStyle(step.outcome)}`}>
                 {step.step_number}
               </div>
               {i < steps.length - 1 && <div className="w-0.5 h-8 bg-slate-700" />}
@@ -242,12 +294,7 @@ const ReviewPath = ({ steps }) => (
               <div className="text-sm font-medium text-white">{step.action}</div>
               <div className="text-xs text-slate-400">{step.actor} · {step.actor_role}</div>
               <div className="flex items-center gap-2 mt-1">
-                <Badge variant="outline" className={`text-xs ${
-                  step.outcome === 'Approved' || step.outcome === 'All Checks Passed' ? 'border-emerald-500/30 text-emerald-400' :
-                  step.outcome === 'Quarantined' || step.outcome === 'Violations Detected' ? 'border-amber-500/30 text-amber-400' :
-                  step.outcome === 'Critical Risk' || step.outcome === 'Escalated' ? 'border-red-500/30 text-red-400' :
-                  'border-slate-600 text-slate-400'
-                }`}>
+                <Badge variant="outline" className={`text-xs ${getReviewBadgeStyle(step.outcome)}`}>
                   {step.outcome}
                 </Badge>
               </div>
@@ -265,26 +312,11 @@ const OutcomeCard = ({ review }) => {
   const OutcomeIcon = getOutcomeIcon(review.outcome);
   
   return (
-    <Card className={`border-2 ${
-      review.outcome === 'approved' ? 'bg-emerald-500/10 border-emerald-500/50' :
-      review.outcome === 'quarantined' ? 'bg-amber-500/10 border-amber-500/50' :
-      review.outcome === 'denied' ? 'bg-red-500/10 border-red-500/50' :
-      'bg-purple-500/10 border-purple-500/50'
-    }`}>
+    <Card className={`border-2 ${getOutcomeCardStyle(review.outcome)}`}>
       <CardContent className="p-5">
         <div className="flex items-center gap-4 mb-4">
-          <div className={`p-3 rounded-full ${
-            review.outcome === 'approved' ? 'bg-emerald-500/30' :
-            review.outcome === 'quarantined' ? 'bg-amber-500/30' :
-            review.outcome === 'denied' ? 'bg-red-500/30' :
-            'bg-purple-500/30'
-          }`}>
-            <OutcomeIcon className={`w-8 h-8 ${
-              review.outcome === 'approved' ? 'text-emerald-400' :
-              review.outcome === 'quarantined' ? 'text-amber-400' :
-              review.outcome === 'denied' ? 'text-red-400' :
-              'text-purple-400'
-            }`} />
+          <div className={`p-3 rounded-full ${getOutcomeIconBgStyle(review.outcome)}`}>
+            <OutcomeIcon className={`w-8 h-8 ${getOutcomeIconColorStyle(review.outcome)}`} />
           </div>
           <div>
             <div className="text-sm text-slate-400">Governance Decision</div>
@@ -431,7 +463,8 @@ const ChangeManagementDemo = () => {
       }
     };
     loadDemo();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Intentionally empty - load once on mount, API_URL is a module constant
 
   if (loading) {
     return (

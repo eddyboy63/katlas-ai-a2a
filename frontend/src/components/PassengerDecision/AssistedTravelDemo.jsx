@@ -52,7 +52,8 @@ const AssistedTravelDemo = () => {
     } finally {
       setLoading(false);
     }
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Intentionally empty - API_URL is a module constant
   
   const decision = result?.governed_decision;
   const excludedAdvisory = decision?.advisories_received?.find(

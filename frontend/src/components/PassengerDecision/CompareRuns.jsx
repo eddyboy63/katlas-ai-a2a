@@ -134,7 +134,8 @@ const CompareRuns = () => {
       }
     };
     loadHistory();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Intentionally empty - load once on mount
 
   const compareRuns = useCallback(async () => {
     if (!runIdA || !runIdB) return;
