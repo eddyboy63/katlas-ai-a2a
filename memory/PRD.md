@@ -187,7 +187,7 @@ Integrate KATLASNET as the external CAR layer (Custody, Authority, Receipts) int
 ### Phase 7 - Unified Governance Demonstrators (2026-04-07)
 1. **Two parallel demos on same KATLAS substrate:**
    - Assisted Travel Advisor (`/demos/travel`)
-   - Assisted Patient Advisor (`/demos/patient`)
+   - Assisted Patient Advisor (`/demos/patient`) - **REVISED 2026-04-09**
 2. **Shared governance models** in `/backend/governance/`:
    - `models.py`: Unified models for WorkflowState, GovernanceStep, GovernedHandoff, CustodyRecord
    - `service.py`: GovernanceEngine with CAR model implementation
@@ -215,12 +215,43 @@ Integrate KATLASNET as the external CAR layer (Custody, Authority, Receipts) int
 8. **API Endpoints:**
    - `GET /api/governance/info` - Substrate info and domain descriptions
    - `GET /api/governance/travel/demo` - Travel demo state
-   - `GET /api/governance/patient/demo` - Patient demo state
+   - `GET /api/governance/patient/demo` - Patient demo state (wallet-centric)
 9. **Design principles:**
    - Calm, humane user interfaces
    - KATLAS language: custody, authority, receipts
    - No blockchain/ledger language
    - Same substrate, different role maps
+
+### Phase 8 - Wallet-Centric Patient Advisor Revision (2026-04-09)
+1. **Complete rewrite of Patient Demo** to reflect KATLAS governance model:
+   - Patient Wallet as center of custody and authority
+   - Bounded disclosure (share specific items, withhold others)
+   - Provenance levels for credentials
+2. **New data models** in `governance/models.py`:
+   - `ProvenanceLevel`: patient_provided, clinician_issued, diagnostic_source, specialist_reviewed
+   - `SharingStatus`: pending, shared, withheld, expired
+   - `WalletCredential`: credential held in patient's wallet
+   - `DataRequest`: request for data from wallet
+   - `ReceiptPackEntry`: human-readable audit entry
+3. **Wallet-centric scenario** (6 governance steps):
+   - Step 1: Referral Credential Issued (to patient wallet)
+   - Step 2: Patient Authorises Access (bounded)
+   - Step 3: Triage Review
+   - Step 4: Additional Data Requested (ECG)
+   - Step 5: Patient Shares ECG / Withholds Full History
+   - Step 6: Appointment Confirmed
+4. **Frontend UI** (`PatientDemo.jsx`):
+   - Tabbed interface: My Wallet | Data Requests | Messages
+   - Wallet credentials with provenance badges and sharing status
+   - Data requests showing granted/withheld decisions
+   - Receipt Pack modal with full audit trail
+   - Governance panel showing custody and steps
+5. **Key proof points:**
+   - 4 wallet credentials (referral, ECG, full history, symptom diary)
+   - 2 data requests (1 shared, 1 withheld)
+   - 6 receipt pack entries with cryptographic hashes
+   - All custody records show "Retained locally" by Patient
+6. **Testing:** 100% pass rate (19 backend tests, all frontend tests passed)
 
 ## Federation Policy References
 - F-1: All federated decisions require at least one Katlas trust anchor
@@ -235,14 +266,15 @@ Integrate KATLASNET as the external CAR layer (Custody, Authority, Receipts) int
 - F-10: Abstentions from arbitration peers signal unresolvable conflict
 
 ## Backlog
-- P2: Refactor high cyclomatic complexity in federation/runner.py
-- P2: Split oversized React components (RedTeamAdmin.js, FederationAdmin.js)
+- P2: Refactor high cyclomatic complexity in federation/runner.py and governance/service.py
+- P2: Split oversized React components (ScenarioLab.jsx, AssistedTravelDemo.jsx, CARProof.js)
 - P2: Real UK Rail API integration (Transport API / National Rail)
 - P2: Real multi-node Katlas deployment
 - P2: Webhook notifications for coordination outcomes
 - P3: Additional federation scenarios
+- P3: CI/CD integration for Red-Team and Federation test harnesses
 
 ## Next Tasks
-1. Refactor backend for improved maintainability (P2)
-2. Split oversized React components (P2)
-3. Expand federation scenarios to more complex topologies
+1. Refactor backend for improved maintainability (P2) - federation/runner.py, governance/service.py
+2. Split oversized React components (P2) - ScenarioLab.jsx, AssistedTravelDemo.jsx
+3. Real multi-node Katlas deployment (P2)
