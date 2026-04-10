@@ -5,7 +5,7 @@ import RedTeamAdmin from "@/components/RedTeamAdmin";
 import FederationAdmin from "@/components/FederationAdmin";
 import KatlasGovernance from "@/components/KatlasGovernance";
 import { PassengerDecisionDemo, AssistedTravelDemo } from "@/components/PassengerDecision";
-import { DemoLanding, TravelDemo, PatientDemo, CPSDemo } from "@/components/Governance";
+import { DemoLanding, TravelDemo, PatientDemo, CPSDemo, WalkthroughMode } from "@/components/Governance";
 
 function App() {
   return (
@@ -17,6 +17,9 @@ function App() {
         <Route path="/demos/travel" element={<TravelDemo />} />
         <Route path="/demos/patient" element={<PatientDemo />} />
         <Route path="/demos/cps" element={<CPSDemo />} />
+        
+        {/* Guided walkthrough for video recording */}
+        <Route path="/walkthrough" element={<WalkthroughMode />} />
         
         {/* Technical/Admin routes - not shown on public landing */}
         <Route path="/technical" element={<CARProof />} />

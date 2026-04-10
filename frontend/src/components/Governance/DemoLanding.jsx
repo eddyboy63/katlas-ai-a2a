@@ -9,7 +9,8 @@ import {
   Lock,
   FileCheck,
   Users,
-  Scale
+  Scale,
+  Play
 } from 'lucide-react';
 import AuthorisedDeliveryChain from './AuthorisedDeliveryChain';
 
@@ -73,11 +74,22 @@ const DemoLanding = () => {
             Three Workflows, One Governance Substrate
           </h1>
           
-          <p className="text-lg text-slate-400 max-w-3xl mx-auto">
+          <p className="text-lg text-slate-400 max-w-3xl mx-auto mb-8">
             See how the same run-time operational governance pattern supports different 
             multi-actor workflows. Each demo shows the user experience at the edge and 
             the governance logic beneath it.
           </p>
+
+          {/* Guided Walkthrough CTA */}
+          <Link
+            to="/walkthrough"
+            data-testid="start-walkthrough-btn"
+            className="inline-flex items-center gap-3 px-6 py-3 bg-gradient-to-r from-cyan-600 to-emerald-600 hover:from-cyan-500 hover:to-emerald-500 text-white font-semibold rounded-xl shadow-lg shadow-cyan-500/20 transition-all hover:scale-105"
+          >
+            <Play className="w-5 h-5" />
+            <span>Start Guided Walkthrough</span>
+            <span className="text-cyan-200 text-sm">(2-4 min)</span>
+          </Link>
         </div>
       </section>
 

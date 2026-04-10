@@ -34,6 +34,9 @@ Build demonstrators illustrating the KATLAS runtime governance model based on th
 | Dec 2024 | AssistedTravelDemo.jsx split | ✅ Complete |
 | Dec 2024 | Security hardening (secrets.SystemRandom) | ✅ Complete |
 | Dec 2024 | API_CONTRACT.md documentation | ✅ Complete |
+| Dec 2024 | Front-page routing fix (demos-first) | ✅ Complete |
+| Dec 2024 | Technical dashboard isolation (/technical) | ✅ Complete |
+| Dec 2024 | **Video Walkthrough Mode** (/walkthrough) | ✅ Complete |
 
 ## Current Status
 **STABLE - HOLDING**
@@ -63,9 +66,12 @@ No active bugs.
 ## Key Files
 - `/app/frontend/src/components/Governance/DemoLanding.jsx` - Main demo landing
 - `/app/frontend/src/components/Governance/AuthorisedDeliveryChain.jsx` - 5-stage ribbon
+- `/app/frontend/src/components/Governance/WalkthroughMode.jsx` - Video walkthrough component
 - `/app/backend/governance/change_models.py` - Change management models
 - `/app/backend/governance/change_service.py` - Change management service
 - `/app/memory/API_CONTRACT.md` - API data contracts
+- `/app/memory/VIDEO_WALKTHROUGH_SCRIPT.md` - Scene-by-scene narration script
+- `/app/memory/VIDEO_SHOT_LIST.md` - Recording shot list
 
 ## API Endpoints
 - `GET /api/governance/travel/demo` - Travel advisor demo
