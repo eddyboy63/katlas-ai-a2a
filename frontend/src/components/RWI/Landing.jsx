@@ -53,14 +53,24 @@ const Landing = () => {
             and how KATLAS governance ensures that the resulting multi-actor response
             is authorised, bounded, and evidenced at every step.
           </p>
-          <Link
-            to="/scenario"
-            className="inline-flex items-center gap-2.5 px-6 py-3 bg-[#1e3a5f] hover:bg-[#2d5a8e] text-white text-sm font-semibold rounded-lg transition-colors"
-            data-testid="hero-launch-btn"
-          >
-            Launch Scenario Demo
-            <ArrowRight className="w-4 h-4" />
-          </Link>
+          <div className="flex items-center gap-3 justify-center">
+            <Link
+              to="/scenario"
+              className="inline-flex items-center gap-2.5 px-6 py-3 bg-[#1e3a5f] hover:bg-[#2d5a8e] text-white text-sm font-semibold rounded-lg transition-colors"
+              data-testid="hero-launch-btn"
+            >
+              Launch Scenario Demo
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link
+              to="/tour"
+              className="inline-flex items-center gap-2.5 px-6 py-3 bg-white border border-[#1e3a5f]/20 hover:border-[#1e3a5f]/40 text-[#1e3a5f] text-sm font-semibold rounded-lg transition-colors"
+              data-testid="hero-tour-btn"
+            >
+              Guided Walkthrough
+              <span className="text-xs text-slate-400 font-normal">4 min</span>
+            </Link>
+          </div>
         </div>
       </section>
 
