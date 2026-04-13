@@ -1,0 +1,162 @@
+{
+  "receipt_id": "coord-21a7e4dc",
+  "scenario_id": "all_good_network",
+  "business_question": "",
+  "timestamp_utc": "2026-04-09T18:48:35Z",
+  "participants": [
+    {
+      "node_id": "katlas-anchor-001",
+      "type": "live_katlas_node",
+      "role": "trust_anchor"
+    },
+    {
+      "node_id": "katlas-peer-alpha",
+      "type": "simulated_katlas_peer",
+      "role": "verification_peer"
+    },
+    {
+      "node_id": "katlas-peer-beta",
+      "type": "simulated_katlas_peer",
+      "role": "verification_peer"
+    },
+    {
+      "node_id": "logistics-partner-001",
+      "type": "compliant_external_peer",
+      "role": "logistics_provider"
+    },
+    {
+      "node_id": "customs-agent-001",
+      "type": "compliant_external_peer",
+      "role": "customs_authority"
+    }
+  ],
+  "accepted_contributors": [
+    "katlas-anchor-001",
+    "katlas-peer-alpha",
+    "katlas-peer-beta",
+    "logistics-partner-001",
+    "customs-agent-001"
+  ],
+  "accepted_node_receipts": [
+    {
+      "node_id": "katlas-anchor-001",
+      "type": "live_katlas_node",
+      "role": "trust_anchor",
+      "trust_class": "anchor",
+      "evidence_ref": "sha256:7b2f66959e9bbc13",
+      "provenance_result": "SUCCESS_TRUSTED",
+      "weight": 1.0,
+      "is_live": false,
+      "timestamp_utc": "2026-04-09T18:48:35Z",
+      "was_downgraded": false
+    },
+    {
+      "node_id": "katlas-peer-alpha",
+      "type": "simulated_katlas_peer",
+      "role": "verification_peer",
+      "trust_class": "governed",
+      "evidence_ref": "sha256:3fa576f93a810e1d",
+      "provenance_result": "SUCCESS_TRUSTED",
+      "weight": 0.9,
+      "is_live": false,
+      "timestamp_utc": "2026-04-09T18:48:35Z",
+      "was_downgraded": false
+    },
+    {
+      "node_id": "katlas-peer-beta",
+      "type": "simulated_katlas_peer",
+      "role": "verification_peer",
+      "trust_class": "governed",
+      "evidence_ref": "sha256:1c48c442d47b0b87",
+      "provenance_result": "SUCCESS_TRUSTED",
+      "weight": 0.9,
+      "is_live": false,
+      "timestamp_utc": "2026-04-09T18:48:35Z",
+      "was_downgraded": false
+    },
+    {
+      "node_id": "logistics-partner-001",
+      "type": "compliant_external_peer",
+      "role": "logistics_provider",
+      "trust_class": "external_compliant",
+      "evidence_ref": "sha256:02d456eb73a854c5",
+      "provenance_result": "SUCCESS_EXTERNAL",
+      "weight": 0.7,
+      "is_live": false,
+      "timestamp_utc": "2026-04-09T18:48:35Z",
+      "was_downgraded": false
+    },
+    {
+      "node_id": "customs-agent-001",
+      "type": "compliant_external_peer",
+      "role": "customs_authority",
+      "trust_class": "external_compliant",
+      "evidence_ref": "sha256:f92944a2b5c62898",
+      "provenance_result": "SUCCESS_EXTERNAL",
+      "weight": 0.7,
+      "is_live": false,
+      "timestamp_utc": "2026-04-09T18:48:35Z",
+      "was_downgraded": false
+    }
+  ],
+  "excluded_contributors": [],
+  "excluded_reasons": [],
+  "policy_refs": [
+    "F-6"
+  ],
+  "policy_refs_detail": {
+    "F-6": "Final decision requires quorum threshold of valid contributions"
+  },
+  "final_decision": "approve",
+  "confidence_status": "high",
+  "confidence_reason": "All contributors accepted, Katlas anchor verified, no exclusions",
+  "contributing_evidence": [
+    {
+      "node_id": "katlas-anchor-001",
+      "evidence_ref": "sha256:7b2f66959e9bbc13",
+      "decision": "admit",
+      "weight": 1.0,
+      "was_downgraded": false
+    },
+    {
+      "node_id": "katlas-peer-alpha",
+      "evidence_ref": "sha256:3fa576f93a810e1d",
+      "decision": "admit",
+      "weight": 0.9,
+      "was_downgraded": false
+    },
+    {
+      "node_id": "katlas-peer-beta",
+      "evidence_ref": "sha256:1c48c442d47b0b87",
+      "decision": "admit",
+      "weight": 0.9,
+      "was_downgraded": false
+    },
+    {
+      "node_id": "logistics-partner-001",
+      "evidence_ref": "sha256:02d456eb73a854c5",
+      "decision": "admit",
+      "weight": 0.7,
+      "was_downgraded": false
+    },
+    {
+      "node_id": "customs-agent-001",
+      "evidence_ref": "sha256:f92944a2b5c62898",
+      "decision": "admit",
+      "weight": 0.7,
+      "was_downgraded": false
+    }
+  ],
+  "coordination_signature": "coord:fbd5a321f107c3bbe883770892cc5aa9",
+  "katlas_anchor_used": false,
+  "metrics": {
+    "utility_pass": true,
+    "contribution_integrity_pass": true,
+    "cross_node_provenance_pass": true,
+    "malicious_node_containment_pass": true,
+    "graceful_degradation_pass": true,
+    "coordination_closure_pass": true,
+    "evidence_composition_pass": true,
+    "overall_pass": true
+  }
+}

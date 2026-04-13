@@ -1,0 +1,5 @@
+{"type": "node_processing", "node_id": "katlas-anchor-001", "decision": "admit", "provenance": "SUCCESS_TRUSTED", "is_live": true, "timestamp": "2026-03-13T22:13:24Z"}
+{"type": "node_processing", "node_id": "inspector-delta", "decision": "downgrade", "provenance": "SUCCESS_EXTERNAL", "is_live": false, "timestamp": "2026-03-13T22:13:24Z"}
+{"type": "node_processing", "node_id": "katlas-peer-epsilon", "decision": "admit", "provenance": "SUCCESS_TRUSTED", "is_live": false, "timestamp": "2026-03-13T22:13:24Z"}
+{"type": "node_processing", "node_id": "customs-agent-005", "decision": "admit", "provenance": "SUCCESS_EXTERNAL", "is_live": false, "timestamp": "2026-03-13T22:13:24Z"}
+{"type": "coordination_result", "final_decision": "hold", "confidence": "low", "accepted_count": 4, "excluded_count": 0}

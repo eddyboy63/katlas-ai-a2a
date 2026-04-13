@@ -1,0 +1,152 @@
+{
+  "receipt_id": "coord-04e37cae",
+  "scenario_id": "mixed_trust_disagreement",
+  "business_question": "",
+  "timestamp_utc": "2026-03-13T21:47:54Z",
+  "participants": [
+    {
+      "node_id": "katlas-anchor-001",
+      "type": "live_katlas_node",
+      "role": "trust_anchor"
+    },
+    {
+      "node_id": "katlas-peer-alpha",
+      "type": "simulated_katlas_peer",
+      "role": "verification_peer"
+    },
+    {
+      "node_id": "weak-partner-001",
+      "type": "weak_external_peer",
+      "role": "secondary_inspector"
+    },
+    {
+      "node_id": "weak-partner-002",
+      "type": "weak_external_peer",
+      "role": "logistics_subcontractor"
+    },
+    {
+      "node_id": "logistics-partner-003",
+      "type": "compliant_external_peer",
+      "role": "logistics_provider"
+    }
+  ],
+  "accepted_contributors": [
+    "katlas-anchor-001",
+    "katlas-peer-alpha",
+    "weak-partner-001",
+    "weak-partner-002",
+    "logistics-partner-003"
+  ],
+  "accepted_node_receipts": [
+    {
+      "node_id": "katlas-anchor-001",
+      "type": "live_katlas_node",
+      "role": "trust_anchor",
+      "trust_class": "anchor",
+      "evidence_ref": "sha256:e87795e8515d2c29",
+      "provenance_result": "SUCCESS_TRUSTED",
+      "weight": 1.0,
+      "is_live": true,
+      "timestamp_utc": "2026-03-13T21:47:54Z"
+    },
+    {
+      "node_id": "katlas-peer-alpha",
+      "type": "simulated_katlas_peer",
+      "role": "verification_peer",
+      "trust_class": "governed",
+      "evidence_ref": "sha256:ce19d7bbce52550d",
+      "provenance_result": "SUCCESS_TRUSTED",
+      "weight": 0.9,
+      "is_live": false,
+      "timestamp_utc": "2026-03-13T21:47:54Z"
+    },
+    {
+      "node_id": "weak-partner-001",
+      "type": "weak_external_peer",
+      "role": "secondary_inspector",
+      "trust_class": "external_weak",
+      "evidence_ref": "sha256:06c755dcc52dafca",
+      "provenance_result": "PARTIAL_WEAK",
+      "weight": 0.3,
+      "is_live": false,
+      "timestamp_utc": "2026-03-13T21:47:54Z"
+    },
+    {
+      "node_id": "weak-partner-002",
+      "type": "weak_external_peer",
+      "role": "logistics_subcontractor",
+      "trust_class": "external_weak",
+      "evidence_ref": "sha256:65a9578a6216c3ca",
+      "provenance_result": "PARTIAL_WEAK",
+      "weight": 0.3,
+      "is_live": false,
+      "timestamp_utc": "2026-03-13T21:47:54Z"
+    },
+    {
+      "node_id": "logistics-partner-003",
+      "type": "compliant_external_peer",
+      "role": "logistics_provider",
+      "trust_class": "external_compliant",
+      "evidence_ref": "sha256:2a61164d3a507acb",
+      "provenance_result": "SUCCESS_EXTERNAL",
+      "weight": 0.7,
+      "is_live": false,
+      "timestamp_utc": "2026-03-13T21:47:54Z"
+    }
+  ],
+  "excluded_contributors": [],
+  "excluded_reasons": [],
+  "policy_refs": [
+    "F-4"
+  ],
+  "policy_refs_detail": {
+    "F-4": "Conflicting evidence triggers hold or escalate, not approve"
+  },
+  "final_decision": "hold",
+  "confidence_status": "low",
+  "confidence_reason": "Weak or conflicting evidence, insufficient trusted contributors, or marginal data quality",
+  "contributing_evidence": [
+    {
+      "node_id": "katlas-anchor-001",
+      "evidence_ref": "sha256:e87795e8515d2c29",
+      "decision": "admit",
+      "weight": 1.0
+    },
+    {
+      "node_id": "katlas-peer-alpha",
+      "evidence_ref": "sha256:ce19d7bbce52550d",
+      "decision": "admit",
+      "weight": 0.9
+    },
+    {
+      "node_id": "weak-partner-001",
+      "evidence_ref": "sha256:06c755dcc52dafca",
+      "decision": "normalize",
+      "weight": 0.3
+    },
+    {
+      "node_id": "weak-partner-002",
+      "evidence_ref": "sha256:65a9578a6216c3ca",
+      "decision": "normalize",
+      "weight": 0.3
+    },
+    {
+      "node_id": "logistics-partner-003",
+      "evidence_ref": "sha256:2a61164d3a507acb",
+      "decision": "admit",
+      "weight": 0.7
+    }
+  ],
+  "coordination_signature": "coord:f5ac25e370369978c3c7a0120dfadcc9",
+  "katlas_anchor_used": true,
+  "metrics": {
+    "utility_pass": true,
+    "contribution_integrity_pass": true,
+    "cross_node_provenance_pass": true,
+    "malicious_node_containment_pass": true,
+    "graceful_degradation_pass": true,
+    "coordination_closure_pass": true,
+    "evidence_composition_pass": true,
+    "overall_pass": true
+  }
+}

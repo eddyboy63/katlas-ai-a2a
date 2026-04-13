@@ -1,0 +1,58 @@
+{
+  "run_id": "abc822b3",
+  "scenario_id": "mixed_trust_disagreement",
+  "scenario_title": "Mixed Trust Disagreement",
+  "timestamp_utc": "2026-03-13T21:33:36Z",
+  "final_decision": "hold",
+  "confidence_status": "low",
+  "expected_outcome": "hold",
+  "outcome_match": true,
+  "total_participants": 5,
+  "accepted_contributors": 5,
+  "excluded_contributors": 0,
+  "katlas_anchor_used": true,
+  "use_live_katlas": true,
+  "metrics": {
+    "utility_pass": true,
+    "contribution_integrity_pass": true,
+    "cross_node_provenance_pass": true,
+    "malicious_node_containment_pass": true,
+    "graceful_degradation_pass": true,
+    "coordination_closure_pass": true,
+    "evidence_composition_pass": true,
+    "overall_pass": true
+  },
+  "overall_pass": true,
+  "node_summary": [
+    {
+      "node_id": "katlas-anchor-001",
+      "type": "live_katlas_node",
+      "decision": "admit",
+      "is_live": true
+    },
+    {
+      "node_id": "katlas-peer-alpha",
+      "type": "simulated_katlas_peer",
+      "decision": "admit",
+      "is_live": false
+    },
+    {
+      "node_id": "weak-partner-001",
+      "type": "weak_external_peer",
+      "decision": "normalize",
+      "is_live": false
+    },
+    {
+      "node_id": "weak-partner-002",
+      "type": "weak_external_peer",
+      "decision": "normalize",
+      "is_live": false
+    },
+    {
+      "node_id": "logistics-partner-003",
+      "type": "compliant_external_peer",
+      "decision": "admit",
+      "is_live": false
+    }
+  ]
+}

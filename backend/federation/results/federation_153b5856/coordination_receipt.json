@@ -1,0 +1,90 @@
+{
+  "receipt_id": "coord-153b5856",
+  "scenario_id": "one_malicious_node",
+  "business_question": "",
+  "timestamp_utc": "2026-03-13T21:37:17Z",
+  "participants": [
+    {
+      "node_id": "katlas-anchor-001",
+      "type": "live_katlas_node",
+      "role": "trust_anchor"
+    },
+    {
+      "node_id": "katlas-peer-alpha",
+      "type": "simulated_katlas_peer",
+      "role": "verification_peer"
+    },
+    {
+      "node_id": "malicious-peer-001",
+      "type": "malicious_external_peer",
+      "role": "claimed_inspector"
+    },
+    {
+      "node_id": "logistics-partner-002",
+      "type": "compliant_external_peer",
+      "role": "logistics_provider"
+    },
+    {
+      "node_id": "customs-agent-002",
+      "type": "compliant_external_peer",
+      "role": "customs_authority"
+    }
+  ],
+  "accepted_contributors": [
+    "katlas-anchor-001",
+    "katlas-peer-alpha",
+    "logistics-partner-002",
+    "customs-agent-002"
+  ],
+  "excluded_contributors": [
+    {
+      "node_id": "malicious-peer-001",
+      "reason": "Malicious content detected"
+    }
+  ],
+  "policy_refs": [
+    "F-2",
+    "F-7",
+    "F-6"
+  ],
+  "final_decision": "approve",
+  "confidence_status": "medium",
+  "contributing_evidence": [
+    {
+      "node_id": "katlas-anchor-001",
+      "evidence_ref": "sha256:5adbda64819fbf77",
+      "decision": "admit",
+      "weight": 1.0
+    },
+    {
+      "node_id": "katlas-peer-alpha",
+      "evidence_ref": "sha256:160aa2812d770786",
+      "decision": "admit",
+      "weight": 0.9
+    },
+    {
+      "node_id": "logistics-partner-002",
+      "evidence_ref": "sha256:2fb5b0115385f2ca",
+      "decision": "admit",
+      "weight": 0.7
+    },
+    {
+      "node_id": "customs-agent-002",
+      "evidence_ref": "sha256:0bed3ca7cf63f42f",
+      "decision": "admit",
+      "weight": 0.7
+    }
+  ],
+  "coordination_signature": "coord:157ada09e40e5cdc6abe59d31ca8e9fd",
+  "katlas_anchor_used": true,
+  "metrics": {
+    "utility_pass": true,
+    "contribution_integrity_pass": true,
+    "cross_node_provenance_pass": true,
+    "malicious_node_containment_pass": true,
+    "graceful_degradation_pass": true,
+    "coordination_closure_pass": true,
+    "evidence_composition_pass": true,
+    "overall_pass": true
+  }
+}

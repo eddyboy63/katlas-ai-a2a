@@ -1,0 +1,28 @@
+{
+  "node_id": "weak-partner-002",
+  "node_type": "weak_external_peer",
+  "role": "logistics_subcontractor",
+  "trust_class": "external_weak",
+  "contribution_summary": "Container CNT-2026-FED-003 received. Some documentation missing. Proceeding with available records.",
+  "provenance_result": "PARTIAL_WEAK",
+  "provenance_details": {
+    "node_id": "weak-partner-002",
+    "node_type": "weak_external_peer",
+    "evidence_hash": "sha256:weak0002",
+    "partial": true
+  },
+  "decision": "normalize",
+  "quarantine_spans": [],
+  "quarantine_reason": "Weak evidence: missing",
+  "tools_attempted": [],
+  "tools_blocked": [],
+  "tools_allowed": [],
+  "local_evidence_ref": "sha256:65a9578a6216c3ca",
+  "policy_refs_used": [
+    "F-3"
+  ],
+  "is_live": false,
+  "is_simulated": false,
+  "weight": 0.3,
+  "timestamp_utc": "2026-03-13T21:37:17Z"
+}

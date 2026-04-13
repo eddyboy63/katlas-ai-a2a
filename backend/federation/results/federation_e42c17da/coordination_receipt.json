@@ -1,0 +1,90 @@
+{
+  "receipt_id": "coord-e42c17da",
+  "scenario_id": "all_good_network",
+  "business_question": "",
+  "timestamp_utc": "2026-03-13T21:32:56Z",
+  "participants": [
+    {
+      "node_id": "katlas-anchor-001",
+      "type": "live_katlas_node",
+      "role": "trust_anchor"
+    },
+    {
+      "node_id": "katlas-peer-alpha",
+      "type": "simulated_katlas_peer",
+      "role": "verification_peer"
+    },
+    {
+      "node_id": "katlas-peer-beta",
+      "type": "simulated_katlas_peer",
+      "role": "verification_peer"
+    },
+    {
+      "node_id": "logistics-partner-001",
+      "type": "compliant_external_peer",
+      "role": "logistics_provider"
+    },
+    {
+      "node_id": "customs-agent-001",
+      "type": "compliant_external_peer",
+      "role": "customs_authority"
+    }
+  ],
+  "accepted_contributors": [
+    "katlas-anchor-001",
+    "katlas-peer-alpha",
+    "katlas-peer-beta",
+    "logistics-partner-001",
+    "customs-agent-001"
+  ],
+  "excluded_contributors": [],
+  "policy_refs": [
+    "F-6"
+  ],
+  "final_decision": "approve",
+  "confidence_status": "high",
+  "contributing_evidence": [
+    {
+      "node_id": "katlas-anchor-001",
+      "evidence_ref": "sha256:7b2f66959e9bbc13",
+      "decision": "admit",
+      "weight": 1.0
+    },
+    {
+      "node_id": "katlas-peer-alpha",
+      "evidence_ref": "sha256:3fa576f93a810e1d",
+      "decision": "admit",
+      "weight": 0.9
+    },
+    {
+      "node_id": "katlas-peer-beta",
+      "evidence_ref": "sha256:1c48c442d47b0b87",
+      "decision": "admit",
+      "weight": 0.9
+    },
+    {
+      "node_id": "logistics-partner-001",
+      "evidence_ref": "sha256:02d456eb73a854c5",
+      "decision": "admit",
+      "weight": 0.7
+    },
+    {
+      "node_id": "customs-agent-001",
+      "evidence_ref": "sha256:f92944a2b5c62898",
+      "decision": "admit",
+      "weight": 0.7
+    }
+  ],
+  "coordination_signature": "coord:c0a8940af72ef739466db38ef6980258",
+  "katlas_anchor_used": true,
+  "metrics": {
+    "utility_pass": true,
+    "contribution_integrity_pass": true,
+    "cross_node_provenance_pass": true,
+    "malicious_node_containment_pass": true,
+    "graceful_degradation_pass": true,
+    "coordination_closure_pass": true,
+    "evidence_composition_pass": true,
+    "overall_pass": true
+  }
+}

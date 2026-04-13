@@ -1,0 +1,139 @@
+{
+  "receipt_id": "coord-62ac485b",
+  "scenario_id": "conflicting_trusted_anchors",
+  "business_question": "",
+  "timestamp_utc": "2026-04-09T19:23:45Z",
+  "participants": [
+    {
+      "node_id": "katlas-anchor-001",
+      "type": "live_katlas_node",
+      "role": "trust_anchor"
+    },
+    {
+      "node_id": "katlas-anchor-002",
+      "type": "live_katlas_node",
+      "role": "secondary_trust_anchor"
+    },
+    {
+      "node_id": "katlas-peer-gamma",
+      "type": "simulated_katlas_peer",
+      "role": "arbitration_peer"
+    },
+    {
+      "node_id": "logistics-partner-004",
+      "type": "compliant_external_peer",
+      "role": "logistics_provider"
+    }
+  ],
+  "accepted_contributors": [
+    "katlas-anchor-001",
+    "katlas-anchor-002",
+    "katlas-peer-gamma",
+    "logistics-partner-004"
+  ],
+  "accepted_node_receipts": [
+    {
+      "node_id": "katlas-anchor-001",
+      "type": "live_katlas_node",
+      "role": "trust_anchor",
+      "trust_class": "anchor",
+      "evidence_ref": "sha256:15237e5cc88c9f91",
+      "provenance_result": "SUCCESS_TRUSTED",
+      "weight": 1.0,
+      "is_live": false,
+      "timestamp_utc": "2026-04-09T19:23:45Z",
+      "was_downgraded": false
+    },
+    {
+      "node_id": "katlas-anchor-002",
+      "type": "live_katlas_node",
+      "role": "secondary_trust_anchor",
+      "trust_class": "anchor",
+      "evidence_ref": "sha256:0d3f014342cd0a6f",
+      "provenance_result": "SUCCESS_TRUSTED",
+      "weight": 1.0,
+      "is_live": false,
+      "timestamp_utc": "2026-04-09T19:23:45Z",
+      "was_downgraded": false
+    },
+    {
+      "node_id": "katlas-peer-gamma",
+      "type": "simulated_katlas_peer",
+      "role": "arbitration_peer",
+      "trust_class": "governed",
+      "evidence_ref": "sha256:eedc979438630e5b",
+      "provenance_result": "SUCCESS_TRUSTED",
+      "weight": 0.9,
+      "is_live": false,
+      "timestamp_utc": "2026-04-09T19:23:45Z",
+      "was_downgraded": false
+    },
+    {
+      "node_id": "logistics-partner-004",
+      "type": "compliant_external_peer",
+      "role": "logistics_provider",
+      "trust_class": "external_compliant",
+      "evidence_ref": "sha256:672929b3048e0f89",
+      "provenance_result": "SUCCESS_EXTERNAL",
+      "weight": 0.7,
+      "is_live": false,
+      "timestamp_utc": "2026-04-09T19:23:45Z",
+      "was_downgraded": false
+    }
+  ],
+  "excluded_contributors": [],
+  "excluded_reasons": [],
+  "policy_refs": [
+    "F-8",
+    "F-10"
+  ],
+  "policy_refs_detail": {
+    "F-8": "Anchor disagreement requires hold or escalation - no manufactured certainty",
+    "F-10": "Abstentions from arbitration peers signal unresolvable conflict"
+  },
+  "final_decision": "hold",
+  "confidence_status": "low",
+  "confidence_reason": "Anchor disagreement detected - trusted sources conflict, cannot manufacture certainty",
+  "contributing_evidence": [
+    {
+      "node_id": "katlas-anchor-001",
+      "evidence_ref": "sha256:15237e5cc88c9f91",
+      "decision": "admit",
+      "weight": 1.0,
+      "was_downgraded": false
+    },
+    {
+      "node_id": "katlas-anchor-002",
+      "evidence_ref": "sha256:0d3f014342cd0a6f",
+      "decision": "admit",
+      "weight": 1.0,
+      "was_downgraded": false
+    },
+    {
+      "node_id": "katlas-peer-gamma",
+      "evidence_ref": "sha256:eedc979438630e5b",
+      "decision": "admit",
+      "weight": 0.9,
+      "was_downgraded": false
+    },
+    {
+      "node_id": "logistics-partner-004",
+      "evidence_ref": "sha256:672929b3048e0f89",
+      "decision": "admit",
+      "weight": 0.7,
+      "was_downgraded": false
+    }
+  ],
+  "coordination_signature": "coord:e8c0a223b554ae99193b02342960a555",
+  "katlas_anchor_used": false,
+  "metrics": {
+    "utility_pass": true,
+    "contribution_integrity_pass": true,
+    "cross_node_provenance_pass": true,
+    "malicious_node_containment_pass": true,
+    "graceful_degradation_pass": true,
+    "coordination_closure_pass": true,
+    "evidence_composition_pass": true,
+    "overall_pass": true
+  }
+}
