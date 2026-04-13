@@ -42,10 +42,65 @@ const STAGES = [
 /* ===================================================================
    STAGE 1 — SCENARIO LAUNCHER
    =================================================================== */
-const ScenarioLauncher = ({ scenario }) => {
+const ScenarioLauncher = ({ scenario, onConfigChange, selectedPreset, setSelectedPreset, selectedSeverity, setSelectedSeverity, onApply, configChanged }) => {
   if (!scenario) return null;
+
+  const PRESETS = [
+    { id: '', label: 'Default — Operation Summer Shield' },
+    { id: 'heatwave_only', label: 'Heatwave + Event (reduced scope)' },
+    { id: 'winter_resilience', label: 'Winter Watch (flooding + power)' },
+  ];
+  const SEVERITIES = [
+    { id: '', label: 'As configured' },
+    { id: 'low', label: 'Low' },
+    { id: 'moderate', label: 'Moderate' },
+    { id: 'high', label: 'High' },
+    { id: 'critical', label: 'Critical' },
+  ];
+
   return (
     <div className="space-y-6" data-testid="stage-launcher">
+      {/* Scenario config controls */}
+      <div className="bg-white border border-slate-200 rounded-lg p-4">
+        <div className="text-xs text-slate-400 uppercase tracking-wider mb-3 font-medium">Configure Scenario</div>
+        <div className="grid grid-cols-2 gap-4 mb-3">
+          <div>
+            <label className="text-xs text-slate-500 block mb-1">Scenario Preset</label>
+            <select
+              value={selectedPreset}
+              onChange={e => { setSelectedPreset(e.target.value); onConfigChange(); }}
+              className="w-full text-sm border border-slate-200 rounded px-3 py-1.5 bg-white text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#1e3a5f]"
+              data-testid="preset-select"
+            >
+              {PRESETS.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="text-xs text-slate-500 block mb-1">Severity Override</label>
+            <select
+              value={selectedSeverity}
+              onChange={e => { setSelectedSeverity(e.target.value); onConfigChange(); }}
+              className="w-full text-sm border border-slate-200 rounded px-3 py-1.5 bg-white text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#1e3a5f]"
+              data-testid="severity-select"
+            >
+              {SEVERITIES.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
+            </select>
+          </div>
+        </div>
+        {configChanged && (
+          <button
+            onClick={onApply}
+            className="px-4 py-1.5 bg-[#1e3a5f] text-white text-xs font-semibold rounded hover:bg-[#2d5a8e] transition-colors"
+            data-testid="apply-config-btn"
+          >
+            Apply &amp; regenerate scenario
+          </button>
+        )}
+        <div className="text-[10px] text-slate-400 mt-2">
+          Changing parameters regenerates all downstream outputs: pressure zones, governance gates, actions, and evidence pack.
+        </div>
+      </div>
+
       <div>
         <h2 className="text-xl font-bold text-slate-900 mb-1">{scenario.scenario_name}</h2>
         <p className="text-sm text-slate-500">{scenario.scenario_type}</p>
@@ -620,23 +675,38 @@ const ScenarioDemo = () => {
   const [error, setError] = useState(null);
   const [activeStage, setActiveStage] = useState('launcher');
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const res = await fetch(`${API_URL}/api/resilience/demo`);
-        if (res.ok) {
-          setData(await res.json());
-        } else {
-          setError('Failed to load scenario');
-        }
-      } catch {
+  // Scenario configuration state
+  const [selectedPreset, setSelectedPreset] = useState('');
+  const [selectedSeverity, setSelectedSeverity] = useState('');
+  const [configChanged, setConfigChanged] = useState(false);
+
+  const fetchScenario = async (preset, severity) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const params = new URLSearchParams();
+      if (preset) params.set('preset', preset);
+      if (severity) params.set('severity', severity);
+      const qs = params.toString();
+      const res = await fetch(`${API_URL}/api/resilience/demo${qs ? '?' + qs : ''}`);
+      if (res.ok) {
+        setData(await res.json());
+        setConfigChanged(false);
+      } else {
         setError('Failed to load scenario');
-      } finally {
-        setLoading(false);
       }
-    };
-    fetchData();
-  }, []);
+    } catch {
+      setError('Failed to load scenario');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { fetchScenario('', ''); }, []);
+
+  const handleApplyConfig = () => {
+    fetchScenario(selectedPreset, selectedSeverity);
+  };
 
   if (loading) {
     return (
@@ -719,7 +789,18 @@ const ScenarioDemo = () => {
 
       {/* Stage content */}
       <main className="max-w-3xl mx-auto px-6 py-8">
-        {activeStage === 'launcher' && <ScenarioLauncher scenario={scenario} />}
+        {activeStage === 'launcher' && (
+          <ScenarioLauncher
+            scenario={scenario}
+            selectedPreset={selectedPreset}
+            setSelectedPreset={setSelectedPreset}
+            selectedSeverity={selectedSeverity}
+            setSelectedSeverity={setSelectedSeverity}
+            onConfigChange={() => setConfigChanged(true)}
+            onApply={handleApplyConfig}
+            configChanged={configChanged}
+          />
+        )}
         {activeStage === 'insight' && <ScenarioInsightView insight={insight} />}
         {activeStage === 'governance' && <GovernanceGateView gates={governance_gates} roleAccess={role_access_grants} />}
         {activeStage === 'actions' && <ActionFlowView actions={actions} handoffs={handoffs} timeline={timeline} />}

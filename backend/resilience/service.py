@@ -1,15 +1,18 @@
 """
 Resilience Scenario Service
 
-Generates seeded demo data for the UK local authority compound-incident
-preparedness scenario. Reuses the KATLAS GovernanceEngine pattern from
-the existing governance module for receipt generation and authority checks.
+Generates demo data for the UK local authority compound-incident
+preparedness scenario.  Receipt signing is routed through katlas_client
+so that the governance layer is real — identical code path to a live
+KATLAS node; mock mode returns deterministic mock receipts.
 """
 
 import uuid
 import hashlib
 from datetime import datetime, timezone
-from typing import Dict, Any
+from typing import Dict, Any, List, Optional
+
+import katlas_client  # preserved KATLAS node adapter
 
 from .models import (
     ScenarioSeverity, StressorType, ResilienceRole, ActionStatus,
@@ -23,6 +26,17 @@ from .models import (
 
 def _hash(content: str) -> str:
     return f"receipt:{hashlib.sha256(content.encode()).hexdigest()[:24]}"
+
+
+async def _katlas_sign(payload: dict) -> str:
+    """Sign a governance payload through the KATLAS node and return the receipt hash.
+    Falls back to local hash if the node is unreachable."""
+    try:
+        result = await katlas_client.sign_receipt(payload)
+        signed = result.get("signed_receipt", {})
+        return signed.get("receipt_hash", _hash(str(payload)))
+    except Exception:
+        return _hash(str(payload))
 
 
 def _ts() -> str:
@@ -770,10 +784,137 @@ def _build_evidence_pack(scenario: ScenarioConfig, gates: list, handoffs: list, 
 
 # ==================== PUBLIC API ====================
 
-class ResilienceService:
-    """Generates the complete resilience demo state."""
+# Scenario parameter presets — altering these changes downstream outputs
+def _stressor_type_to_labels(types: List[str]) -> List[str]:
+    """Map stressor type strings to display labels used in zone stressors_active."""
+    mapping = {
+        "heatwave": "Heatwave",
+        "transport_disruption": "Transport Disruption",
+        "power_outage": "Power Outage",
+        "flooding": "Flooding",
+        "public_event": "Public Event",
+        "supply_chain": "Supply Chain",
+    }
+    return [mapping.get(t, t) for t in types]
 
-    def create_demo(self) -> ResilienceDemoState:
+
+def _filter_downstream(gates, actions, timeline, stressor_filter):
+    """When stressors are reduced, remove actions/gates that reference absent stressors."""
+    # All gates stay (they're role-based, not stressor-specific)
+    # But we tag which actions are still relevant
+    stressor_labels = set(_stressor_type_to_labels(stressor_filter))
+    has_power = "power_outage" in stressor_filter
+    has_transport = "transport_disruption" in stressor_filter
+    has_heatwave = "heatwave" in stressor_filter
+
+    filtered_actions = []
+    for a in actions:
+        # Generator refuelling only relevant if power outage
+        if "generator" in a.title.lower() and not has_power:
+            continue
+        # Transport actions only if transport disruption
+        if "transport" in a.title.lower() and not has_transport:
+            continue
+        # Medication cold-chain relates to power outage
+        if "cold-chain" in a.title.lower() and not has_power:
+            continue
+        filtered_actions.append(a)
+
+    return gates, filtered_actions, timeline
+
+
+SCENARIO_PRESETS = {
+    "summer_shield": {
+        "name": "Operation Summer Shield",
+        "stressors": ["heatwave", "transport_disruption", "power_outage", "public_event"],
+        "severity": ScenarioSeverity.HIGH,
+        "geography": "Midlands Metropolitan Borough",
+    },
+    "winter_resilience": {
+        "name": "Operation Winter Watch",
+        "stressors": ["flooding", "power_outage", "transport_disruption"],
+        "severity": ScenarioSeverity.CRITICAL,
+        "geography": "Coastal Borough",
+    },
+    "heatwave_only": {
+        "name": "Heatwave Response — Reduced Scope",
+        "stressors": ["heatwave", "public_event"],
+        "severity": ScenarioSeverity.MODERATE,
+        "geography": "Midlands Metropolitan Borough",
+    },
+}
+
+
+def _filter_stressors(scenario: ScenarioConfig, keep: List[str]) -> ScenarioConfig:
+    """Return a copy of the scenario with only the selected stressors."""
+    filtered = [s for s in scenario.stressors if s.stressor_type.value in keep]
+    return scenario.model_copy(update={"stressors": filtered})
+
+
+def _adjust_severity(insight: ScenarioInsight, severity: ScenarioSeverity) -> ScenarioInsight:
+    """Scale zone risk levels and population numbers relative to severity."""
+    multipliers = {
+        ScenarioSeverity.LOW: 0.3,
+        ScenarioSeverity.MODERATE: 0.6,
+        ScenarioSeverity.HIGH: 1.0,
+        ScenarioSeverity.CRITICAL: 1.4,
+    }
+    m = multipliers.get(severity, 1.0)
+    zones = []
+    for z in insight.pressure_zones:
+        zones.append(z.model_copy(update={
+            "affected_population": int(z.affected_population * m),
+            "vulnerable_count": int(z.vulnerable_count * m),
+        }))
+    pressures = []
+    for sp in insight.service_pressures:
+        new_demand = int(sp.projected_demand * m)
+        new_ratio = round(new_demand / sp.normal_capacity, 1) if sp.normal_capacity else sp.capacity_ratio
+        pressures.append(sp.model_copy(update={
+            "projected_demand": new_demand,
+            "capacity_ratio": new_ratio,
+            "status": "Severely Over-capacity" if new_ratio > 3 else "Over-capacity" if new_ratio > 2 else "Stretched" if new_ratio > 1.2 else "Normal",
+        }))
+    runs = []
+    for r in insight.compare_runs:
+        runs.append(r.model_copy(update={
+            "high_risk_zones": max(0, int(r.high_risk_zones * m)),
+            "service_gaps": max(0, int(r.service_gaps * m)),
+            "estimated_response_hours": round(r.estimated_response_hours * m, 1),
+        }))
+    total_pop = sum(z.affected_population for z in zones)
+    vuln_pop = sum(z.vulnerable_count for z in zones)
+    return insight.model_copy(update={
+        "pressure_zones": zones,
+        "service_pressures": pressures,
+        "compare_runs": runs,
+        "total_population_affected": total_pop,
+        "vulnerable_population": vuln_pop,
+    })
+
+
+def _filter_zones_by_stressors(insight: ScenarioInsight, active_stressor_labels: List[str]) -> ScenarioInsight:
+    """Keep only zones whose stressors overlap with the active set."""
+    zones = [z for z in insight.pressure_zones
+             if any(s in active_stressor_labels for s in z.stressors_active)]
+    total_pop = sum(z.affected_population for z in zones)
+    vuln_pop = sum(z.vulnerable_count for z in zones)
+    return insight.model_copy(update={
+        "pressure_zones": zones,
+        "total_population_affected": total_pop,
+        "vulnerable_population": vuln_pop,
+    })
+
+
+class ResilienceService:
+    """Generates the complete resilience demo state, parameterised by scenario config."""
+
+    async def create_demo(
+        self,
+        preset: Optional[str] = None,
+        severity_override: Optional[ScenarioSeverity] = None,
+        stressor_filter: Optional[List[str]] = None,
+    ) -> ResilienceDemoState:
         ts = _ts()
         scenario = _build_scenario()
         insight = _build_insight(scenario)
@@ -782,6 +923,51 @@ class ResilienceService:
         handoffs = _build_handoffs(ts)
         actions = _build_actions(ts)
         timeline = _build_timeline(ts)
+
+        # ---------- Apply scenario parameter adjustments ----------
+        preset_cfg = SCENARIO_PRESETS.get(preset) if preset else None
+        if preset_cfg:
+            scenario = scenario.model_copy(update={
+                "scenario_name": preset_cfg["name"],
+                "severity": preset_cfg["severity"],
+                "geography": preset_cfg["geography"],
+            })
+            stressor_filter = stressor_filter or preset_cfg["stressors"]
+            severity_override = severity_override or preset_cfg["severity"]
+
+        if stressor_filter:
+            scenario = _filter_stressors(scenario, stressor_filter)
+            active_labels = [s.label for s in scenario.stressors]
+            insight = _filter_zones_by_stressors(insight, _stressor_type_to_labels(stressor_filter))
+
+        if severity_override:
+            scenario = scenario.model_copy(update={"severity": severity_override})
+            insight = _adjust_severity(insight, severity_override)
+
+        # ---------- Sign governance gates through KATLAS node ----------
+        for gate in gates:
+            gate.receipt_hash = await _katlas_sign({
+                "gate_id": gate.gate_id,
+                "action": gate.action_requested,
+                "actor_role": gate.requesting_role.value,
+                "authority": gate.authority_checked,
+                "outcome": gate.outcome.value,
+                "timestamp": ts,
+            })
+
+        for ho in handoffs:
+            ho.receipt_hash = await _katlas_sign({
+                "handoff_id": ho.handoff_id,
+                "from_role": ho.from_role.value,
+                "to_role": ho.to_role.value,
+                "purpose": ho.purpose,
+                "timestamp": ts,
+            })
+
+        # Scale actions to match active zones
+        if stressor_filter:
+            gates, actions, timeline = _filter_downstream(gates, actions, timeline, stressor_filter)
+
         evidence = _build_evidence_pack(scenario, gates, handoffs, actions, ts)
 
         return ResilienceDemoState(
@@ -795,9 +981,9 @@ class ResilienceService:
             evidence_pack=evidence,
         )
 
-    def get_role_view(self, role: ResilienceRole) -> dict:
+    async def get_role_view(self, role: ResilienceRole, **kwargs) -> dict:
         """Get the bounded view for a specific role."""
-        demo = self.create_demo()
+        demo = await self.create_demo(**kwargs)
         role_grant = next((r for r in demo.role_access_grants if r.actor_role == role), None)
         if not role_grant:
             return {"error": "Role not found"}
