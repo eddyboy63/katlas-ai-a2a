@@ -1,82 +1,78 @@
 # KATLAS Governance Demo - Product Requirements Document
 
 ## Original Problem Statement
-Build demonstrators illustrating the KATLAS runtime governance model based on the "CAR" (Custody, Authority, Receipts) framework. Demonstrate bounded disclosure, passenger-authorized sharing, and operational accountability.
+Pull repo from GitHub: https://github.com/eddyboy63/katlas-ai-a2a/tree/Sandbox-demos
+This is a modification task — preserve existing KATLAS node governance integration. Goal is to adapt and repackage, not replace core working flows.
+
+## Architecture
+- **Frontend**: React 19, Shadcn UI, TailwindCSS, CRACO (with `@` alias)
+- **Backend**: FastAPI, Pydantic, Motor (async MongoDB)
+- **Database**: MongoDB (Motor AsyncIOMotorClient)
+- **Pattern**: Mock-first adapter pattern simulating Katlas multi-node federation
+- **External Integration**: KATLASNET CAR layer (mock mode when `KATLAS_BASE_URL` contains "placeholder")
 
 ## Core Requirements
 - **"Wallet-Centric" demonstrators** for:
-  - Assisted Patient Advisor
-  - Assisted Travel Advisor  
-  - Governed Brief & Advocate Allocation Demo (CPS)
-- **Governed Change Management** scenario showing safe changes vs quarantined changes
-- **"Authorised Delivery Chain"** ribbon showing 5 governance stages:
-  1. Idea Logged
-  2. Requirement Authorised
-  3. Work Delegated
-  4. Change Governed
-  5. Release Allowed
-
-## Architecture
-- **Frontend**: React, Shadcn UI, TailwindCSS
-- **Backend**: FastAPI, Pydantic
-- **Database**: MongoDB (Motor AsyncIOMotorClient)
-- **Pattern**: Mock-first adapter pattern simulating Katlas multi-node federation
+  - Assisted Travel Advisor (`/demos/travel`)
+  - Assisted Patient Advisor (`/demos/patient`)
+  - CPS Brief & Advocate Allocation (`/demos/cps`)
+- **Governed Change Management** scenario
+- **"Authorised Delivery Chain"** ribbon (5 stages)
+- **Video Walkthrough Mode** (`/walkthrough`)
+- **CAR Proof Dashboard** (`/technical`)
+- **Red Team Harness** (`/admin/redteam`)
+- **Federation Runtime** (`/admin/federation`)
 
 ## What's Been Implemented
 | Date | Feature | Status |
 |------|---------|--------|
-| Dec 2024 | 3-workflow demo structure (Travel, Patient, CPS) | ✅ Complete |
-| Dec 2024 | CAR Proof Dashboard | ✅ Complete |
-| Dec 2024 | Authorised Delivery Chain ribbon | ✅ Complete |
-| Dec 2024 | Governed Change Management backend | ✅ Complete |
-| Dec 2024 | "Who Sees What" tab bug fix | ✅ Complete |
-| Dec 2024 | ScenarioLab.jsx split (config, results, ui) | ✅ Complete |
-| Dec 2024 | AssistedTravelDemo.jsx split | ✅ Complete |
-| Dec 2024 | Security hardening (secrets.SystemRandom) | ✅ Complete |
-| Dec 2024 | API_CONTRACT.md documentation | ✅ Complete |
-| Dec 2024 | Front-page routing fix (demos-first) | ✅ Complete |
-| Dec 2024 | Technical dashboard isolation (/technical) | ✅ Complete |
-| Dec 2024 | **Video Walkthrough Mode** (/walkthrough) | ✅ Complete |
+| Apr 2026 | Repo pulled from GitHub (Sandbox-demos branch) | Done |
+| Apr 2026 | Full backend setup with all modules (governance, federation, redteam, passenger_decision) | Done |
+| Apr 2026 | Frontend setup with all components and routes | Done |
+| Apr 2026 | Mock KATLAS node integration working | Done |
+| Apr 2026 | All 4 governance demo endpoints verified | Done |
+| Apr 2026 | Testing: 100% pass rate (21/21 tests) | Done |
 
-## Current Status
-**STABLE - HOLDING**
+## Key API Endpoints
+- `GET /api/` - Root
+- `GET /api/katlas/status` - KATLASNET node status (mock)
+- `POST /api/katlas/sign` - Sign receipt (mock)
+- `POST /api/katlas/verify` - Verify receipt (mock)
+- `GET /api/governance/info` - Governance substrate info
+- `GET /api/governance/travel/demo` - Travel advisor demo
+- `GET /api/governance/patient/demo` - Patient advisor demo
+- `GET /api/governance/cps/demo` - CPS demo
+- `GET /api/governance/change/demo` - Change management demo
+- `POST /api/governance/travel/baggage/share` - Baggage share link
+- `GET /api/governance/travel/baggage/evidence-pack` - Evidence pack
+- Red team endpoints: `/api/admin/redteam/*`
+- Federation endpoints: `/api/admin/federation/*`
+- Passenger decision endpoints: `/api/passenger/*`
 
-Per user directive: "Treat the current sandbox as stable. Do not proceed with additional refactoring, code-quality clean-up, or new features unless a user-facing bug is identified or a real partner requirement justifies the change."
+## Frontend Routes
+- `/` and `/demos` - Demo Landing (3 workflow cards)
+- `/demos/travel` - Assisted Travel Demo
+- `/demos/patient` - Assisted Patient Demo
+- `/demos/cps` - CPS Brief & Advocate Allocation
+- `/walkthrough` - Guided Walkthrough Mode
+- `/technical` - CAR Proof Dashboard
+- `/admin/redteam` - Red Team Admin
+- `/admin/federation` - Federation Admin
+- `/passenger` - Passenger Decision Demo
+- `/governance` - KATLAS Governance
 
-### Latest Fix (Dec 2024)
-- Fixed front-page routing: Public landing now demos-first, CAR Proof Dashboard isolated to `/technical`
-- KATLASNET connection verified working (status: OK)
+## Environment
+- `KATLAS_BASE_URL=https://placeholder.local` (enables mock mode)
+- `KATLAS_BEARER_TOKEN=""` (empty for mock)
+- `MONGO_URL=mongodb://localhost:27017`
+- `DB_NAME=test_database`
 
 ## Prioritized Backlog
-
-### P0 - Critical (None)
-No active bugs.
-
-### P1 - High (On Hold)
-- Code quality items flagged by automated scripts (intentionally deferred for stability)
-
+### P0 - None (stable)
+### P1 - High (On Hold per user directive)
+- Code quality items flagged by automated scripts
 ### P2 - Medium (Future)
 - Replace mock federation peers with real multi-node Katlas deployment
-
 ### P3 - Low (Future)
 - CI/CD integration
-- Refactor high-complexity Python functions in federation/runner.py
-- Split oversized React components (CPSDemo.jsx, CARProof.js)
-
-## Key Files
-- `/app/frontend/src/components/Governance/DemoLanding.jsx` - Main demo landing
-- `/app/frontend/src/components/Governance/AuthorisedDeliveryChain.jsx` - 5-stage ribbon
-- `/app/frontend/src/components/Governance/WalkthroughMode.jsx` - Video walkthrough component
-- `/app/backend/governance/change_models.py` - Change management models
-- `/app/backend/governance/change_service.py` - Change management service
-- `/app/memory/API_CONTRACT.md` - API data contracts
-- `/app/memory/VIDEO_WALKTHROUGH_SCRIPT.md` - Scene-by-scene narration script
-- `/app/memory/VIDEO_SHOT_LIST.md` - Recording shot list
-
-## API Endpoints
-- `GET /api/governance/travel/demo` - Travel advisor demo
-- `GET /api/governance/change/demo` - Change management demo
-
-## Credentials
-- `KATLAS_BEARER_TOKEN` in `/app/backend/.env`
-- `MONGO_URL` in `/app/backend/.env`
+- Refactor high-complexity functions
