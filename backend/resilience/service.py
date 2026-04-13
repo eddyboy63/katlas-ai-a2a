@@ -800,12 +800,8 @@ def _stressor_type_to_labels(types: List[str]) -> List[str]:
 
 def _filter_downstream(gates, actions, timeline, stressor_filter):
     """When stressors are reduced, remove actions/gates that reference absent stressors."""
-    # All gates stay (they're role-based, not stressor-specific)
-    # But we tag which actions are still relevant
-    stressor_labels = set(_stressor_type_to_labels(stressor_filter))
     has_power = "power_outage" in stressor_filter
     has_transport = "transport_disruption" in stressor_filter
-    has_heatwave = "heatwave" in stressor_filter
 
     filtered_actions = []
     for a in actions:
@@ -937,7 +933,6 @@ class ResilienceService:
 
         if stressor_filter:
             scenario = _filter_stressors(scenario, stressor_filter)
-            active_labels = [s.label for s in scenario.stressors]
             insight = _filter_zones_by_stressors(insight, _stressor_type_to_labels(stressor_filter))
 
         if severity_override:

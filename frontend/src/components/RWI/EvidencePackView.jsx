@@ -17,7 +17,9 @@ const EvidencePackView = () => {
       try {
         const res = await fetch(`${API_URL}/api/resilience/evidence`);
         if (res.ok) setData(await res.json());
-      } catch { /* ignore */ }
+      } catch (err) {
+        console.error('Failed to fetch evidence pack:', err);
+      }
       setLoading(false);
     };
     fetchData();
@@ -87,8 +89,8 @@ const EvidencePackView = () => {
           </div>
 
           <div className="flex flex-wrap gap-2 mt-4">
-            {data.roles_involved?.map((role, i) => (
-              <Badge key={i} variant="outline" className="text-[10px] border-slate-300 text-slate-500 flex items-center gap-1">
+            {data.roles_involved?.map((role) => (
+              <Badge key={role} variant="outline" className="text-[10px] border-slate-300 text-slate-500 flex items-center gap-1">
                 <Users className="w-3 h-3" /> {role}
               </Badge>
             ))}

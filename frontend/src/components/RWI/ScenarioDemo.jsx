@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge } from '../ui/badge';
 import {
@@ -20,6 +20,37 @@ const severityColor = (s) => {
     low: 'bg-green-100 text-green-700 border-green-200',
   };
   return map[s] || 'bg-slate-100 text-slate-700 border-slate-200';
+};
+
+const stressorBgColor = (severity) => {
+  if (severity === 'critical') return 'bg-red-50';
+  if (severity === 'high') return 'bg-amber-50';
+  return 'bg-yellow-50';
+};
+
+const stressorTextColor = (severity) => {
+  if (severity === 'critical') return 'text-red-600';
+  if (severity === 'high') return 'text-amber-600';
+  return 'text-yellow-600';
+};
+
+const capacityTextColor = (ratio) => {
+  if (ratio > 3) return 'text-red-600';
+  if (ratio > 2) return 'text-amber-600';
+  return 'text-yellow-600';
+};
+
+const capacityBarColor = (ratio) => {
+  if (ratio > 3) return 'bg-red-500';
+  if (ratio > 2) return 'bg-amber-500';
+  return 'bg-yellow-500';
+};
+
+const outcomeColorMap = (outcome) => {
+  if (outcome === 'permitted') return 'bg-green-100 text-green-700 border-green-200';
+  if (outcome === 'conditionally_permitted') return 'bg-amber-100 text-amber-700 border-amber-200';
+  if (outcome === 'denied') return 'bg-red-100 text-red-700 border-red-200';
+  return 'bg-slate-100 text-slate-700 border-slate-200';
 };
 
 const stressorIcon = (t) => {
@@ -113,8 +144,8 @@ const ScenarioLauncher = ({ scenario, onConfigChange, selectedPreset, setSelecte
           { label: 'Region', value: scenario.region_detail },
           { label: 'Time Horizon', value: `${scenario.time_horizon_hours} hours` },
           { label: 'Severity', value: scenario.severity, isBadge: true },
-        ].map((item, i) => (
-          <div key={i} className="bg-white border border-slate-200 rounded-lg p-3">
+        ].map((item) => (
+          <div key={item.label} className="bg-white border border-slate-200 rounded-lg p-3">
             <div className="text-[11px] text-slate-400 uppercase tracking-wider mb-1">{item.label}</div>
             {item.isBadge ? (
               <Badge className={`${severityColor(item.value)} border text-xs`}>{item.value}</Badge>
@@ -133,12 +164,8 @@ const ScenarioLauncher = ({ scenario, onConfigChange, selectedPreset, setSelecte
             const Icon = stressorIcon(s.stressor_type);
             return (
               <div key={s.stressor_id} className="bg-white border border-slate-200 rounded-lg p-4 flex items-start gap-3">
-                <div className={`w-8 h-8 rounded flex items-center justify-center shrink-0 ${
-                  s.severity === 'critical' ? 'bg-red-50' : s.severity === 'high' ? 'bg-amber-50' : 'bg-yellow-50'
-                }`}>
-                  <Icon className={`w-4 h-4 ${
-                    s.severity === 'critical' ? 'text-red-600' : s.severity === 'high' ? 'text-amber-600' : 'text-yellow-600'
-                  }`} />
+                <div className={`w-8 h-8 rounded flex items-center justify-center shrink-0 ${stressorBgColor(s.severity)}`}>
+                  <Icon className={`w-4 h-4 ${stressorTextColor(s.severity)}`} />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1">
@@ -235,17 +262,17 @@ const ScenarioInsightView = ({ insight }) => {
       <div>
         <h3 className="text-sm font-semibold text-slate-900 mb-3">Service Pressure</h3>
         <div className="space-y-2">
-          {insight.service_pressures?.map((sp, i) => (
-            <div key={i} className="bg-white border border-slate-200 rounded-lg p-3">
+          {insight.service_pressures?.map((sp) => (
+            <div key={sp.service_name} className="bg-white border border-slate-200 rounded-lg p-3">
               <div className="flex items-center justify-between mb-1">
                 <span className="text-sm font-medium text-slate-900">{sp.service_name}</span>
-                <span className={`text-xs font-semibold ${sp.capacity_ratio > 3 ? 'text-red-600' : sp.capacity_ratio > 2 ? 'text-amber-600' : 'text-yellow-600'}`}>
+                <span className={`text-xs font-semibold ${capacityTextColor(sp.capacity_ratio)}`}>
                   {sp.capacity_ratio}x capacity
                 </span>
               </div>
               <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden mb-1">
                 <div
-                  className={`h-full rounded-full ${sp.capacity_ratio > 3 ? 'bg-red-500' : sp.capacity_ratio > 2 ? 'bg-amber-500' : 'bg-yellow-500'}`}
+                  className={`h-full rounded-full ${capacityBarColor(sp.capacity_ratio)}`}
                   style={{ width: `${Math.min(100, (sp.capacity_ratio / 7) * 100)}%` }}
                 />
               </div>
@@ -315,10 +342,7 @@ const GovernanceGateView = ({ gates, roleAccess }) => {
       <div className="space-y-3">
         {gates.map((gate) => {
           const expanded = expandedGate === gate.gate_id;
-          const outcomeColor = gate.outcome === 'permitted' ? 'bg-green-100 text-green-700 border-green-200'
-            : gate.outcome === 'conditionally_permitted' ? 'bg-amber-100 text-amber-700 border-amber-200'
-            : gate.outcome === 'denied' ? 'bg-red-100 text-red-700 border-red-200'
-            : 'bg-slate-100 text-slate-700 border-slate-200';
+          const outcomeColor = outcomeColorMap(gate.outcome);
           return (
             <div key={gate.gate_id} className="bg-white border border-slate-200 rounded-lg overflow-hidden">
               <button
@@ -406,8 +430,8 @@ const GovernanceGateView = ({ gates, roleAccess }) => {
         <div>
           <h3 className="text-sm font-semibold text-slate-900 mb-3">Role-based Access</h3>
           <div className="space-y-2">
-            {roleAccess.map((role, i) => (
-              <div key={i} className="bg-white border border-slate-200 rounded-lg p-3">
+            {roleAccess.map((role) => (
+              <div key={role.actor_role} className="bg-white border border-slate-200 rounded-lg p-3">
                 <div className="flex items-center justify-between mb-2">
                   <div>
                     <div className="text-sm font-medium text-slate-900">{role.actor_name}</div>
@@ -680,7 +704,7 @@ const ScenarioDemo = () => {
   const [selectedSeverity, setSelectedSeverity] = useState('');
   const [configChanged, setConfigChanged] = useState(false);
 
-  const fetchScenario = async (preset, severity) => {
+  const fetchScenario = useCallback(async (preset, severity) => {
     setLoading(true);
     setError(null);
     try {
@@ -695,14 +719,15 @@ const ScenarioDemo = () => {
       } else {
         setError('Failed to load scenario');
       }
-    } catch {
+    } catch (err) {
+      console.error('Failed to load scenario:', err);
       setError('Failed to load scenario');
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  useEffect(() => { fetchScenario('', ''); }, []);
+  useEffect(() => { fetchScenario('', ''); }, [fetchScenario]);
 
   const handleApplyConfig = () => {
     fetchScenario(selectedPreset, selectedSeverity);

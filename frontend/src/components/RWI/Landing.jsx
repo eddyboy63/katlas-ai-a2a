@@ -88,8 +88,8 @@ const Landing = () => {
                   'Vulnerable population mapping',
                   'Compare-run analysis',
                   'Service capacity projection',
-                ].map((item, i) => (
-                  <li key={i} className="flex items-center gap-2 text-sm text-slate-600">
+                ].map((item) => (
+                  <li key={item} className="flex items-center gap-2 text-sm text-slate-600">
                     <Zap className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                     {item}
                   </li>
@@ -116,8 +116,8 @@ const Landing = () => {
                   'Governed multi-actor handoffs',
                   'Attributable receipt generation',
                   'Inspectable evidence packs',
-                ].map((item, i) => (
-                  <li key={i} className="flex items-center gap-2 text-sm text-slate-600">
+                ].map((item) => (
+                  <li key={item} className="flex items-center gap-2 text-sm text-slate-600">
                     <Lock className="w-3.5 h-3.5 text-[#1e3a5f] shrink-0" />
                     {item}
                   </li>
