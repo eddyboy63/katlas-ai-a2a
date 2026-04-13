@@ -6,7 +6,7 @@ import {
   Users, FileCheck, ChevronLeft, ChevronRight as ChevronRightIcon,
   AlertTriangle, Thermometer, Bus, Zap, MapPin,
   CheckCircle2, XCircle, Eye, EyeOff,
-  Lock, Activity, TrendingUp, Play,
+  Lock, Activity, TrendingUp, Play, Pause,
   ToggleLeft, ToggleRight, SlidersHorizontal,
 } from 'lucide-react';
 
@@ -65,11 +65,13 @@ const layerBadge = (layer) => {
 const GuidedTour = () => {
   const [loading, setLoading] = useState(true);
   const [step, setStep] = useState(0);
+  const [autoPlay, setAutoPlay] = useState(false);
 
   // Scenario data — baseline and current
   const [baseData, setBaseData] = useState(null);
   const [data, setData] = useState(null);
   const [prevData, setPrevData] = useState(null); // for delta display
+  const [fetching, setFetching] = useState(false);
 
   // User config state
   const [stressors, setStressors] = useState({
@@ -84,7 +86,8 @@ const GuidedTour = () => {
   // Expanded gate
   const [expandedGate, setExpandedGate] = useState(null);
 
-  const activeStressors = Object.entries(stressors).filter(([, v]) => v).map(([k]) => k);
+  // Track whether user has changed config from baseline
+  const [configDirty, setConfigDirty] = useState(false);
 
   const fetchDemo = useCallback(async (stressorList, sev) => {
     try {
@@ -121,12 +124,27 @@ const GuidedTour = () => {
     init();
   }, [fetchDemo]);
 
-  // Reload data when config changes
-  const applyConfig = useCallback(async () => {
-    setPrevData(data);
-    const d = await fetchDemo(activeStressors, severity);
-    if (d) setData(d);
-  }, [activeStressors, severity, data, fetchDemo]);
+  // Auto-apply: refetch whenever stressors or severity changes
+  useEffect(() => {
+    if (!baseData) return; // not loaded yet
+    if (!configDirty) return; // no user changes yet
+
+    const active = Object.entries(stressors).filter(([, v]) => v).map(([k]) => k);
+    let cancelled = false;
+    setFetching(true);
+
+    const timer = setTimeout(async () => {
+      const d = await fetchDemo(active, severity);
+      if (!cancelled && d) {
+        setPrevData(data);
+        setData(d);
+      }
+      if (!cancelled) setFetching(false);
+    }, 300); // small debounce
+
+    return () => { cancelled = true; clearTimeout(timer); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stressors, severity, configDirty, fetchDemo, baseData]);
 
   // Load role view when role changes
   useEffect(() => {
@@ -135,15 +153,34 @@ const GuidedTour = () => {
     }
   }, [selectedRole, step, fetchRoleView]);
 
+  // Auto-play timer
+  useEffect(() => {
+    if (!autoPlay) return;
+    const timer = setTimeout(() => {
+      if (step < STEPS.length - 1) {
+        setStep(s => s + 1);
+      } else {
+        setAutoPlay(false);
+      }
+    }, 10000);
+    return () => clearTimeout(timer);
+  }, [autoPlay, step]);
+
   const goNext = () => { if (step < STEPS.length - 1) setStep(s => s + 1); };
   const goPrev = () => { if (step > 0) setStep(s => s - 1); };
-  const goTo = (i) => setStep(i);
+  const goTo = (i) => { setStep(i); setAutoPlay(false); };
 
   const toggleStressor = (key) => {
     const next = { ...stressors, [key]: !stressors[key] };
     const active = Object.values(next).filter(Boolean).length;
     if (active === 0) return; // must have at least one
     setStressors(next);
+    setConfigDirty(true);
+  };
+
+  const changeSeverity = (sev) => {
+    setSeverity(sev);
+    setConfigDirty(true);
   };
 
   const current = STEPS[step];
@@ -171,12 +208,12 @@ const GuidedTour = () => {
       highlight: 'This is the RWI scenario layer — synthetic stress modelling before any action is taken.',
     },
     'configure-stressors': {
-      text: 'Toggle individual stressors on or off. Watch how removing a stressor changes the number of affected zones, the action list, and the evidence trail. Each combination produces a different governed response.',
-      highlight: 'Toggle a stressor off, then click "Apply changes" to see the cascade.',
+      text: 'Toggle individual stressors on or off. The numbers below update instantly — watch how removing a stressor changes the zones, actions, and evidence trail. Each combination produces a different governed response.',
+      highlight: 'Click any stressor toggle. The cascade is immediate.',
     },
     'configure-severity': {
-      text: 'Adjust the severity level. Population figures, service capacity ratios, and response timelines all scale with severity. A moderate scenario affects fewer people and stretches services less. A critical scenario escalates everything.',
-      highlight: 'Move between severity levels and watch the numbers shift.',
+      text: 'Click a severity level. Population figures, service capacity ratios, and response timelines all scale instantly. A moderate scenario affects fewer people. A critical scenario escalates everything.',
+      highlight: 'Click between severity levels and watch the numbers shift.',
     },
     'insight': {
       text: `Current model: ${d?.insight?.pressure_zones?.length || 0} pressure zones, ${d?.insight?.vulnerable_population?.toLocaleString() || '?'} vulnerable residents, service pressure up to ${d?.insight?.service_pressures?.[0]?.capacity_ratio || '?'}x capacity. The compare-run analysis projects ${d?.insight?.compare_runs?.[1]?.estimated_response_hours || '?'} hours for coordinated response.`,
@@ -292,27 +329,28 @@ const GuidedTour = () => {
                 );
               })}
             </div>
-            <button
-              onClick={applyConfig}
-              className="w-full py-2.5 bg-[#1e3a5f] text-white text-sm font-semibold rounded-lg hover:bg-[#2d5a8e] transition-colors"
-              data-testid="apply-stressors-btn"
-            >
-              Apply changes and see the cascade
-            </button>
-            {/* Live impact preview */}
-            <div className="grid grid-cols-3 gap-3 pt-2 border-t border-slate-100">
-              <div className="text-center">
-                <Delta prev={p?.insight?.pressure_zones?.length} curr={d?.insight?.pressure_zones?.length} />
-                <div className="text-[10px] text-slate-400">Zones</div>
-              </div>
-              <div className="text-center">
-                <Delta prev={p?.actions?.length} curr={d?.actions?.length} />
-                <div className="text-[10px] text-slate-400">Actions</div>
-              </div>
-              <div className="text-center">
-                <Delta prev={p?.evidence_pack?.entries?.length} curr={d?.evidence_pack?.entries?.length} />
-                <div className="text-[10px] text-slate-400">Evidence entries</div>
-              </div>
+            {/* Live impact — auto-updates on toggle */}
+            <div className="pt-3 border-t border-slate-100">
+              {fetching ? (
+                <div className="flex items-center justify-center gap-2 py-2 text-xs text-slate-400">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" /> Recalculating...
+                </div>
+              ) : (
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="text-center">
+                    <Delta prev={p?.insight?.pressure_zones?.length} curr={d?.insight?.pressure_zones?.length} />
+                    <div className="text-[10px] text-slate-400">Zones</div>
+                  </div>
+                  <div className="text-center">
+                    <Delta prev={p?.actions?.length} curr={d?.actions?.length} />
+                    <div className="text-[10px] text-slate-400">Actions</div>
+                  </div>
+                  <div className="text-center">
+                    <Delta prev={p?.evidence_pack?.entries?.length} curr={d?.evidence_pack?.entries?.length} />
+                    <div className="text-[10px] text-slate-400">Evidence entries</div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         );
@@ -325,7 +363,7 @@ const GuidedTour = () => {
               {['low', 'moderate', 'high', 'critical'].map((sev) => (
                 <button
                   key={sev}
-                  onClick={() => setSeverity(sev)}
+                  onClick={() => changeSeverity(sev)}
                   className={`py-3 px-2 rounded-lg border text-sm font-medium transition-all ${
                     severity === sev ? `${sevColor(sev)} border-2` : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'
                   }`}
@@ -335,32 +373,33 @@ const GuidedTour = () => {
                 </button>
               ))}
             </div>
-            <button
-              onClick={applyConfig}
-              className="w-full py-2.5 bg-[#1e3a5f] text-white text-sm font-semibold rounded-lg hover:bg-[#2d5a8e] transition-colors"
-              data-testid="apply-severity-btn"
-            >
-              Apply severity and see the impact
-            </button>
-            {/* Impact metrics with deltas */}
-            <div className="space-y-3 pt-2 border-t border-slate-100">
-              <div className="bg-white border border-slate-200 rounded-lg p-3">
-                <div className="text-[10px] text-slate-400 uppercase mb-1">Total Affected Population</div>
-                <Delta prev={p?.insight?.total_population_affected} curr={d?.insight?.total_population_affected} />
-              </div>
-              <div className="bg-white border border-slate-200 rounded-lg p-3">
-                <div className="text-[10px] text-slate-400 uppercase mb-1">Vulnerable Population</div>
-                <Delta prev={p?.insight?.vulnerable_population} curr={d?.insight?.vulnerable_population} />
-              </div>
-              <div className="bg-white border border-slate-200 rounded-lg p-3">
-                <div className="text-[10px] text-slate-400 uppercase mb-1">Adult Social Care Capacity</div>
-                <Delta prev={p?.insight?.service_pressures?.[0]?.capacity_ratio} curr={d?.insight?.service_pressures?.[0]?.capacity_ratio} unit="x" />
-                <div className="text-xs text-slate-500 mt-0.5">{d?.insight?.service_pressures?.[0]?.status}</div>
-              </div>
-              <div className="bg-white border border-slate-200 rounded-lg p-3">
-                <div className="text-[10px] text-slate-400 uppercase mb-1">Coordinated Response Time</div>
-                <Delta prev={p?.insight?.compare_runs?.[1]?.estimated_response_hours} curr={d?.insight?.compare_runs?.[1]?.estimated_response_hours} unit="h" />
-              </div>
+            {/* Impact metrics — auto-updates on severity change */}
+            <div className="space-y-3 pt-3 border-t border-slate-100">
+              {fetching ? (
+                <div className="flex items-center justify-center gap-2 py-4 text-xs text-slate-400">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" /> Recalculating...
+                </div>
+              ) : (
+                <>
+                  <div className="bg-white border border-slate-200 rounded-lg p-3">
+                    <div className="text-[10px] text-slate-400 uppercase mb-1">Total Affected Population</div>
+                    <Delta prev={p?.insight?.total_population_affected} curr={d?.insight?.total_population_affected} />
+                  </div>
+                  <div className="bg-white border border-slate-200 rounded-lg p-3">
+                    <div className="text-[10px] text-slate-400 uppercase mb-1">Vulnerable Population</div>
+                    <Delta prev={p?.insight?.vulnerable_population} curr={d?.insight?.vulnerable_population} />
+                  </div>
+                  <div className="bg-white border border-slate-200 rounded-lg p-3">
+                    <div className="text-[10px] text-slate-400 uppercase mb-1">Adult Social Care Capacity</div>
+                    <Delta prev={p?.insight?.service_pressures?.[0]?.capacity_ratio} curr={d?.insight?.service_pressures?.[0]?.capacity_ratio} unit="x" />
+                    <div className="text-xs text-slate-500 mt-0.5">{d?.insight?.service_pressures?.[0]?.status}</div>
+                  </div>
+                  <div className="bg-white border border-slate-200 rounded-lg p-3">
+                    <div className="text-[10px] text-slate-400 uppercase mb-1">Coordinated Response Time</div>
+                    <Delta prev={p?.insight?.compare_runs?.[1]?.estimated_response_hours} curr={d?.insight?.compare_runs?.[1]?.estimated_response_hours} unit="h" />
+                  </div>
+                </>
+              )}
             </div>
           </div>
         );
@@ -606,7 +645,19 @@ const GuidedTour = () => {
             <span className="text-sm font-semibold text-slate-900">Guided Walkthrough</span>
             <span className="text-xs text-slate-400">Step {step + 1} of {STEPS.length}</span>
           </div>
-          <Link to="/scenario" className="text-xs text-[#1e3a5f] hover:underline" data-testid="tour-skip-btn">Skip to sandbox</Link>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setAutoPlay(!autoPlay)}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-colors ${
+                autoPlay ? 'bg-[#1e3a5f] text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+              }`}
+              data-testid="tour-autoplay-btn"
+            >
+              {autoPlay ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+              {autoPlay ? 'Pause' : 'Auto-play'}
+            </button>
+            <Link to="/scenario" className="text-xs text-[#1e3a5f] hover:underline" data-testid="tour-skip-btn">Skip to sandbox</Link>
+          </div>
         </div>
         <div className="h-1 bg-slate-100"><div className="h-full bg-[#1e3a5f] transition-all duration-500" style={{ width: `${progress}%` }} /></div>
       </header>

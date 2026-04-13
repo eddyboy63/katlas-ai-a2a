@@ -1,0 +1,47 @@
+{
+  "summary": "Completed comprehensive testing of guided tour fixes. All auto-apply functionality working perfectly - stressor toggles and severity selector both auto-apply instantly without Apply buttons. Auto-play button present and functional. Delta indicators show immediately after changes.",
+  "backend_issues": {
+    "critical_bugs": [],
+    "flaky_endpoints": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "passed_tests": [
+    "GET /api/resilience/demo returns complete demo data with 4 stressors, 6 actions, 14 evidence entries",
+    "GET /api/resilience/demo?stressors=heatwave,transport_disruption,public_event reduces to 4 actions, 12 evidence (Δ-2)",
+    "GET /api/resilience/demo?severity=critical scales population to 47,375 (+37,223 from low severity)",
+    "GET /api/resilience/role/* returns different bounded views per role (resilience_officer: 3 actions, community_partner: 1 action, public_health: 0 actions)",
+    "/tour loads with Auto-play button in header and Step 1 of 11",
+    "Auto-play button toggles between Play/Pause states correctly",
+    "Step 3 stressor toggles auto-apply instantly with 'Recalculating...' indicator (no Apply button)",
+    "Step 3: power_outage toggle off shows green -2 delta indicators for Actions/Evidence",
+    "Step 3: power_outage toggle back on returns metrics to baseline",
+    "Step 4 severity selector auto-applies on click with 'Recalculating...' indicator",
+    "Step 4: 'critical' severity shows red + delta indicators, 'low' shows green - deltas",
+    "Step 8 role switcher shows different action/gate/handoff counts per role",
+    "Step 7 governance gates expand on click showing authority/disclosed/withheld sections",
+    "Step 11 summary shows 'Explore the sandbox' button linking to /scenario",
+    "Progress dots navigation works across all 11 steps",
+    "Back/Next buttons work with proper enable/disable states",
+    "/scenario page loads correctly with Operation Summer Shield",
+    "Landing page has both 'Launch Scenario Demo' and 'Guided Walkthrough' buttons"
+  ],
+  "test_report_links": [
+    "/app/backend_test.py",
+    "/app/backend_test_guided_tour.py"
+  ],
+  "success_percentage": {
+    "backend": "100%",
+    "frontend": "100%",
+    "integration": "100%"
+  },
+  "updated_files": [
+    "/app/backend_test_guided_tour.py"
+  ],
+  "action_item_for_main_agent": "",
+  "should_call_test_agent_after_fix": "false",
+  "should_main_agent_test_itself": "true"
+}
