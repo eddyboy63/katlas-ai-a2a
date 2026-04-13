@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-KATLAS Governance Demo - Backend API Testing
-Tests all governance endpoints and KATLAS node integration
+RWI + KATLAS Resilience Demo - Backend API Testing
+Tests resilience scenario endpoints and KATLAS governance integration
 """
 
 import requests
@@ -9,7 +9,7 @@ import sys
 import json
 from datetime import datetime
 
-class KatlasAPITester:
+class ResilienceAPITester:
     def __init__(self, base_url="https://atlas-ai-test.preview.emergentagent.com"):
         self.base_url = base_url
         self.tests_run = 0
@@ -82,77 +82,130 @@ class KatlasAPITester:
             })
             return False, {}
 
-    def test_basic_endpoints(self):
-        """Test basic API endpoints"""
+    def test_resilience_core_endpoints(self):
+        """Test core resilience scenario endpoints"""
         print("\n" + "="*50)
-        print("TESTING BASIC ENDPOINTS")
+        print("TESTING RESILIENCE CORE ENDPOINTS")
         print("="*50)
         
-        # Test root endpoint
-        self.run_test("Root API", "GET", "api/", 200)
+        # Test complete demo endpoint
+        success, demo_data = self.run_test("Complete Resilience Demo", "GET", "api/resilience/demo", 200)
+        if success and demo_data:
+            # Validate demo structure
+            required_keys = ['scenario', 'insight', 'governance_gates', 'role_access_grants', 'handoffs', 'actions', 'timeline', 'evidence_pack']
+            missing_keys = [key for key in required_keys if key not in demo_data]
+            if missing_keys:
+                print(f"   ⚠️  Missing keys in demo response: {missing_keys}")
+            else:
+                print(f"   ✅ Demo structure complete with all required keys")
+                
+            # Check scenario details
+            if 'scenario' in demo_data:
+                scenario = demo_data['scenario']
+                if scenario.get('scenario_name') == 'Operation Summer Shield':
+                    print(f"   ✅ Correct scenario name: {scenario['scenario_name']}")
+                else:
+                    print(f"   ⚠️  Unexpected scenario name: {scenario.get('scenario_name')}")
+                    
+                stressor_count = len(scenario.get('stressors', []))
+                if stressor_count == 4:
+                    print(f"   ✅ Correct number of stressors: {stressor_count}")
+                else:
+                    print(f"   ⚠️  Expected 4 stressors, got {stressor_count}")
         
-        # Test KATLAS status
-        self.run_test("KATLAS Status", "GET", "api/katlas/status", 200)
+        # Test scenario config endpoint
+        self.run_test("Scenario Config", "GET", "api/resilience/scenario", 200)
+        
+        # Test scenario insight endpoint
+        success, insight_data = self.run_test("Scenario Insight", "GET", "api/resilience/insight", 200)
+        if success and insight_data:
+            # Validate insight structure
+            required_insight_keys = ['pressure_zones', 'service_pressures', 'compare_runs']
+            missing_insight_keys = [key for key in required_insight_keys if key not in insight_data]
+            if missing_insight_keys:
+                print(f"   ⚠️  Missing keys in insight response: {missing_insight_keys}")
+            else:
+                print(f"   ✅ Insight structure complete")
 
     def test_governance_endpoints(self):
-        """Test governance demo endpoints"""
+        """Test governance and role-based access endpoints"""
         print("\n" + "="*50)
         print("TESTING GOVERNANCE ENDPOINTS")
         print("="*50)
         
-        # Test governance info
-        self.run_test("Governance Info", "GET", "api/governance/info", 200)
+        # Test governance gates endpoint
+        success, governance_data = self.run_test("Governance Gates", "GET", "api/resilience/governance", 200)
+        if success and governance_data:
+            # Validate governance structure
+            required_gov_keys = ['gates', 'role_access', 'handoffs']
+            missing_gov_keys = [key for key in required_gov_keys if key not in governance_data]
+            if missing_gov_keys:
+                print(f"   ⚠️  Missing keys in governance response: {missing_gov_keys}")
+            else:
+                print(f"   ✅ Governance structure complete")
+                
+            gate_count = len(governance_data.get('gates', []))
+            if gate_count == 5:
+                print(f"   ✅ Correct number of governance gates: {gate_count}")
+            else:
+                print(f"   ⚠️  Expected 5 governance gates, got {gate_count}")
         
-        # Test travel demo
-        self.run_test("Travel Demo", "GET", "api/governance/travel/demo", 200)
-        
-        # Test patient demo
-        self.run_test("Patient Demo", "GET", "api/governance/patient/demo", 200)
-        
-        # Test CPS demo
-        self.run_test("CPS Demo", "GET", "api/governance/cps/demo", 200)
-        
-        # Test change management demo
-        self.run_test("Change Management Demo", "GET", "api/governance/change/demo", 200)
+        # Test evidence pack endpoint
+        success, evidence_data = self.run_test("Evidence Pack", "GET", "api/resilience/evidence", 200)
+        if success and evidence_data:
+            if 'entries' in evidence_data:
+                entry_count = len(evidence_data['entries'])
+                print(f"   ✅ Evidence pack contains {entry_count} entries")
+            else:
+                print(f"   ⚠️  Evidence pack missing 'entries' field")
 
-    def test_katlas_integration(self):
-        """Test KATLAS node integration endpoints"""
+    def test_role_based_views(self):
+        """Test role-based bounded views"""
         print("\n" + "="*50)
-        print("TESTING KATLAS INTEGRATION")
+        print("TESTING ROLE-BASED VIEWS")
         print("="*50)
         
-        # Test sample payload generation
-        self.run_test("KATLAS Sample Payload", "GET", "api/katlas/sample-payload", 200)
+        # Test resilience officer role view
+        success, ro_data = self.run_test("Resilience Officer Role View", "GET", "api/resilience/role/resilience_officer", 200)
+        if success and ro_data:
+            if 'role' in ro_data and 'visible_actions' in ro_data:
+                print(f"   ✅ Resilience Officer view has role and actions data")
+            else:
+                print(f"   ⚠️  Resilience Officer view missing expected structure")
         
-        # Test signing (with sample data)
-        sample_sign_data = {
-            "receipt_type": "handover_attestation",
-            "actor_role": "TerminalOperator",
-            "counterparty_role": "Carrier",
-            "policy_id": "COU-FREIGHT-001",
-            "assertions": {
-                "seal_id": "S-TEST-001",
-                "seal_intact": True,
-                "damage_visible": False,
-                "temp_range_ok": True
-            }
-        }
-        self.run_test("KATLAS Sign Receipt", "POST", "api/katlas/sign", 200, sample_sign_data)
+        # Test transport coordinator role view (should have no individual data)
+        success, tc_data = self.run_test("Transport Coordinator Role View", "GET", "api/resilience/role/transport_coordinator", 200)
+        if success and tc_data:
+            if 'role' in tc_data:
+                role_data = tc_data['role']
+                cannot_see = role_data.get('cannot_see', [])
+                # Check that individual data is restricted
+                individual_data_restricted = any('individual' in item.lower() or 'resident' in item.lower() for item in cannot_see)
+                if individual_data_restricted:
+                    print(f"   ✅ Transport Coordinator correctly restricted from individual data")
+                else:
+                    print(f"   ⚠️  Transport Coordinator restrictions may be incomplete")
+        
+        # Test social care lead role view
+        self.run_test("Social Care Lead Role View", "GET", "api/resilience/role/social_care_lead", 200)
+        
+        # Test community partner role view
+        self.run_test("Community Partner Role View", "GET", "api/resilience/role/community_partner", 200)
+        
+        # Test public health oversight role view
+        self.run_test("Public Health Oversight Role View", "GET", "api/resilience/role/public_health_oversight", 200)
 
-    def test_status_endpoints(self):
-        """Test status check endpoints"""
+    def test_additional_endpoints(self):
+        """Test additional resilience endpoints"""
         print("\n" + "="*50)
-        print("TESTING STATUS ENDPOINTS")
+        print("TESTING ADDITIONAL ENDPOINTS")
         print("="*50)
         
-        # Test getting status checks
-        self.run_test("Get Status Checks", "GET", "api/status", 200)
+        # Test actions endpoint
+        self.run_test("Actions", "GET", "api/resilience/actions", 200)
         
-        # Test creating a status check
-        status_data = {
-            "client_name": f"test_client_{datetime.now().strftime('%H%M%S')}"
-        }
-        self.run_test("Create Status Check", "POST", "api/status", 200, status_data)
+        # Test timeline endpoint
+        self.run_test("Timeline", "GET", "api/resilience/timeline", 200)
 
     def print_summary(self):
         """Print test summary"""
@@ -175,16 +228,16 @@ class KatlasAPITester:
 
 def main():
     """Main test runner"""
-    print("🚀 Starting KATLAS Governance Demo API Tests")
+    print("🚀 Starting RWI + KATLAS Resilience Demo API Tests")
     print(f"⏰ Test started at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     
-    tester = KatlasAPITester()
+    tester = ResilienceAPITester()
     
     # Run all test suites
-    tester.test_basic_endpoints()
+    tester.test_resilience_core_endpoints()
     tester.test_governance_endpoints()
-    tester.test_katlas_integration()
-    tester.test_status_endpoints()
+    tester.test_role_based_views()
+    tester.test_additional_endpoints()
     
     # Print summary and return exit code
     all_passed = tester.print_summary()

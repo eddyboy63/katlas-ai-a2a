@@ -27,6 +27,9 @@ from passenger_decision.receipt_store import init_receipt_store
 # Unified Governance demonstrators
 from governance.routes import router as governance_router
 
+# Resilience scenario planning (RWI + KATLAS)
+from resilience.routes import router as resilience_router
+
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -386,6 +389,9 @@ app.include_router(passenger_router, prefix="/api")
 
 # Include the unified governance router
 app.include_router(governance_router, prefix="/api")
+
+# Include the resilience scenario router
+app.include_router(resilience_router, prefix="/api")
 
 app.add_middleware(
     CORSMiddleware,
