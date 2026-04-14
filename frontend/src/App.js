@@ -4,6 +4,7 @@ import Landing from "@/components/RWI/Landing";
 import ScenarioDemo from "@/components/RWI/ScenarioDemo";
 import EvidencePackView from "@/components/RWI/EvidencePackView";
 import GuidedTour from "@/components/RWI/GuidedTour";
+import AdvancedTour from "@/components/RWI/AdvancedTour";
 
 function App() {
   return (
@@ -13,6 +14,7 @@ function App() {
         <Route path="/scenario" element={<ScenarioDemo />} />
         <Route path="/evidence" element={<EvidencePackView />} />
         <Route path="/tour" element={<GuidedTour />} />
+        <Route path="/tour/advanced" element={<AdvancedTour />} />
       </Routes>
     </BrowserRouter>
   );

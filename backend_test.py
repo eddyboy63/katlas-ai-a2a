@@ -207,6 +207,72 @@ class ResilienceAPITester:
         # Test timeline endpoint
         self.run_test("Timeline", "GET", "api/resilience/timeline", 200)
 
+    def test_advanced_tour_endpoints(self):
+        """Test the new advanced tour endpoints"""
+        print("\n" + "="*50)
+        print("TESTING ADVANCED TOUR ENDPOINTS")
+        print("="*50)
+        
+        # Test advanced demo endpoint
+        success, demo_data = self.run_test("Advanced Demo", "GET", "api/resilience/advanced/demo", 200)
+        
+        if success and demo_data:
+            # Validate structure
+            required_fields = ['triggers', 'assessments', 'handoffs', 'management_report', 'evidence_pack']
+            missing_fields = [field for field in required_fields if field not in demo_data]
+            
+            if missing_fields:
+                print(f"❌ Missing fields in advanced demo: {missing_fields}")
+                self.failed_tests.append({"test": "Advanced Demo Structure", "error": f"Missing fields: {missing_fields}"})
+            else:
+                print(f"✅ Advanced demo structure validation passed")
+                
+                # Check counts
+                triggers_count = len(demo_data.get('triggers', []))
+                assessments_count = len(demo_data.get('assessments', []))
+                handoffs_count = len(demo_data.get('handoffs', []))
+                mgmt_options = len(demo_data.get('management_report', {}).get('options', []))
+                evidence_entries = len(demo_data.get('evidence_pack', {}).get('entries', []))
+                
+                print(f"   Triggers: {triggers_count} (expected: 4)")
+                print(f"   Assessments: {assessments_count} (expected: 4)")
+                print(f"   Handoffs: {handoffs_count} (expected: 3)")
+                print(f"   Management options: {mgmt_options} (expected: 3)")
+                print(f"   Evidence entries: {evidence_entries} (expected: 12)")
+                
+                # Validate specific costs
+                for assessment in demo_data.get('assessments', []):
+                    if assessment.get('role') == 'social_care_lead':
+                        cost = assessment.get('estimated_cost')
+                        if cost == 5680.0:
+                            print(f"✅ Social Care cost validation passed: £{cost}")
+                        else:
+                            print(f"❌ Social Care cost mismatch: expected £5680, got £{cost}")
+                    elif assessment.get('role') == 'transport_coordinator':
+                        cost = assessment.get('estimated_cost')
+                        if cost == 1600.0:
+                            print(f"✅ Transport cost validation passed: £{cost}")
+                        else:
+                            print(f"❌ Transport cost mismatch: expected £1600, got £{cost}")
+        
+        # Test advanced evidence endpoint
+        success, evidence_data = self.run_test("Advanced Evidence", "GET", "api/resilience/advanced/evidence", 200)
+        
+        if success and evidence_data:
+            # Validate evidence structure
+            required_fields = ['total_triggers', 'total_assessments', 'total_handoffs', 'management_options']
+            missing_fields = [field for field in required_fields if field not in evidence_data]
+            
+            if missing_fields:
+                print(f"❌ Missing fields in advanced evidence: {missing_fields}")
+                self.failed_tests.append({"test": "Advanced Evidence Structure", "error": f"Missing fields: {missing_fields}"})
+            else:
+                print(f"✅ Advanced evidence structure validation passed")
+                print(f"   Total triggers: {evidence_data.get('total_triggers')}")
+                print(f"   Total assessments: {evidence_data.get('total_assessments')}")
+                print(f"   Total handoffs: {evidence_data.get('total_handoffs')}")
+                print(f"   Management options: {evidence_data.get('management_options')}")
+
     def print_summary(self):
         """Print test summary"""
         print("\n" + "="*50)
@@ -238,6 +304,7 @@ def main():
     tester.test_governance_endpoints()
     tester.test_role_based_views()
     tester.test_additional_endpoints()
+    tester.test_advanced_tour_endpoints()
     
     # Print summary and return exit code
     all_passed = tester.print_summary()

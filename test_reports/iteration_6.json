@@ -1,0 +1,55 @@
+{
+  "summary": "Completed comprehensive testing of advanced tour feature. All backend APIs working correctly (100% success rate). Frontend advanced tour fully functional with all 8 steps, expandable cards, auto-play, and correct data display. No regressions to existing tours or sandbox.",
+  "backend_issues": {
+    "critical_bugs": [],
+    "flaky_endpoints": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "passed_tests": [
+    "Landing page shows 3 entry points correctly",
+    "GET /api/resilience/advanced/demo returns 4 triggers, 4 assessments, 3 handoffs, 3 management options, 12 evidence entries",
+    "GET /api/resilience/advanced/evidence returns correct structure with total counts",
+    "Advanced tour loads at /tour/advanced with correct header and Step 1 of 8",
+    "Step 1: Welcome shows 'Role-to-Role Action under CAR' with stressor badges",
+    "Step 2: Scenario triggers show 4 role wallets with receipt hashes",
+    "Step 4: Local assessments expandable cards work (Social Care £5,680, Transport £1,600)",
+    "Step 5: Handoffs show 3 handoffs with data shared vs withheld",
+    "Step 6: Management report shows 3 options (A £2,100, B £6,280 Recommended, C £8,820)",
+    "Step 7: Evidence pack shows 12 entries",
+    "Step 8: Summary shows Trigger→Assess→Handoff→Decide→Evidence flow with links",
+    "Auto-play button present and toggleable",
+    "Existing main tour at /tour still works",
+    "Existing sandbox at /scenario still works",
+    "All backend endpoints return 200 status",
+    "Social Care cost validation: £5,680",
+    "Transport cost validation: £1,600"
+  ],
+  "test_report_links": [
+    "/app/backend_test.py",
+    ".screenshots/landing_page.png",
+    ".screenshots/advanced_tour_step1.png",
+    ".screenshots/advanced_tour_step2.png",
+    ".screenshots/advanced_tour_step4.png",
+    ".screenshots/advanced_tour_step5.png",
+    ".screenshots/advanced_tour_step6.png",
+    ".screenshots/advanced_tour_step7.png",
+    ".screenshots/advanced_tour_step8.png",
+    ".screenshots/main_tour.png",
+    ".screenshots/sandbox.png"
+  ],
+  "action_item_for_main_agent": "",
+  "updated_files": [
+    "/app/backend_test.py"
+  ],
+  "success_percentage": {
+    "backend": "100%",
+    "frontend": "100%",
+    "integration": "100%"
+  },
+  "should_call_test_agent_after_fix": "false",
+  "should_main_agent_test_itself": "true"
+}

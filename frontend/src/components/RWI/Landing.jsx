@@ -53,22 +53,30 @@ const Landing = () => {
             and how KATLAS governance ensures that the resulting multi-actor response
             is authorised, bounded, and evidenced at every step.
           </p>
-          <div className="flex items-center gap-3 justify-center">
+          <div className="flex flex-col items-center gap-3">
+            <div className="flex items-center gap-3">
+              <Link
+                to="/tour"
+                className="inline-flex items-center gap-2.5 px-6 py-3 bg-[#1e3a5f] hover:bg-[#2d5a8e] text-white text-sm font-semibold rounded-lg transition-colors"
+                data-testid="hero-tour-btn"
+              >
+                Governed Scenario Planning
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link
+                to="/tour/advanced"
+                className="inline-flex items-center gap-2.5 px-6 py-3 bg-white border border-[#1e3a5f]/20 hover:border-[#1e3a5f]/40 text-[#1e3a5f] text-sm font-semibold rounded-lg transition-colors"
+                data-testid="hero-advanced-btn"
+              >
+                Advanced: Role Action under CAR
+              </Link>
+            </div>
             <Link
               to="/scenario"
-              className="inline-flex items-center gap-2.5 px-6 py-3 bg-[#1e3a5f] hover:bg-[#2d5a8e] text-white text-sm font-semibold rounded-lg transition-colors"
+              className="text-sm text-slate-400 hover:text-[#1e3a5f] transition-colors"
               data-testid="hero-launch-btn"
             >
-              Launch Scenario Demo
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-            <Link
-              to="/tour"
-              className="inline-flex items-center gap-2.5 px-6 py-3 bg-white border border-[#1e3a5f]/20 hover:border-[#1e3a5f]/40 text-[#1e3a5f] text-sm font-semibold rounded-lg transition-colors"
-              data-testid="hero-tour-btn"
-            >
-              Guided Walkthrough
-              <span className="text-xs text-slate-400 font-normal">4 min</span>
+              or launch the sandbox directly
             </Link>
           </div>
         </div>

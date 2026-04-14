@@ -10,6 +10,7 @@ from fastapi import APIRouter, Query
 from typing import Optional, List
 from .service import resilience_service, SCENARIO_PRESETS
 from .models import ResilienceRole, ScenarioSeverity
+from .advanced_service import advanced_service
 
 router = APIRouter(prefix="/resilience", tags=["resilience"])
 
@@ -108,3 +109,19 @@ async def get_evidence_pack(
 async def get_role_view(role: ResilienceRole):
     """Get the bounded view for a specific role — shows only what that role can see."""
     return await resilience_service.get_role_view(role)
+
+
+# ==================== ADVANCED DEMO ====================
+
+@router.get("/advanced/demo")
+async def get_advanced_demo():
+    """Advanced demo: Role wallet operations under CAR."""
+    state = await advanced_service.create_demo()
+    return state.model_dump()
+
+
+@router.get("/advanced/evidence")
+async def get_advanced_evidence():
+    """Evidence pack for the advanced CAR walkthrough."""
+    state = await advanced_service.create_demo()
+    return state.evidence_pack.model_dump()
